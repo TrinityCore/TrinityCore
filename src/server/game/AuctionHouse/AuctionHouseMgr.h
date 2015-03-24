@@ -30,8 +30,19 @@ class Player;
 class WorldPacket;
 struct AuctionHouseEntry;
 
+namespace WorldPackets
+{
+    namespace AuctionHouse
+    {
+        struct AuctionItem;
+        class AuctionListBidderItemsResult;
+        class AuctionListOwnerItemsResult;
+        class AuctionListItemsResult;
+    }
+}
+
 #define MIN_AUCTION_TIME (12*HOUR)
-#define MAX_AUCTION_ITEMS 160
+#define MAX_AUCTION_ITEMS 200
 #define MAX_GETALL_RETURN 55000
 
 enum AuctionResult : uint8
@@ -101,7 +112,7 @@ struct TC_GAME_API AuctionEntry
     uint8 GetHouseId() const { return houseId; }
     uint32 GetAuctionCut() const;
     uint32 GetAuctionOutBid() const;
-    bool BuildAuctionInfo(WorldPacket & data, Item* sourceItem = nullptr) const;
+    void BuildAuctionInfo(std::vector<WorldPackets::AuctionHouse::AuctionItem>& items, Item* sourceItem = nullptr) const;
     void DeleteFromDB(CharacterDatabaseTransaction trans) const;
     void SaveToDB(CharacterDatabaseTransaction trans) const;
     bool LoadFromDB(Field* fields);
@@ -141,12 +152,11 @@ public:
 
     void Update();
 
-    void BuildListBidderItems(WorldPacket& data, Player* player, uint32& count, uint32& totalcount);
-    void BuildListOwnerItems(WorldPacket& data, Player* player, uint32& count, uint32& totalcount);
-    void BuildListAuctionItems(WorldPacket& data, Player* player,
+    void BuildListBidderItems(WorldPackets::AuctionHouse::AuctionListBidderItemsResult& packet, Player* player, uint32& totalcount);
+    void BuildListOwnerItems(WorldPackets::AuctionHouse::AuctionListOwnerItemsResult& packet, Player* player, uint32& totalcount);
+    void BuildListAuctionItems(WorldPackets::AuctionHouse::AuctionListItemsResult& packet, Player* player,
         std::wstring const& searchedname, uint32 listfrom, uint8 levelmin, uint8 levelmax, uint8 usable,
-        uint32 inventoryType, uint32 itemClass, uint32 itemSubClass, uint32 quality,
-        uint32& count, uint32& totalcount, bool getall = false);
+        int32 inventoryType, int32 itemClass, int32 itemSubClass, int32 quality, uint32& totalcount, bool getall = false);
 
 private:
     AuctionEntryMap AuctionsMap;
