@@ -42,7 +42,7 @@ namespace WorldPackets
             std::string Target; ///< Whisper target or channel name
         };
 
-        // SMSG_MESSAGECHAT
+        // SMSG_CHAT
         // SMSG_GM_MESSAGECHAT
         class TC_GAME_API Chat final : public ServerPacket
         {
