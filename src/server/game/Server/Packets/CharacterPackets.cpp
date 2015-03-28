@@ -186,3 +186,18 @@ void WorldPackets::Character::SetTitle::Read()
 {
     _worldPacket >> TitleID;
 }
+
+void WorldPackets::Character::AlterApperance::Read()
+{
+    _worldPacket >> NewHairStyle;
+    _worldPacket >> NewHairColor;
+    _worldPacket >> NewFacialHair;
+    _worldPacket >> NewSkinColor;
+}
+
+WorldPacket const* WorldPackets::Character::BarberShopResult::Write()
+{
+    _worldPacket << int32(Result);
+
+    return &_worldPacket;
+}

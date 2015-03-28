@@ -438,6 +438,14 @@ namespace WorldPackets
             ObjectGuid Roller;
         };
 
+        class EnableBarberShop final : public ServerPacket
+        {
+        public:
+            explicit EnableBarberShop() : ServerPacket(SMSG_ENABLE_BARBER_SHOP, 0) { }
+
+            WorldPacket const* Write() override { return &_worldPacket; }
+        };
+
         class DurabilityDamageDeath final : public ServerPacket
         {
         public:

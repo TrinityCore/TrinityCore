@@ -351,6 +351,37 @@ namespace WorldPackets
 
             int32 TitleID = 0;
         };
+
+        class AlterApperance final : public ClientPacket
+        {
+        public:
+            explicit AlterApperance(WorldPacket&& packet) : ClientPacket(CMSG_ALTER_APPEARANCE, std::move(packet)) { }
+
+            void Read() override;
+
+            int32 NewHairStyle = 0;
+            int32 NewHairColor = 0;
+            int32 NewFacialHair = 0;
+            int32 NewSkinColor = 0;
+        };
+
+        class BarberShopResult final : public ServerPacket
+        {
+        public:
+            enum class ResultEnum : uint8
+            {
+                Success = 0,
+                NoMoney = 1,
+                NotOnChair = 2,
+                NoMoney2 = 3
+            };
+
+            explicit BarberShopResult(ResultEnum result) : ServerPacket(SMSG_BARBER_SHOP_RESULT, 4), Result(result) { }
+
+            WorldPacket const* Write() override;
+
+            ResultEnum Result = ResultEnum::Success;
+        };
     }
 }
 
