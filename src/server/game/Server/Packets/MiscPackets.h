@@ -446,6 +446,16 @@ namespace WorldPackets
             WorldPacket const* Write() override { return &_worldPacket; }
         };
 
+        class PhaseShiftChange final : public ServerPacket
+        {
+        public:
+            explicit PhaseShiftChange() : ServerPacket(SMSG_SET_PHASE_SHIFT, 4) { }
+
+            WorldPacket const* Write() override;
+
+            uint32 Phaseshift = 0;
+        };
+
         class DurabilityDamageDeath final : public ServerPacket
         {
         public:

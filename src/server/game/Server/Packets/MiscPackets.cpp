@@ -275,6 +275,13 @@ WorldPacket const* WorldPackets::Misc::RandomRoll::Write()
     return &_worldPacket;
 }
 
+WorldPacket const* WorldPackets::Misc::PhaseShiftChange::Write()
+{
+    _worldPacket << uint32(Phaseshift);
+
+    return &_worldPacket;
+}
+
 WorldPacket const* WorldPackets::Misc::PlayObjectSound::Write()
 {
     _worldPacket << SoundKitID;
