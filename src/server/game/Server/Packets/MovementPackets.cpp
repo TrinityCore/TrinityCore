@@ -440,4 +440,10 @@ void SetActiveMover::Read()
 {
     _worldPacket >> ActiveMover;
 }
+
+void MoveNotActiveMover::Read()
+{
+    _worldPacket >> Status.guid.ReadAsPacked();
+    _worldPacket >> Status;
+}
 }

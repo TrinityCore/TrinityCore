@@ -154,7 +154,7 @@ namespace WorldPackets
         class ShowingHelm;
         class PlayerLogout;
         class SetActionBarToggles;
-        class PlayedTimeClient;
+        class RequestPlayedTime;
         class SetTitle;
     }
 
@@ -311,6 +311,7 @@ namespace WorldPackets
         class OpeningCinematic;
         class TogglePvP;
         class WorldTeleport;
+        class ZoneUpdate;
     }
 
     namespace Movement
@@ -320,6 +321,7 @@ namespace WorldPackets
         class MoveTeleportAck;
         class MovementSpeedAck;
         class SetActiveMover;
+        class MoveNotActiveMover;
     }
 
     namespace NPC
@@ -810,7 +812,7 @@ class TC_GAME_API WorldSession
         void SendSetPlayerDeclinedNamesResult(DeclinedNameResult result, ObjectGuid guid);
 
         // played time
-        void HandlePlayedTime(WorldPackets::Character::PlayedTimeClient& packet);
+        void HandlePlayedTime(WorldPackets::Character::RequestPlayedTime& packet);
 
         // Inspect
         void HandleInspectOpcode(WorldPackets::Inspect::Inspect& inspect);
@@ -863,7 +865,7 @@ class TC_GAME_API WorldSession
 
         void HandleTogglePvP(WorldPackets::Misc::TogglePvP& togglePvP);
 
-        void HandleZoneUpdateOpcode(WorldPacket& recvPacket);
+        void HandleZoneUpdateOpcode(WorldPackets::Misc::ZoneUpdate& zoneUpdate);
         void HandleSetSelectionOpcode(WorldPackets::Misc::SetSelection& packet);
         void HandleStandStateChangeOpcode(WorldPackets::Misc::StandStateChange& packet);
         void HandleEmoteOpcode(WorldPackets::Chat::EmoteClient& packet);
@@ -908,7 +910,7 @@ class TC_GAME_API WorldSession
         void HandleMovementOpcodes(WorldPackets::Movement::ClientPlayerMovement& packet);
         void HandleMovementOpcode(OpcodeClient opcode, MovementInfo& movementInfo);
         void HandleSetActiveMoverOpcode(WorldPackets::Movement::SetActiveMover& packet);
-        void HandleMoveNotActiveMover(WorldPacket& recvData);
+        void HandleMoveNotActiveMover(WorldPackets::Movement::MoveNotActiveMover& moveNotActiveMover);
         void HandleDismissControlledVehicle(WorldPacket& recvData);
         void HandleRequestVehicleExit(WorldPacket& recvData);
         void HandleChangeSeatsOnControlledVehicle(WorldPacket& recvData);

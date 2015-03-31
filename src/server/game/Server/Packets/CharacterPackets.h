@@ -320,10 +320,10 @@ namespace WorldPackets
             uint8 Mask = 0;
         };
 
-        class PlayedTimeClient final : public ClientPacket
+        class RequestPlayedTime final : public ClientPacket
         {
         public:
-            explicit PlayedTimeClient(WorldPacket&& packet) : ClientPacket(CMSG_PLAYED_TIME, std::move(packet)) { }
+            explicit RequestPlayedTime(WorldPacket&& packet) : ClientPacket(CMSG_PLAYED_TIME, std::move(packet)) { }
 
             void Read() override;
 

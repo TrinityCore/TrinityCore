@@ -168,7 +168,7 @@ void WorldPackets::Character::SetActionBarToggles::Read()
     _worldPacket >> Mask;
 }
 
-void WorldPackets::Character::PlayedTimeClient::Read()
+void WorldPackets::Character::RequestPlayedTime::Read()
 {
     _worldPacket >> TriggerScriptEvent;
 }

@@ -230,6 +230,11 @@ WorldPacket const* WorldPackets::Misc::StopMirrorTimer::Write()
     return &_worldPacket;
 }
 
+void WorldPackets::Misc::ZoneUpdate::Read()
+{
+    _worldPacket >> NewZone;
+}
+
 WorldPacket const* WorldPackets::Misc::ExplorationExperience::Write()
 {
     _worldPacket << int32(AreaID);

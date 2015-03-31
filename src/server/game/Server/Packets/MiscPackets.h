@@ -378,6 +378,16 @@ namespace WorldPackets
             uint32 Timer = 0;
         };
 
+        class ZoneUpdate final : public ClientPacket
+        {
+        public:
+            explicit ZoneUpdate(WorldPacket&& packet) : ClientPacket(CMSG_ZONEUPDATE, std::move(packet)) { }
+
+            void Read() override;
+
+            uint32 NewZone = 0;
+        };
+
         class ExplorationExperience final : public ServerPacket
         {
         public:

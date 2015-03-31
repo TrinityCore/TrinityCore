@@ -286,6 +286,16 @@ namespace WorldPackets
 
             ObjectGuid ActiveMover;
         };
+
+        class MoveNotActiveMover final : public ClientPacket
+        {
+        public:
+            explicit MoveNotActiveMover(WorldPacket&& packet) : ClientPacket(CMSG_MOVE_NOT_ACTIVE_MOVER, std::move(packet)) { }
+
+            void Read() override;
+
+            MovementInfo Status;
+        };
     }
 }
 
