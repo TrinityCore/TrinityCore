@@ -1588,7 +1588,8 @@ class TC_GAME_API Player : public Unit, public GridObject<Player>
         void UpdateDuelFlag(time_t currTime);
         void CheckDuelDistance(time_t currTime);
         void DuelComplete(DuelCompleteType type);
-        void SendDuelCountdown(uint32 counter);
+        void SetDuelArbiter(ObjectGuid guid) { SetGuidValue(PLAYER_DUEL_ARBITER, guid); }
+        void SetDuelTeam(uint32 duelTeam) { SetUInt32Value(PLAYER_DUEL_TEAM, duelTeam); }
 
         bool IsGroupVisibleFor(Player const* p) const;
         bool IsInSameGroupWith(Player const* p) const;

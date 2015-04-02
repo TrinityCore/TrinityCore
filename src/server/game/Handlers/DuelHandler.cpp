@@ -42,8 +42,10 @@ void WorldSession::HandleDuelAccepted(WorldPackets::Duel::DuelResponse& duelResp
     player->duel->State = DUEL_STATE_COUNTDOWN;
     target->duel->State = DUEL_STATE_COUNTDOWN;
 
-    player->SendDuelCountdown(3000);
-    target->SendDuelCountdown(3000);
+    WorldPackets::Duel::DuelCountdown packet(3000); // milliseconds
+    WorldPacket const* worldPacket = packet.Write();
+    player->GetSession()->SendPacket(worldPacket);
+    target->GetSession()->SendPacket(worldPacket);
 }
 
 void WorldSession::HandleDuelCancelled(WorldPackets::Duel::DuelResponse& /*duelResponse*/)

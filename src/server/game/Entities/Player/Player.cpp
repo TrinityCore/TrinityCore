@@ -44,6 +44,7 @@
 #include "CreatureAI.h"
 #include "DatabaseEnv.h"
 #include "DisableMgr.h"
+#include "DuelPackets.h"
 #include "EquipmentSetPackets.h"
 #include "Formulas.h"
 #include "GameClient.h"
@@ -6912,8 +6913,7 @@ void Player::CheckDuelDistance(time_t currTime)
         {
             duel->OutOfBoundsTime = currTime + 10;
 
-            WorldPacket data(SMSG_DUEL_OUTOFBOUNDS, 0);
-            SendDirectMessage(&data);
+            GetSession()->SendPacket(WorldPackets::Duel::DuelOutOfBounds().Write());
         }
     }
     else
@@ -6922,8 +6922,7 @@ void Player::CheckDuelDistance(time_t currTime)
         {
             duel->OutOfBoundsTime = 0;
 
-            WorldPacket data(SMSG_DUEL_INBOUNDS, 0);
-            SendDirectMessage(&data);
+            GetSession()->SendPacket(WorldPackets::Duel::DuelInBounds().Write());
         }
         else if (currTime >= duel->OutOfBoundsTime)
             DuelComplete(DUEL_FLED);
@@ -6952,19 +6951,20 @@ void Player::DuelComplete(DuelCompleteType type)
     TC_LOG_DEBUG("entities.unit", "Player::DuelComplete: Player '{}' ({}), Opponent: '{}' ({})",
         GetName(), GetGUID().ToString(), opponent->GetName(), opponent->GetGUID().ToString());
 
-    WorldPacket data(SMSG_DUEL_COMPLETE, (1));
-    data << uint8((type != DUEL_INTERRUPTED) ? 1 : 0);
-    SendDirectMessage(&data);
+    WorldPackets::Duel::DuelComplete duelCompleted;
+    duelCompleted.Started = type != DUEL_INTERRUPTED;
+    SendDirectMessage(duelCompleted.Write());
     if (opponent->GetSession())
-        opponent->SendDirectMessage(&data);
+        opponent->SendDirectMessage(duelCompleted.GetRawPacket());
 
     if (type != DUEL_INTERRUPTED)
     {
-        data.Initialize(SMSG_DUEL_WINNER, (1+20));          // we guess size
-        data << uint8(type == DUEL_WON ? 0 : 1);            // 0 = just won; 1 = fled
-        data << opponent->GetName();
-        data << GetName();
-        SendMessageToSet(&data, true);
+        WorldPackets::Duel::DuelWinner duelWinner;
+        duelWinner.BeatenName = GetName();
+        duelWinner.WinnerName = opponent->GetName();
+        duelWinner.Fled = type == DUEL_FLED;
+
+        SendMessageToSet(duelWinner.Write(), true);
     }
 
     sScriptMgr->OnPlayerDuelEnd(opponent, this, type);
@@ -7042,10 +7042,10 @@ void Player::DuelComplete(DuelCompleteType type)
         opponent->ClearComboPoints();
 
     //cleanups
-    SetGuidValue(PLAYER_DUEL_ARBITER, ObjectGuid::Empty);
-    SetUInt32Value(PLAYER_DUEL_TEAM, 0);
-    opponent->SetGuidValue(PLAYER_DUEL_ARBITER, ObjectGuid::Empty);
-    opponent->SetUInt32Value(PLAYER_DUEL_TEAM, 0);
+    SetDuelArbiter(ObjectGuid::Empty);
+    SetDuelTeam(0);
+    opponent->SetDuelArbiter(ObjectGuid::Empty);
+    opponent->SetDuelTeam(0);
 
     opponent->duel.reset(nullptr);
     duel.reset(nullptr);
@@ -20277,8 +20277,8 @@ void Player::UpdateDuelFlag(time_t currTime)
     {
         sScriptMgr->OnPlayerDuelStart(this, duel->Opponent);
 
-        SetUInt32Value(PLAYER_DUEL_TEAM, 1);
-        duel->Opponent->SetUInt32Value(PLAYER_DUEL_TEAM, 2);
+        SetDuelTeam(1);
+        duel->Opponent->SetDuelTeam(2);
 
         duel->State = DUEL_STATE_IN_PROGRESS;
         duel->Opponent->duel->State = DUEL_STATE_IN_PROGRESS;
@@ -25855,13 +25855,6 @@ uint32 Player::GetReputation(uint32 factionentry) const
 std::string Player::GetGuildName() const
 {
     return GetGuildId() ? sGuildMgr->GetGuildById(GetGuildId())->GetName() : "";
-}
-
-void Player::SendDuelCountdown(uint32 counter)
-{
-    WorldPacket data(SMSG_DUEL_COUNTDOWN, 4);
-    data << uint32(counter);                                // seconds
-    SendDirectMessage(&data);
 }
 
 void Player::AddRefundReference(ObjectGuid it)

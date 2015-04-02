@@ -23,6 +23,7 @@
 #include "Creature.h"
 #include "CreatureAI.h"
 #include "DatabaseEnv.h"
+#include "DuelPackets.h"
 #include "DynamicObject.h"
 #include "Formulas.h"
 #include "GameObject.h"
@@ -3666,19 +3667,21 @@ void Spell::EffectDuel()
     //END
 
     // Send request
-    WorldPacket data(SMSG_DUEL_REQUESTED, 8 + 8);
-    data << pGameObj->GetGUID();
-    data << caster->GetGUID();
-    caster->SendDirectMessage(&data);
-    target->SendDirectMessage(&data);
+    WorldPackets::Duel::DuelRequested packet;
+    packet.ArbiterGUID = pGameObj->GetGUID();
+    packet.RequestedByGUID = caster->GetGUID();
+
+    WorldPacket const* worldPacket = packet.Write();
+    caster->SendDirectMessage(worldPacket);
+    target->SendDirectMessage(worldPacket);
 
     // create duel-info
     bool isMounted = (GetSpellInfo()->Id == 62875);
     caster->duel = std::make_unique<DuelInfo>(target, caster, isMounted);
     target->duel = std::make_unique<DuelInfo>(caster, caster, isMounted);
 
-    caster->SetGuidValue(PLAYER_DUEL_ARBITER, pGameObj->GetGUID());
-    target->SetGuidValue(PLAYER_DUEL_ARBITER, pGameObj->GetGUID());
+    caster->SetDuelArbiter(pGameObj->GetGUID());
+    target->SetDuelArbiter(pGameObj->GetGUID());
 
     sScriptMgr->OnPlayerDuelRequest(target, caster);
 }

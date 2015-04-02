@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2008-2015 TrinityCore <http://www.trinitycore.org/>
+ * This file is part of the TrinityCore Project. See AUTHORS file for Copyright information
  *
  * This program is free software; you can redistribute it and/or modify it
  * under the terms of the GNU General Public License as published by the
@@ -18,6 +18,28 @@
 #include "DuelPackets.h"
 #include "Errors.h"
 
+WorldPacket const* WorldPackets::Duel::DuelComplete::Write()
+{
+    _worldPacket << uint8(Started);
+
+    return &_worldPacket;
+}
+
+WorldPacket const* WorldPackets::Duel::DuelCountdown::Write()
+{
+    _worldPacket << uint32(Countdown);
+
+    return &_worldPacket;
+}
+
+WorldPacket const* WorldPackets::Duel::DuelRequested::Write()
+{
+    _worldPacket << ArbiterGUID;
+    _worldPacket << RequestedByGUID;
+
+    return &_worldPacket;
+}
+
 WorldPackets::Duel::DuelResponse::DuelResponse(WorldPacket&& packet) : ClientPacket(std::move(packet))
 {
     ASSERT(GetOpcode() == CMSG_DUEL_ACCEPTED || GetOpcode() == CMSG_DUEL_CANCELLED);
@@ -26,4 +48,13 @@ WorldPackets::Duel::DuelResponse::DuelResponse(WorldPacket&& packet) : ClientPac
 void WorldPackets::Duel::DuelResponse::Read()
 {
     _worldPacket >> ArbiterGUID;
+}
+
+WorldPacket const* WorldPackets::Duel::DuelWinner::Write()
+{
+    _worldPacket << uint8(Fled);
+    _worldPacket << WinnerName;
+    _worldPacket << BeatenName;
+
+    return &_worldPacket;
 }

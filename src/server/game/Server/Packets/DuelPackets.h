@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2008-2015 TrinityCore <http://www.trinitycore.org/>
+ * This file is part of the TrinityCore Project. See AUTHORS file for Copyright information
  *
  * This program is free software; you can redistribute it and/or modify it
  * under the terms of the GNU General Public License as published by the
@@ -25,6 +25,53 @@ namespace WorldPackets
 {
     namespace Duel
     {
+        class DuelComplete final : public ServerPacket
+        {
+        public:
+            explicit DuelComplete() : ServerPacket(SMSG_DUEL_COMPLETE, 1) { }
+
+            WorldPacket const* Write() override;
+
+            bool Started = false;
+        };
+
+        class DuelCountdown final : public ServerPacket
+        {
+        public:
+            explicit DuelCountdown(uint32 countdown) : ServerPacket(SMSG_DUEL_COUNTDOWN, 4), Countdown(countdown) { }
+
+            WorldPacket const* Write() override;
+
+            uint32 Countdown = 0;
+        };
+
+        class DuelInBounds final : public ServerPacket
+        {
+        public:
+            explicit DuelInBounds() : ServerPacket(SMSG_DUEL_INBOUNDS, 0) { }
+
+            WorldPacket const* Write() override { return &_worldPacket; }
+        };
+
+        class DuelOutOfBounds final : public ServerPacket
+        {
+        public:
+            explicit DuelOutOfBounds() : ServerPacket(SMSG_DUEL_OUTOFBOUNDS, 0) { }
+
+            WorldPacket const* Write() override { return &_worldPacket; }
+        };
+
+        class DuelRequested final : public ServerPacket
+        {
+        public:
+            explicit DuelRequested() : ServerPacket(SMSG_DUEL_REQUESTED, 8 + 8) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid ArbiterGUID;
+            ObjectGuid RequestedByGUID;
+        };
+
         class DuelResponse final : public ClientPacket
         {
         public:
@@ -33,6 +80,18 @@ namespace WorldPackets
             void Read() override;
 
             ObjectGuid ArbiterGUID;
+        };
+
+        class DuelWinner final : public ServerPacket
+        {
+        public:
+            explicit DuelWinner() : ServerPacket(SMSG_DUEL_WINNER, 12 * 4 + 12 * 4 + 1) { }
+
+            WorldPacket const* Write() override;
+
+            std::string BeatenName;
+            std::string WinnerName;
+            bool Fled = false;
         };
     }
 }
