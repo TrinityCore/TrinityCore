@@ -22,6 +22,7 @@
 #include "Group.h"
 #include "GroupMgr.h"
 #include "Log.h"
+#include "LootPackets.h"
 #include "MiscPackets.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
@@ -453,23 +454,16 @@ void WorldSession::HandleLootMethodOpcode(WorldPacket& recvData)
     group->SendUpdate();
 }
 
-void WorldSession::HandleLootRoll(WorldPacket& recvData)
+void WorldSession::HandleLootRoll(WorldPackets::Loot::LootRoll& packet)
 {
-    ObjectGuid guid;
-    uint32 itemSlot;
-    uint8  rollType;
-    recvData >> guid;                  // guid of the item rolled
-    recvData >> itemSlot;
-    recvData >> rollType;              // 0: pass, 1: need, 2: greed
-
     Group* group = GetPlayer()->GetGroup();
     if (!group)
         return;
 
-    if (!group->CountRollVote(GetPlayer()->GetGUID(), guid, rollType))
+    if (!group->CountRollVote(GetPlayer()->GetGUID(), packet.LootObj, packet.RollType))
         return;
 
-    switch (rollType)
+    switch (packet.RollType)
     {
         case ROLL_NEED:
             GetPlayer()->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_ROLL_NEED, 1);
