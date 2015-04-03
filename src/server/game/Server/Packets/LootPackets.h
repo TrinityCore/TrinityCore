@@ -128,6 +128,17 @@ namespace WorldPackets
             uint32 LootListID = 0;
             uint8 RollType = 0;
         };
+
+        class LootReleaseResponse final : public ServerPacket
+        {
+        public:
+            explicit LootReleaseResponse() : ServerPacket(SMSG_LOOT_RELEASE_RESPONSE, 8 + 1) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid LootObj;
+            bool Released = false;
+        };
     }
 }
 
