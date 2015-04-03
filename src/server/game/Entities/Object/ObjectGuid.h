@@ -138,6 +138,7 @@ class TC_GAME_API ObjectGuid
 {
     public:
         static ObjectGuid const Empty;
+        static ObjectGuid const TradeItem;
 
         typedef uint32 LowType;
 

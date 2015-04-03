@@ -19,17 +19,154 @@
 #define TRINITYCORE_TRADE_PACKETS_H
 
 #include "Packet.h"
+#include "ObjectGuid.h"
+#include "SharedDefines.h"
 
 namespace WorldPackets
 {
     namespace Trade
     {
+        class AcceptTrade final : public ClientPacket
+        {
+        public:
+            explicit AcceptTrade(WorldPacket&& packet) : ClientPacket(CMSG_ACCEPT_TRADE, std::move(packet)) { }
+
+            void Read() override;
+
+            uint32 StateIndex = 0;
+        };
+
+        class BeginTrade final : public ClientPacket
+        {
+        public:
+            explicit BeginTrade(WorldPacket&& packet) : ClientPacket(CMSG_BEGIN_TRADE, std::move(packet)) { }
+
+            void Read() override { }
+        };
+
+        class BusyTrade final : public ClientPacket
+        {
+        public:
+            explicit BusyTrade(WorldPacket&& packet) : ClientPacket(CMSG_BUSY_TRADE, std::move(packet)) { }
+
+            void Read() override { }
+        };
+
         class CancelTrade final : public ClientPacket
         {
         public:
             explicit CancelTrade(WorldPacket&& packet) : ClientPacket(CMSG_CANCEL_TRADE, std::move(packet)) { }
 
             void Read() override { }
+        };
+
+        class ClearTradeItem final : public ClientPacket
+        {
+        public:
+            explicit ClearTradeItem(WorldPacket&& packet) : ClientPacket(CMSG_CLEAR_TRADE_ITEM, std::move(packet)) { }
+
+            void Read() override;
+
+            uint8 TradeSlot = 0;
+        };
+
+        class IgnoreTrade final : public ClientPacket
+        {
+        public:
+            explicit IgnoreTrade(WorldPacket&& packet) : ClientPacket(CMSG_IGNORE_TRADE, std::move(packet)) { }
+
+            void Read() override { }
+        };
+
+        class InitiateTrade final : public ClientPacket
+        {
+        public:
+            explicit InitiateTrade(WorldPacket&& packet) : ClientPacket(CMSG_INITIATE_TRADE, std::move(packet)) { }
+
+            void Read() override;
+
+            ObjectGuid Guid;
+        };
+
+        class SetTradeGold final : public ClientPacket
+        {
+        public:
+            explicit SetTradeGold(WorldPacket&& packet) : ClientPacket(CMSG_SET_TRADE_GOLD, std::move(packet)) { }
+
+            void Read() override;
+
+            uint32 Coinage = 0;
+        };
+
+        class SetTradeItem final : public ClientPacket
+        {
+        public:
+            explicit SetTradeItem(WorldPacket&& packet) : ClientPacket(CMSG_SET_TRADE_ITEM, std::move(packet)) { }
+
+            void Read() override;
+
+            uint8 TradeSlot = 0;
+            uint8 PackSlot = 0;
+            uint8 ItemSlotInPack = 0;
+        };
+
+        class UnacceptTrade final : public ClientPacket
+        {
+        public:
+            explicit UnacceptTrade(WorldPacket&& packet) : ClientPacket(CMSG_UNACCEPT_TRADE, std::move(packet)) { }
+
+            void Read() override { }
+        };
+
+        class TradeStatus final : public ServerPacket
+        {
+        public:
+            explicit TradeStatus() : ServerPacket(SMSG_TRADE_STATUS, 1 + 1 + 16 + 4 + 4 + 1 + 4 + 4 + 4 + 1) { }
+
+            WorldPacket const* Write() override;
+
+            ::TradeStatus Status = TRADE_STATUS_INITIATED;
+            uint8 TradeSlot = 0;
+            ObjectGuid Partner;
+            bool FailureForYou = false;
+            int32 BagResult = 0;
+            uint32 ItemID = 0;
+            uint32 ID = 0;
+        };
+
+        struct TradeItem
+        {
+            uint8 Slot = 0;
+            uint32 ItemID = 0;
+            uint32 DisplayID = 0;
+            int32 StackCount = 0;
+            bool Wrapped = false;
+            ObjectGuid GiftCreator;
+            int32 EnchantID = 0;
+            std::array<int32, 3> SocketEnchantID = { };
+            ObjectGuid Creator;
+            int32 Charges = 0;
+            int32 SuffixFactor = 0;
+            int32 RandomPropertyID = 0;
+            int32 LockID = 0;
+            uint32 MaxDurability = 0;
+            uint32 Durability = 0;
+        };
+
+        class TradeUpdated final : public ServerPacket
+        {
+        public:
+            explicit TradeUpdated() : ServerPacket(SMSG_TRADE_STATUS_EXTENDED, 4 + 4 + 1 + 4 + 7 * sizeof(TradeItem) + 4 + 4) { }
+
+            WorldPacket const* Write() override;
+
+            uint32 Gold = 0;
+            uint32 CurrentStateIndex = 0;
+            uint8 WhichPlayer = 0;
+            uint32 ClientStateIndex = 0;
+            std::vector<TradeItem> Items;
+            uint32 ID = 0;
+            int32 ProposedEnchantment = 0;
         };
     }
 }

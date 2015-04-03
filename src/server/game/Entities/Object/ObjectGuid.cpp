@@ -24,6 +24,7 @@
 #include <charconv>
 
 ObjectGuid const ObjectGuid::Empty = ObjectGuid();
+ObjectGuid const ObjectGuid::TradeItem = ObjectGuid(UI64LIT(6));
 
 namespace
 {
