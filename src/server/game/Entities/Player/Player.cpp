@@ -26176,11 +26176,11 @@ bool Player::IsInWhisperWhiteList(ObjectGuid guid)
 
 void Player::SendMovementSetCollisionHeight(float height)
 {
-    WorldPacket data(SMSG_MOVE_SET_COLLISION_HGT, GetPackGUID().size() + 4 + 4);
-    data << GetPackGUID();
-    data << uint32(GetMovementCounterAndInc());
-    data << height;
-    SendDirectMessage(&data);
+    WorldPackets::Movement::MoveSetCollisionHeight setCollisionHeight;
+    setCollisionHeight.MoverGUID = GetGUID();
+    setCollisionHeight.SequenceIndex = GetMovementCounterAndInc();
+    setCollisionHeight.Height = height;
+    SendDirectMessage(setCollisionHeight.Write());
 }
 
 std::string Player::GetMapAreaAndZoneString() const

@@ -842,27 +842,17 @@ void WorldSession::HandleMoveSetCanFlyAckOpcode(WorldPacket& recvData)
     recvData.read_skip<uint32>();                           // unk2
 }
 
-void WorldSession::HandleMoveSetCanTransitionBetweenSwinAndFlyAck(WorldPacket& recvData)
+void WorldSession::HandleMoveSetCanTransitionBetweenSwimAndFlyAck(WorldPackets::Movement::MovementSpeedAck& setCanTransitionBetweenSwimAndFlyAck)
 {
-    TC_LOG_DEBUG("network", "WORLD: CMSG_MOVE_SET_CAN_TRANSITION_BETWEEN_SWIM_AND_FLY_ACK");
-
-    ObjectGuid guid;
-    recvData >> guid.ReadAsPacked();
-
-    GameClient* client = GetGameClient();
-    if (!client->IsAllowedToMove(guid))
-    {
-        recvData.rfinish();                     // prevent warnings spam
+    Unit* mover = ValidateAndGetUnitBeingMoved(setCanTransitionBetweenSwimAndFlyAck.Ack.Status.guid, setCanTransitionBetweenSwimAndFlyAck.GetOpcode(), true);
+    if (!ValidateMovementInfo(mover, &setCanTransitionBetweenSwimAndFlyAck.Ack.Status))
         return;
-    }
 
-    recvData.read_skip<uint32>();                           // unk
+    setCanTransitionBetweenSwimAndFlyAck.Ack.Status.time = AdjustClientMovementTime(setCanTransitionBetweenSwimAndFlyAck.Ack.Status.time);
 
-    MovementInfo movementInfo;
-    movementInfo.guid = guid;
-    ReadMovementInfo(recvData, &movementInfo);
-
-    recvData.read_skip<uint32>();                           // unk2
+    WorldPackets::Movement::MoveUpdate moveUpdate(MSG_MOVE_UPDATE_CAN_TRANSITION_BETWEEN_SWIM_AND_FLY);
+    moveUpdate.Status = &setCanTransitionBetweenSwimAndFlyAck.Ack.Status;
+    mover->SendMessageToSet(setCanTransitionBetweenSwimAndFlyAck.Write(), false);
 }
 
 void WorldSession::HandleMoveGravityDisableAck(WorldPacket& recvData)
@@ -907,28 +897,18 @@ void WorldSession::HandleMoveGravityEnableAck(WorldPacket& recvData)
     ReadMovementInfo(recvData, &movementInfo);
 }
 
-void WorldSession::HandleMoveSetCollisionHgtAck(WorldPacket& recvData)
+void WorldSession::HandleMoveSetCollisionHgtAck(WorldPackets::Movement::MoveSetCollisionHeightAck& setCollisionHeightAck)
 {
-    TC_LOG_DEBUG("network", "WORLD: CMSG_MOVE_SET_COLLISION_HGT_ACK");
-
-    ObjectGuid guid;
-    float  newValue;
-    recvData >> guid.ReadAsPacked();
-
-    GameClient* client = GetGameClient();
-    if (!client->IsAllowedToMove(guid))
-    {
-        recvData.rfinish();                     // prevent warnings spam
+    Unit* mover = ValidateAndGetUnitBeingMoved(setCollisionHeightAck.Data.Status.guid, setCollisionHeightAck.GetOpcode(), true);
+    if (!ValidateMovementInfo(mover, &setCollisionHeightAck.Data.Status))
         return;
-    }
 
-    recvData.read_skip<uint32>();                           // movement counter
+    setCollisionHeightAck.Data.Status.time = AdjustClientMovementTime(setCollisionHeightAck.Data.Status.time);
 
-    MovementInfo movementInfo;
-    movementInfo.guid = guid;
-    ReadMovementInfo(recvData, &movementInfo);
-
-    recvData >> newValue;
+    WorldPackets::Movement::MoveUpdateCollisionHeight updateCollisionHeight;
+    updateCollisionHeight.Status = &mover->m_movementInfo;
+    updateCollisionHeight.Height = setCollisionHeightAck.Height;
+    mover->SendMessageToSet(updateCollisionHeight.Write(), false);
 }
 
 void WorldSession::HandleSummonResponseOpcode(WorldPacket& recvData)

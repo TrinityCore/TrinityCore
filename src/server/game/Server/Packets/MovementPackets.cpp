@@ -430,6 +430,11 @@ ByteBuffer& operator>>(ByteBuffer& data, MovementAck& ack)
     return data;
 }
 
+void MovementAckMessage::Read()
+{
+    _worldPacket >> Ack;
+}
+
 void MovementSpeedAck::Read()
 {
     _worldPacket >> Ack;
@@ -468,5 +473,29 @@ WorldPacket const* MoveUpdateKnockBack::Write()
 void MoveKnockBackAck::Read()
 {
     _worldPacket >> Ack;
+}
+
+WorldPacket const* MoveSetCollisionHeight::Write()
+{
+    _worldPacket << MoverGUID.WriteAsPacked();
+    _worldPacket << uint32(SequenceIndex);
+    _worldPacket << float(Height);
+
+    return &_worldPacket;
+}
+
+WorldPacket const* MoveUpdateCollisionHeight::Write()
+{
+    _worldPacket << Status->guid.WriteAsPacked();
+    _worldPacket << *Status;
+    _worldPacket << float(Height);
+
+    return &_worldPacket;
+}
+
+void MoveSetCollisionHeightAck::Read()
+{
+    _worldPacket >> Data;
+    _worldPacket >> Height;
 }
 }

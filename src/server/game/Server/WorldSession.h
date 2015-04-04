@@ -319,10 +319,12 @@ namespace WorldPackets
         class ClientPlayerMovement;
         class WorldPortResponse;
         class MoveTeleportAck;
+        class MovementAckMessage;
         class MovementSpeedAck;
         class MoveKnockBackAck;
         class SetActiveMover;
         class MoveNotActiveMover;
+        class MoveSetCollisionHeightAck;
     }
 
     namespace NPC
@@ -845,10 +847,10 @@ class TC_GAME_API WorldSession
         void HandleMoveUnRootAck(WorldPacket& recvPacket);
         void HandleMoveRootAck(WorldPacket& recvPacket);
         void HandleMoveSetCanFlyAckOpcode(WorldPacket& recvData);
-        void HandleMoveSetCanTransitionBetweenSwinAndFlyAck(WorldPacket& recvData);
+        void HandleMoveSetCanTransitionBetweenSwimAndFlyAck(WorldPackets::Movement::MovementSpeedAck& setCanTransitionBetweenSwimAndFlyAck);
         void HandleMoveGravityDisableAck(WorldPacket& recvData);
         void HandleMoveGravityEnableAck(WorldPacket& recvData);
-        void HandleMoveSetCollisionHgtAck(WorldPacket& recvData);
+        void HandleMoveSetCollisionHgtAck(WorldPackets::Movement::MoveSetCollisionHeightAck& setCollisionHeightAck);
 
         void HandleMountSpecialAnimOpcode(WorldPacket& recvdata);
 

@@ -266,6 +266,16 @@ namespace WorldPackets
             int32 MoveTime = 0;
         };
 
+        class MovementAckMessage final : public ClientPacket
+        {
+        public:
+            explicit MovementAckMessage(WorldPacket&& packet) : ClientPacket(std::move(packet)) { }
+
+            void Read() override;
+
+            MovementAck Ack;
+        };
+
         class MovementSpeedAck final : public ClientPacket
         {
         public:
@@ -323,6 +333,40 @@ namespace WorldPackets
             void Read() override;
 
             MovementAck Ack;
+        };
+
+        class MoveSetCollisionHeight final : public ServerPacket
+        {
+        public:
+            explicit MoveSetCollisionHeight() : ServerPacket(SMSG_MOVE_SET_COLLISION_HGT, 4 + 16 + 4 + 1 + 4 + 4) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid MoverGUID;
+            uint32 SequenceIndex = 0;
+            float Height = 1.0f;
+        };
+
+        class MoveUpdateCollisionHeight final : public ServerPacket
+        {
+        public:
+            explicit MoveUpdateCollisionHeight() : ServerPacket(MSG_MOVE_SET_COLLISION_HGT) { }
+
+            WorldPacket const* Write() override;
+
+            MovementInfo* Status = nullptr;
+            float Height = 1.0f;
+        };
+
+        class MoveSetCollisionHeightAck final : public ClientPacket
+        {
+        public:
+            explicit MoveSetCollisionHeightAck(WorldPacket&& packet) : ClientPacket(CMSG_MOVE_SET_COLLISION_HGT_ACK, std::move(packet)) { }
+
+            void Read() override;
+
+            MovementAck Data;
+            float Height = 1.0f;
         };
     }
 }
