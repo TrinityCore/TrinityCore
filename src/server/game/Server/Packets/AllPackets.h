@@ -49,6 +49,7 @@
 #include "PetitionPackets.h"
 #include "QueryPackets.h"
 #include "QuestPackets.h"
+#include "ReferAFriendPackets.h"
 #include "ReputationPackets.h"
 #include "SocialPackets.h"
 #include "SpellPackets.h"

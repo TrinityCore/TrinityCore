@@ -16,19 +16,14 @@
  */
 
 #include "WorldSession.h"
-#include "Log.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
+#include "ReferAFriendPackets.h"
 #include "World.h"
 
-void WorldSession::HandleGrantLevel(WorldPacket& recvData)
+void WorldSession::HandleGrantLevel(WorldPackets::RaF::GrantLevel& grantLevel)
 {
-    TC_LOG_DEBUG("network", "WORLD: CMSG_GRANT_LEVEL");
-
-    ObjectGuid guid;
-    recvData >> guid.ReadAsPacked();
-
-    Player* target = ObjectAccessor::GetPlayer(*_player, guid);
+    Player* target = ObjectAccessor::GetPlayer(*_player, grantLevel.Target);
 
     // check cheating
     uint8 levels = _player->GetGrantableLevels();
@@ -47,32 +42,26 @@ void WorldSession::HandleGrantLevel(WorldPacket& recvData)
         error = ERR_REFER_A_FRIEND_GRANT_LEVEL_MAX_I;
     else if (!target->IsInSameRaidWith(_player))
         error = ERR_REFER_A_FRIEND_NOT_IN_GROUP;
+    else if (target->GetLevel() >= GetMaxLevelForExpansion(target->GetSession()->GetExpansion()))
+        error = ERR_REFER_A_FRIEND_INSUF_EXPAN_LVL;
 
     if (error)
     {
-        WorldPacket data(SMSG_REFER_A_FRIEND_FAILURE, 24);
-        data << uint32(error);
-        if (error == ERR_REFER_A_FRIEND_NOT_IN_GROUP)
-            data << target->GetName();
-
-        SendPacket(&data);
+        WorldPackets::RaF::ReferAFriendFailure failure;
+        failure.Reason = error;
+        failure.Str = target->GetName();
+        SendPacket(failure.Write());
         return;
     }
 
-    WorldPacket data2(SMSG_PROPOSE_LEVEL_GRANT, 8);
-    data2 << _player->GetPackGUID();
-    target->SendDirectMessage(&data2);
+    WorldPackets::RaF::ProposeLevelGrant proposeLevelGrant;
+    proposeLevelGrant.Sender = _player->GetGUID();
+    target->SendDirectMessage(proposeLevelGrant.Write());
 }
 
-void WorldSession::HandleAcceptGrantLevel(WorldPacket& recvData)
+void WorldSession::HandleAcceptGrantLevel(WorldPackets::RaF::AcceptLevelGrant& acceptLevelGrant)
 {
-    TC_LOG_DEBUG("network", "WORLD: CMSG_ACCEPT_LEVEL_GRANT");
-
-    ObjectGuid guid;
-    recvData >> guid.ReadAsPacked();
-
-    Player* other = ObjectAccessor::GetPlayer(*_player, guid);
-
+    Player* other = ObjectAccessor::GetPlayer(*_player, acceptLevelGrant.Granter);
     if (!(other && other->GetSession()))
         return;
 
