@@ -186,7 +186,6 @@ uint32 WorldSession::AdjustClientMovementTime(uint32 time) const
 
 void WorldSession::HandleMoveWorldportAckOpcode(WorldPackets::Movement::WorldPortResponse& /*packet*/)
 {
-    TC_LOG_DEBUG("network", "WORLD: got MSG_MOVE_WORLDPORT_ACK.");
     HandleMoveWorldportAck();
 }
 
@@ -695,55 +694,26 @@ void WorldSession::HandleMountSpecialAnimOpcode(WorldPacket& /*recvData*/)
     GetPlayer()->SendMessageToSet(&data, false);
 }
 
-void WorldSession::HandleMoveKnockBackAck(WorldPacket& recvData)
+void WorldSession::HandleMoveKnockBackAck(WorldPackets::Movement::MoveKnockBackAck& movementAck)
 {
-    TC_LOG_DEBUG("network", "CMSG_MOVE_KNOCK_BACK_ACK");
-
-    ObjectGuid guid;
-    recvData >> guid.ReadAsPacked();
-
-    GameClient* client = GetGameClient();
-
-    // ACK handlers should call GameClient::IsAllowedToMove instead of WorldSession::IsRightUnitBeingMoved
-    // because the ACK could be coming from a unit that is under the control of that client but is not the 'Active Mover' unit.
-    // Example: Get a speed buff on yourself, then mount a vehicle before the end of the buff. When the buff expires,
-    // a force message will be sent to the client regarding the player and the client is required to respond with an ACK.
-    // But the vehicle will be the active mover unit at that time.
-    if (!client->IsAllowedToMove(guid))
-    {
-        recvData.rfinish();                     // prevent warnings spam
+    Unit* mover = ValidateAndGetUnitBeingMoved(movementAck.Ack.Status.guid, movementAck.GetOpcode(), true);
+    if (!ValidateMovementInfo(mover, &movementAck.Ack.Status))
         return;
-    }
 
-    Unit* mover = ObjectAccessor::GetUnit(*_player, guid);
-    ASSERT(mover);
+    movementAck.Ack.Status.time = AdjustClientMovementTime(movementAck.Ack.Status.time);
+    mover->m_movementInfo = movementAck.Ack.Status;
 
-    recvData.read_skip<uint32>();                          // unk
+    mover->UpdatePosition(movementAck.Ack.Status.pos);
 
-    MovementInfo movementInfo;
-    movementInfo.guid = guid;
-    ReadMovementInfo(recvData, &movementInfo);
-    movementInfo.time = AdjustClientMovementTime(movementInfo.time);
-
-    mover->m_movementInfo = movementInfo;
-    mover->UpdatePosition(movementInfo.pos);
-
-    WorldPacket data(MSG_MOVE_KNOCK_BACK, 66);
-    WriteMovementInfo(&data, &movementInfo);
-
-    // knockback specific info
-    data << movementInfo.jump.sinAngle;
-    data << movementInfo.jump.cosAngle;
-    data << movementInfo.jump.xyspeed;
-    data << movementInfo.jump.zspeed;
-
-    client->GetBasePlayer()->SendMessageToSet(&data, false);
+    WorldPackets::Movement::MoveUpdateKnockBack updateKnockBack;
+    updateKnockBack.Status = &mover->m_movementInfo;
+    updateKnockBack.Direction.Pos.Relocate(movementAck.Ack.Status.jump.sinAngle, movementAck.Ack.Status.jump.cosAngle);
+    updateKnockBack.Speeds = { movementAck.Ack.Status.jump.xyspeed, movementAck.Ack.Status.jump.zspeed };
+    mover->SendMessageToSet(updateKnockBack.Write(), _player);
 }
 
 void WorldSession::HandleMoveHoverAck(WorldPacket& recvData)
 {
-    TC_LOG_DEBUG("network", "CMSG_MOVE_HOVER_ACK");
-
     ObjectGuid guid;                                        // guid - unused
     recvData >> guid.ReadAsPacked();
 
@@ -765,8 +735,6 @@ void WorldSession::HandleMoveHoverAck(WorldPacket& recvData)
 
 void WorldSession::HandleMoveWaterWalkAck(WorldPacket& recvData)
 {
-    TC_LOG_DEBUG("network", "CMSG_MOVE_WATER_WALK_ACK");
-
     ObjectGuid guid;                                        // guid - unused
     recvData >> guid.ReadAsPacked();
 

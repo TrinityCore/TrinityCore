@@ -446,4 +446,27 @@ void MoveNotActiveMover::Read()
     _worldPacket >> Status.guid.ReadAsPacked();
     _worldPacket >> Status;
 }
+
+ByteBuffer& operator<<(ByteBuffer& data, MoveKnockBackSpeeds const& speeds)
+{
+    data << float(speeds.HorzSpeed);
+    data << float(speeds.VertSpeed);
+
+    return data;
+}
+
+WorldPacket const* MoveUpdateKnockBack::Write()
+{
+    _worldPacket << Status->guid.WriteAsPacked();
+    _worldPacket << *Status;
+    _worldPacket << Direction;
+    _worldPacket << Speeds;
+
+    return &_worldPacket;
+}
+
+void MoveKnockBackAck::Read()
+{
+    _worldPacket >> Ack;
+}
 }

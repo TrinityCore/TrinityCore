@@ -296,6 +296,34 @@ namespace WorldPackets
 
             MovementInfo Status;
         };
+
+        struct MoveKnockBackSpeeds
+        {
+            float HorzSpeed = 0.0f;
+            float VertSpeed = 0.0f;
+        };
+
+        class MoveUpdateKnockBack final : public ServerPacket
+        {
+        public:
+            explicit MoveUpdateKnockBack() : ServerPacket(MSG_MOVE_KNOCK_BACK) { }
+
+            WorldPacket const* Write() override;
+
+            MovementInfo* Status = nullptr;
+            TaggedPosition<Position::XY> Direction;
+            MoveKnockBackSpeeds Speeds;
+        };
+
+        class MoveKnockBackAck final : public ClientPacket
+        {
+        public:
+            explicit MoveKnockBackAck(WorldPacket&& packet) : ClientPacket(CMSG_MOVE_KNOCK_BACK_ACK, std::move(packet)) { }
+
+            void Read() override;
+
+            MovementAck Ack;
+        };
     }
 }
 
