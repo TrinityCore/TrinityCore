@@ -525,6 +525,29 @@ namespace WorldPackets
             uint8 PackSlot = 0;
         };
 
+        class SpellChannelStart final : public ServerPacket
+        {
+        public:
+            explicit SpellChannelStart() : ServerPacket(MSG_CHANNEL_START, 4 + 8 + 4) { }
+
+            WorldPacket const* Write() override;
+
+            int32 SpellID = 0;
+            ObjectGuid CasterGUID;
+            uint32 ChannelDuration = 0;
+        };
+
+        class SpellChannelUpdate final : public ServerPacket
+        {
+        public:
+            explicit SpellChannelUpdate() : ServerPacket(MSG_CHANNEL_UPDATE, 8 + 4) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid CasterGUID;
+            int32 TimeRemaining = 0;
+        };
+
         struct ResyncRune
         {
             uint8 RuneType = 0;

@@ -548,6 +548,23 @@ void OpenItem::Read()
     _worldPacket >> PackSlot;
 }
 
+WorldPacket const* SpellChannelStart::Write()
+{
+    _worldPacket << CasterGUID.WriteAsPacked();
+    _worldPacket << int32(SpellID);
+    _worldPacket << uint32(ChannelDuration);
+
+    return &_worldPacket;
+}
+
+WorldPacket const* SpellChannelUpdate::Write()
+{
+    _worldPacket << CasterGUID.WriteAsPacked();
+    _worldPacket << int32(TimeRemaining);
+
+    return &_worldPacket;
+}
+
 WorldPacket const* ResyncRunes::Write()
 {
     _worldPacket << Count;

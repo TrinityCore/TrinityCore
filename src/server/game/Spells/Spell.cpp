@@ -4668,11 +4668,10 @@ void Spell::SendChannelUpdate(uint32 time)
         unitCaster->SetChannelSpellId(0);
     }
 
-    WorldPacket data(MSG_CHANNEL_UPDATE, 8 + 4);
-    data << unitCaster->GetPackGUID();
-    data << uint32(time);
-
-    unitCaster->SendMessageToSet(&data, true);
+    WorldPackets::Spells::SpellChannelUpdate spellChannelUpdate;
+    spellChannelUpdate.CasterGUID = m_caster->GetGUID();
+    spellChannelUpdate.TimeRemaining = time;
+    unitCaster->SendMessageToSet(spellChannelUpdate.Write(), true);
 }
 
 void Spell::SendChannelStart(uint32 duration)
@@ -4687,14 +4686,8 @@ void Spell::SendChannelStart(uint32 duration)
         if (m_UniqueTargetInfo.size() + m_UniqueGOTargetInfo.size() == 1)   // this is for TARGET_SELECT_CATEGORY_NEARBY
             channelTarget = !m_UniqueTargetInfo.empty() ? m_UniqueTargetInfo.front().TargetGUID : m_UniqueGOTargetInfo.front().TargetGUID;
 
-    WorldPacket data(MSG_CHANNEL_START, (8 + 4 + 4));
-    data << unitCaster->GetPackGUID();
-    data << uint32(m_spellInfo->Id);
-    data << uint32(duration);
-
-    unitCaster->SendMessageToSet(&data, true);
-
     m_timer = duration;
+
     if (!channelTarget.IsEmpty())
     {
         unitCaster->SetChannelObjectGuid(channelTarget);
@@ -4705,6 +4698,12 @@ void Spell::SendChannelStart(uint32 duration)
     }
 
     unitCaster->SetChannelSpellId(m_spellInfo->Id);
+
+    WorldPackets::Spells::SpellChannelStart spellChannelStart;
+    spellChannelStart.CasterGUID = m_caster->GetGUID();
+    spellChannelStart.SpellID = m_spellInfo->Id;
+    spellChannelStart.ChannelDuration = duration;
+    unitCaster->SendMessageToSet(spellChannelStart.Write(), true);
 }
 
 void Spell::SendResurrectRequest(Player* target)
