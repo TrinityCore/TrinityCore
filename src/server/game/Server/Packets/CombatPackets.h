@@ -206,6 +206,16 @@ namespace WorldPackets
 
             uint32 CurrentSheathState = 0;
         };
+
+        class ThreatClear final : public ServerPacket
+        {
+        public:
+            explicit ThreatClear() : ServerPacket(SMSG_THREAT_CLEAR, 8) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid UnitGUID;
+        };
     }
 }
 

@@ -466,6 +466,16 @@ namespace WorldPackets
             uint32 Phaseshift = 0;
         };
 
+        class ZoneUnderAttack final : public ServerPacket
+        {
+        public:
+            explicit ZoneUnderAttack() : ServerPacket(SMSG_ZONE_UNDER_ATTACK, 4) { }
+
+            WorldPacket const* Write() override;
+
+            int32 AreaID = 0;
+        };
+
         class DurabilityDamageDeath final : public ServerPacket
         {
         public:

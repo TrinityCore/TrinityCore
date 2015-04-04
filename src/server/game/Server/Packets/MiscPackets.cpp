@@ -287,6 +287,13 @@ WorldPacket const* WorldPackets::Misc::PhaseShiftChange::Write()
     return &_worldPacket;
 }
 
+WorldPacket const* WorldPackets::Misc::ZoneUnderAttack::Write()
+{
+    _worldPacket << int32(AreaID);
+
+    return &_worldPacket;
+}
+
 WorldPacket const* WorldPackets::Misc::PlayObjectSound::Write()
 {
     _worldPacket << SoundKitID;
