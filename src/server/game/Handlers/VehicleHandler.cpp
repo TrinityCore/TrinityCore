@@ -23,7 +23,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Vehicle.h"
-#include "WorldPacket.h"
+#include "VehiclePackets.h"
 
 void WorldSession::HandleDismissControlledVehicle(WorldPacket &recvData)
 {
@@ -202,4 +202,19 @@ void WorldSession::HandleRequestVehicleExit(WorldPacket& /*recvData*/)
                     GetPlayer()->GetGUID().ToString(), seat->ID, seat->Flags);
         }
     }
+}
+
+void WorldSession::HandleMoveSetVehicleRecAck(WorldPackets::Vehicle::MoveSetVehicleRecIdAck& setVehicleRecIdAck)
+{
+    Unit* mover = ValidateAndGetUnitBeingMoved(setVehicleRecIdAck.Data.Status.guid, setVehicleRecIdAck.GetOpcode(), true);
+    if (!ValidateMovementInfo(mover, &setVehicleRecIdAck.Data.Status))
+        return;
+
+    if (!mover->GetVehicleKit() || mover->GetVehicleKit()->GetVehicleInfo()->ID != uint32(setVehicleRecIdAck.VehicleRecID))
+        return;
+
+    WorldPackets::Vehicle::SetVehicleRecID setVehicleRec;
+    setVehicleRec.VehicleGUID = mover->GetGUID();
+    setVehicleRec.VehicleRecID = setVehicleRecIdAck.VehicleRecID;
+    mover->SendMessageToSet(setVehicleRec.Write(), _player);
 }

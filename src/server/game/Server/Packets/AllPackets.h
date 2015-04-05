@@ -58,6 +58,7 @@
 #include "TicketPackets.h"
 #include "TotemPackets.h"
 #include "TradePackets.h"
+#include "VehiclePackets.h"
 #include "WhoPackets.h"
 #include "WorldStatePackets.h"
 

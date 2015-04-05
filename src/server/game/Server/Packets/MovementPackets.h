@@ -368,6 +368,8 @@ namespace WorldPackets
             MovementAck Data;
             float Height = 1.0f;
         };
+
+        ByteBuffer& operator>>(ByteBuffer& data, MovementAck& ack);
     }
 }
 
