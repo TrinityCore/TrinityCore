@@ -66,6 +66,83 @@ namespace WorldPackets
 
             WorldPacket const* Write() override { return &_worldPacket; }
         };
+
+        class MoveDismissVehicle final : public ClientPacket
+        {
+        public:
+            explicit MoveDismissVehicle(WorldPacket&& packet) : ClientPacket(CMSG_DISMISS_CONTROLLED_VEHICLE, std::move(packet)) { }
+
+            void Read() override;
+
+            MovementInfo Status;
+        };
+
+        class RequestVehiclePrevSeat final : public ClientPacket
+        {
+        public:
+            explicit RequestVehiclePrevSeat(WorldPacket&& packet) : ClientPacket(CMSG_REQUEST_VEHICLE_PREV_SEAT, std::move(packet)) { }
+
+            void Read() override { }
+        };
+
+        class RequestVehicleNextSeat final : public ClientPacket
+        {
+        public:
+            explicit RequestVehicleNextSeat(WorldPacket&& packet) : ClientPacket(CMSG_REQUEST_VEHICLE_NEXT_SEAT, std::move(packet)) { }
+
+            void Read() override { }
+        };
+
+        class MoveChangeVehicleSeats final : public ClientPacket
+        {
+        public:
+            explicit MoveChangeVehicleSeats(WorldPacket&& packet) : ClientPacket(CMSG_CHANGE_SEATS_ON_CONTROLLED_VEHICLE, std::move(packet)) { }
+
+            void Read() override;
+
+            ObjectGuid DstVehicle;
+            MovementInfo Status;
+            uint8 DstSeatIndex = 255;
+        };
+
+        class RequestVehicleSwitchSeat final : public ClientPacket
+        {
+        public:
+            explicit RequestVehicleSwitchSeat(WorldPacket&& packet) : ClientPacket(CMSG_REQUEST_VEHICLE_SWITCH_SEAT, std::move(packet)) { }
+
+            void Read() override;
+
+            ObjectGuid Vehicle;
+            uint8 SeatIndex = 255;
+        };
+
+        class RideVehicleInteract final : public ClientPacket
+        {
+        public:
+            explicit RideVehicleInteract(WorldPacket&& packet) : ClientPacket(CMSG_PLAYER_VEHICLE_ENTER, std::move(packet)) { }
+
+            void Read() override;
+
+            ObjectGuid Vehicle;
+        };
+
+        class EjectPassenger final : public ClientPacket
+        {
+        public:
+            explicit EjectPassenger(WorldPacket&& packet) : ClientPacket(CMSG_CONTROLLER_EJECT_PASSENGER, std::move(packet)) { }
+
+            void Read() override;
+
+            ObjectGuid Passenger;
+        };
+
+        class RequestVehicleExit final : public ClientPacket
+        {
+        public:
+            explicit RequestVehicleExit(WorldPacket&& packet) : ClientPacket(CMSG_REQUEST_VEHICLE_EXIT, std::move(packet)) { }
+
+            void Read() override { }
+        };
     }
 }
 

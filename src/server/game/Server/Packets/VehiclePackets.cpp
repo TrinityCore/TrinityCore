@@ -17,7 +17,9 @@
 
 #include "VehiclePackets.h"
 
-WorldPacket const* WorldPackets::Vehicle::MoveSetVehicleRecID::Write()
+namespace WorldPackets::Vehicle
+{
+WorldPacket const* MoveSetVehicleRecID::Write()
 {
     _worldPacket << MoverGUID.WriteAsPacked();
     _worldPacket << uint32(SequenceIndex);
@@ -26,16 +28,47 @@ WorldPacket const* WorldPackets::Vehicle::MoveSetVehicleRecID::Write()
     return &_worldPacket;
 }
 
-void WorldPackets::Vehicle::MoveSetVehicleRecIdAck::Read()
+void MoveSetVehicleRecIdAck::Read()
 {
     _worldPacket >> Data;
     _worldPacket >> VehicleRecID;
 }
 
-WorldPacket const* WorldPackets::Vehicle::SetVehicleRecID::Write()
+WorldPacket const* SetVehicleRecID::Write()
 {
     _worldPacket << VehicleGUID.WriteAsPacked();
     _worldPacket << int32(VehicleRecID);
 
     return &_worldPacket;
+}
+
+void MoveDismissVehicle::Read()
+{
+    _worldPacket >> Status.guid.ReadAsPacked();
+    _worldPacket >> Status;
+}
+
+void MoveChangeVehicleSeats::Read()
+{
+    _worldPacket >> Status.guid.ReadAsPacked();
+    _worldPacket >> Status;
+    _worldPacket >> DstVehicle.ReadAsPacked();
+    _worldPacket >> DstSeatIndex;
+}
+
+void RequestVehicleSwitchSeat::Read()
+{
+    _worldPacket >> Vehicle.ReadAsPacked();
+    _worldPacket >> SeatIndex;
+}
+
+void RideVehicleInteract::Read()
+{
+    _worldPacket >> Vehicle;
+}
+
+void EjectPassenger::Read()
+{
+    _worldPacket >> Passenger;
+}
 }
