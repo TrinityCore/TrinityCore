@@ -41,6 +41,22 @@ namespace WorldPackets
 
             std::array<FactionData, FactionCount> Factions = { };
         };
+
+        struct ForcedReaction
+        {
+            int32 Faction = 0;
+            int32 Reaction = 0;
+        };
+
+        class SetForcedReactions final : public ServerPacket
+        {
+        public:
+            explicit SetForcedReactions() : ServerPacket(SMSG_SET_FORCED_REACTIONS) { }
+
+            WorldPacket const* Write() override;
+
+            std::vector<ForcedReaction> Reactions;
+        };
     }
 }
 

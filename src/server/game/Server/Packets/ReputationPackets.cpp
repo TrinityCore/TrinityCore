@@ -36,4 +36,21 @@ WorldPacket const* InitializeFactions::Write()
 
     return &_worldPacket;
 }
+
+ByteBuffer& operator<<(ByteBuffer& data, ForcedReaction const& forcedReaction)
+{
+    data << int32(forcedReaction.Faction);
+    data << int32(forcedReaction.Reaction);
+
+    return data;
+}
+
+WorldPacket const* SetForcedReactions::Write()
+{
+    _worldPacket << uint32(Reactions.size());
+    for (ForcedReaction const& reaction : Reactions)
+        _worldPacket << reaction;
+
+    return &_worldPacket;
+}
 }
