@@ -175,7 +175,7 @@ enum QuestSpecialFlags
     QUEST_SPECIAL_FLAGS_COMPLETED_AT_START   = 0x1000   // Internal flag computed only
 };
 
-struct QuestLocale
+struct QuestTemplateLocale
 {
     std::vector<std::string> LogTitle;
     std::vector<std::string> LogDescription;

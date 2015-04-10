@@ -179,7 +179,7 @@ struct LinkValidator<LinkTags::quest>
         if (text == data.Quest->GetLogTitle())
             return true;
 
-        QuestLocale const* locale = sObjectMgr->GetQuestLocale(data.Quest->GetQuestId());
+        QuestTemplateLocale const* locale = sObjectMgr->GetQuestLocale(data.Quest->GetQuestId());
         if (!locale)
             return false;
 

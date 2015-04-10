@@ -392,7 +392,7 @@ WorldPacket Quest::BuildQueryData(LocaleConstant loc) const
     for (uint8 i = 0; i < QUEST_OBJECTIVES_COUNT; ++i)
         response.Info.ObjectiveText[i] = ObjectiveText[i];
 
-    if (QuestLocale const* questTemplateLocale = sObjectMgr->GetQuestLocale(GetQuestId()))
+    if (QuestTemplateLocale const* questTemplateLocale = sObjectMgr->GetQuestLocale(GetQuestId()))
     {
         ObjectMgr::GetLocaleString(questTemplateLocale->LogTitle,           loc, response.Info.LogTitle);
         ObjectMgr::GetLocaleString(questTemplateLocale->LogDescription,     loc, response.Info.LogDescription);

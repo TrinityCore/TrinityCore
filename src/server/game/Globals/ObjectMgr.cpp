@@ -5387,11 +5387,11 @@ void ObjectMgr::LoadQuestStartersAndEnders()
     LoadCreatureQuestEnders();
 }
 
-void ObjectMgr::LoadQuestLocales()
+void ObjectMgr::LoadQuestTemplateLocale()
 {
     uint32 oldMSTime = getMSTime();
 
-    _questLocaleStore.clear();                                // need for reload case
+    _questTemplateLocaleStore.clear(); // need for reload case
 
     //                                               0   1
     QueryResult result = WorldDatabase.Query("SELECT ID, locale, "
@@ -5412,7 +5412,7 @@ void ObjectMgr::LoadQuestLocales()
         if (locale == LOCALE_enUS)
             continue;
 
-        QuestLocale& data = _questLocaleStore[id];
+        QuestTemplateLocale& data = _questTemplateLocaleStore[id];
         AddLocaleString(fields[2].GetString(), locale, data.LogTitle);
         AddLocaleString(fields[3].GetString(), locale, data.LogDescription);
         AddLocaleString(fields[4].GetString(), locale, data.QuestDescription);
@@ -5423,7 +5423,7 @@ void ObjectMgr::LoadQuestLocales()
             AddLocaleString(fields[i + 7].GetString(), locale, data.ObjectiveText[i]);
     } while (result->NextRow());
 
-    TC_LOG_INFO("server.loading", ">> Loaded {} Quest locale strings in {} ms", uint32(_questLocaleStore.size()), GetMSTimeDiffToNow(oldMSTime));
+    TC_LOG_INFO("server.loading", ">> Loaded {} Quest locale strings in {} ms", uint32(_questTemplateLocaleStore.size()), GetMSTimeDiffToNow(oldMSTime));
 }
 
 void ObjectMgr::LoadScripts(ScriptsType type)
