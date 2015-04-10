@@ -159,6 +159,12 @@ void AutoEquipItem::Read()
     _worldPacket >> Slot;
 }
 
+void AutoEquipItemSlot::Read()
+{
+    _worldPacket >> Item;
+    _worldPacket >> ItemDstSlot;
+}
+
 void AutoStoreBagItem::Read()
 {
     _worldPacket >> ContainerSlotA;

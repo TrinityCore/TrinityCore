@@ -212,6 +212,17 @@ namespace WorldPackets
             uint8 PackSlot = 0;
         };
 
+        class AutoEquipItemSlot final : public ClientPacket
+        {
+        public:
+            explicit AutoEquipItemSlot(WorldPacket&& packet) : ClientPacket(CMSG_AUTOEQUIP_ITEM_SLOT, std::move(packet)) { }
+
+            void Read() override;
+
+            ObjectGuid Item;
+            uint8 ItemDstSlot = 0;
+        };
+
         class AutoStoreBagItem final : public ClientPacket
         {
         public:
