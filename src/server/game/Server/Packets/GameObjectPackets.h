@@ -44,6 +44,16 @@ namespace WorldPackets
 
             ObjectGuid Guid;
         };
+
+        class GameObjectDespawn final : public ServerPacket
+        {
+        public:
+            explicit GameObjectDespawn() : ServerPacket(SMSG_GAMEOBJECT_DESPAWN_ANIM, 8) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid ObjectGUID;
+        };
     }
 }
 
