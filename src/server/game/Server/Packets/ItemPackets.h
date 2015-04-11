@@ -278,6 +278,39 @@ namespace WorldPackets
             bool DisplayText                = false;
             bool Created                    = false;
         };
+
+        class ReadItem final : public ClientPacket
+        {
+        public:
+            explicit ReadItem(WorldPacket&& packet) : ClientPacket(CMSG_READ_ITEM, std::move(packet)) { }
+
+            void Read() override;
+
+            uint8 PackSlot = 0;
+            uint8 Slot = 0;
+        };
+
+        class ReadItemResultFailed final : public ServerPacket
+        {
+        public:
+            explicit ReadItemResultFailed() : ServerPacket(SMSG_READ_ITEM_FAILED, 8 + 1 + 4) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid Item;
+            uint8 Subcode   = 0;
+            uint32 Delay    = 0;
+        };
+
+        class ReadItemResultOK final : public ServerPacket
+        {
+        public:
+            explicit ReadItemResultOK() : ServerPacket(SMSG_READ_ITEM_OK, 8) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid Item;
+        };
     }
 }
 

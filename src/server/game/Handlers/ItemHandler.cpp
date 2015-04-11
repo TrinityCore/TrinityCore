@@ -314,31 +314,31 @@ void WorldSession::HandleItemQuerySingleOpcode(WorldPackets::Query::QueryItemSin
     }
 }
 
-void WorldSession::HandleReadItem(WorldPacket& recvData)
+void WorldSession::HandleReadItem(WorldPackets::Item::ReadItem& readItem)
 {
-    uint8 bag, slot;
-    recvData >> bag >> slot;
-
-    Item* pItem = _player->GetItemByPos(bag, slot);
-
-    if (pItem && pItem->GetTemplate()->GetPageText())
+    Item* item = _player->GetItemByPos(readItem.PackSlot, readItem.Slot);
+    if (item && item->GetTemplate()->GetPageText())
     {
-        WorldPacket data;
-
-        InventoryResult msg = _player->CanUseItem(pItem);
+        InventoryResult msg = _player->CanUseItem(item);
         if (msg == EQUIP_ERR_OK)
         {
-            data.Initialize(SMSG_READ_ITEM_OK, 8);
+            WorldPackets::Item::ReadItemResultOK packet;
+            packet.Item = item->GetGUID();
+            SendPacket(packet.Write());
+
             TC_LOG_INFO("network", "STORAGE: Item page sent");
         }
         else
         {
-            data.Initialize(SMSG_READ_ITEM_FAILED, 8);
+            WorldPackets::Item::ReadItemResultFailed packet;
+            packet.Item = item->GetGUID();
+            packet.Subcode = 2;
+            packet.Delay = 0;
+            SendPacket(packet.Write());
+
             TC_LOG_INFO("network", "STORAGE: Unable to read item");
-            _player->SendEquipError(msg, pItem, nullptr);
+            _player->SendEquipError(msg, item, nullptr);
         }
-        data << pItem->GetGUID();
-        SendPacket(&data);
     }
     else
         _player->SendEquipError(EQUIP_ERR_ITEM_NOT_FOUND, nullptr, nullptr);
