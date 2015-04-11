@@ -258,6 +258,26 @@ namespace WorldPackets
             ObjectGuid ItemGUID;
             SellResult Reason = SELL_ERR_UNK;
         };
+
+        class ItemPushResult final : public ServerPacket
+        {
+        public:
+            explicit ItemPushResult() : ServerPacket(SMSG_ITEM_PUSH_RESULT, 8 + 4 + 4 + 4 + 1 + 4 + 4 + 4 + 4 + 4) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid PlayerGUID;
+            uint8 Slot                      = 0;
+            int32 SlotInBag                 = 0;
+            uint32 ItemID                   = 0;
+            int32 RandomPropertiesSeed      = 0;
+            int32 RandomPropertiesID        = 0;
+            int32 Quantity                  = 0;
+            int32 QuantityInInventory       = 0;
+            bool Pushed                     = false;
+            bool DisplayText                = false;
+            bool Created                    = false;
+        };
     }
 }
 

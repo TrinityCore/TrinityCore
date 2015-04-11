@@ -188,3 +188,20 @@ WorldPacket const* WorldPackets::Item::SellResponse::Write()
 
     return &_worldPacket;
 }
+
+WorldPacket const* WorldPackets::Item::ItemPushResult::Write()
+{
+    _worldPacket << PlayerGUID;
+    _worldPacket << uint32(Pushed);
+    _worldPacket << uint32(Created);
+    _worldPacket << uint32(DisplayText);
+    _worldPacket << uint8(Slot);
+    _worldPacket << int32(SlotInBag);
+    _worldPacket << uint32(ItemID);
+    _worldPacket << int32(RandomPropertiesSeed);
+    _worldPacket << int32(RandomPropertiesID);
+    _worldPacket << int32(Quantity);
+    _worldPacket << int32(QuantityInInventory);
+
+    return &_worldPacket;
+}
