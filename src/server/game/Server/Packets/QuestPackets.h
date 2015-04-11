@@ -317,6 +317,18 @@ namespace WorldPackets
             int32 QuestID = 0;
         };
 
+        class QuestConfirmAcceptResponse final : public ServerPacket
+        {
+        public:
+            explicit QuestConfirmAcceptResponse() : ServerPacket(SMSG_QUEST_CONFIRM_ACCEPT, 21) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid InitiatedBy;
+            int32 QuestID = 0;
+            std::string QuestTitle;
+        };
+
         class QuestGiverOfferRewardMessage final : public ServerPacket
         {
         public:
