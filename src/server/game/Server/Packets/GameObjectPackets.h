@@ -54,6 +54,16 @@ namespace WorldPackets
 
             ObjectGuid ObjectGUID;
         };
+
+        class PageText final : public ServerPacket
+        {
+        public:
+            explicit PageText() : ServerPacket(SMSG_GAMEOBJECT_PAGETEXT, 8) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid GameObjectGUID;
+        };
     }
 }
 

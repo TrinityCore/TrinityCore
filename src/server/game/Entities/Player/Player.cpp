@@ -4376,7 +4376,8 @@ Corpse* Player::GetCorpse() const
 
 void Player::SendDurabilityLoss()
 {
-    SendDirectMessage(WorldPackets::Misc::DurabilityDamageDeath().Write());
+    WorldPackets::Misc::DurabilityDamageDeath packet;
+    SendDirectMessage(packet.Write());
 }
 
 void Player::DurabilityLossAll(double percent, bool inventory)
@@ -16290,13 +16291,13 @@ bool Player::HasQuestForItem(uint32 itemid, uint32 excludeQuestId /* 0 */, bool 
     return false;
 }
 
-void Player::SendQuestComplete(uint32 quest_id) const
+void Player::SendQuestComplete(uint32 questId) const
 {
-    if (quest_id)
+    if (questId)
     {
-        WorldPacket data(SMSG_QUESTUPDATE_COMPLETE, 4);
-        data << uint32(quest_id);
-        SendDirectMessage(&data);
+        WorldPackets::Quest::QuestUpdateComplete data;
+        data.QuestID = questId;
+        SendDirectMessage(data.Write());
     }
 }
 

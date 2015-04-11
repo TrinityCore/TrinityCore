@@ -23,6 +23,7 @@
 #include "DatabaseEnv.h"
 #include "GameObjectAI.h"
 #include "GameObjectModel.h"
+#include "GameObjectPackets.h"
 #include "GameTime.h"
 #include "GossipDef.h"
 #include "GridNotifiersImpl.h"
@@ -1764,9 +1765,9 @@ void GameObject::Use(Unit* user)
             {
                 if (info->goober.pageId)                    // show page...
                 {
-                    WorldPacket data(SMSG_GAMEOBJECT_PAGETEXT, 8);
-                    data << GetGUID();
-                    player->SendDirectMessage(&data);
+                    WorldPackets::GameObject::PageText data;
+                    data.GameObjectGUID = GetGUID();
+                    player->SendDirectMessage(data.Write());
                 }
                 else if (info->goober.gossipID)
                 {

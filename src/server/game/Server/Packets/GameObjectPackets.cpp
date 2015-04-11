@@ -33,3 +33,10 @@ WorldPacket const* WorldPackets::GameObject::GameObjectDespawn::Write()
 
     return &_worldPacket;
 }
+
+WorldPacket const* WorldPackets::GameObject::PageText::Write()
+{
+    _worldPacket << GameObjectGUID;
+
+    return &_worldPacket;
+}
