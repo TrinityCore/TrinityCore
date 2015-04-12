@@ -59,3 +59,8 @@ void WorldPackets::EquipmentSet::SaveEquipmentSet::Read()
     for (uint8 i = 0; i < EQUIPMENT_SET_SLOTS; ++i)
         _worldPacket >> Set.Pieces[i].ReadAsPacked();
 }
+
+void WorldPackets::EquipmentSet::DeleteEquipmentSet::Read()
+{
+    _worldPacket.readPackGUID(ID);
+}

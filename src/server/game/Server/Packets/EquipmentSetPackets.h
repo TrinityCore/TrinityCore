@@ -55,6 +55,16 @@ namespace WorldPackets
 
             EquipmentSetInfo::EquipmentSetData Set;
         };
+
+        class DeleteEquipmentSet final : public ClientPacket
+        {
+        public:
+            explicit DeleteEquipmentSet(WorldPacket&& packet) : ClientPacket(CMSG_DELETEEQUIPMENT_SET, std::move(packet)) { }
+
+            void Read() override;
+
+            uint64 ID = 0;
+        };
     }
 }
 

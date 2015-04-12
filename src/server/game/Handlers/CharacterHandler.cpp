@@ -1512,14 +1512,9 @@ void WorldSession::HandleEquipmentSetSave(WorldPackets::EquipmentSet::SaveEquipm
     _player->SetEquipmentSet(saveEquipmentSet.Set);
 }
 
-void WorldSession::HandleEquipmentSetDelete(WorldPacket& recvData)
+void WorldSession::HandleDeleteEquipmentSet(WorldPackets::EquipmentSet::DeleteEquipmentSet& deleteEquipmentSet)
 {
-    TC_LOG_DEBUG("network", "CMSG_EQUIPMENT_SET_DELETE");
-
-    uint64 setGuid;
-    recvData.readPackGUID(setGuid);
-
-    _player->DeleteEquipmentSet(setGuid);
+    _player->DeleteEquipmentSet(deleteEquipmentSet.ID);
 }
 
 void WorldSession::HandleEquipmentSetUse(WorldPacket& recvData)
