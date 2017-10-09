@@ -13879,7 +13879,7 @@ void Player::SendItemPassives()
     SendDirectMessage(sendItemPassives.Write());
 }
 
-void Player::SendNewItem(Item* item, uint32 quantity, bool pushed, bool created, bool broadcast /*= false*/, uint32 dungeonEncounterId /*= 0*/)
+void Player::SendNewItem(Item* item, uint32 quantity, bool pushed, bool created, bool broadcast /*= false*/, bool sendChatMessage /*= true*/, uint32 dungeonEncounterId /*= 0*/)
 {
     if (!item)  // prevent crash
         return;
@@ -13907,7 +13907,7 @@ void Player::SendNewItem(Item* item, uint32 quantity, bool pushed, bool created,
     packet.ItemGUID = item->GetGUID();
 
     packet.Pushed = pushed;
-    packet.ChatNotifyType = WorldPackets::Item::ItemPushResult::DISPLAY_TYPE_NORMAL;
+    packet.ChatNotifyType = sendChatMessage ? WorldPackets::Item::ItemPushResult::DISPLAY_TYPE_NORMAL : WorldPackets::Item::ItemPushResult::DISPLAY_TYPE_HIDDEN;
     packet.Created = created;
     //packet.IsBonusRoll;
 
@@ -27268,7 +27268,7 @@ void Player::StoreLootItem(ObjectGuid lootWorldObjectGuid, uint8 lootSlot, Loot*
             // if aeLooting then we must delay sending out item so that it appears properly stacked in chat
             if (!aeResult || !newitem)
             {
-                SendNewItem(newitem, uint32(item->count), false, false, true, loot->GetDungeonEncounterId());
+                SendNewItem(newitem, uint32(item->count), false, false, true, true, loot->GetDungeonEncounterId());
                 UpdateCriteria(CriteriaType::LootItem, item->itemid, item->count);
                 UpdateCriteria(CriteriaType::GetLootByType, item->itemid, item->count, GetLootTypeForClient(loot->loot_type));
                 UpdateCriteria(CriteriaType::LootAnyItem, item->itemid, item->count);

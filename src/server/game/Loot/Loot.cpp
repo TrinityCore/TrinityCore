@@ -1013,7 +1013,7 @@ bool Loot::AutoStore(Player* player, uint8 bag, uint8 slot, bool broadcast, bool
 
                 if (Item* pItem = player->StoreNewItem(dest, lootItem->itemid, true, lootItem->randomBonusListId, GuidSet(), lootItem->context, &lootItem->BonusListIDs))
                 {
-                    player->SendNewItem(pItem, lootItem->count, pushed, createdByPlayer, broadcast, GetDungeonEncounterId());
+                    player->SendNewItem(pItem, lootItem->count, pushed, createdByPlayer, broadcast, true, GetDungeonEncounterId());
                     player->ApplyItemLootedSpell(pItem, true);
                 }
                 else
