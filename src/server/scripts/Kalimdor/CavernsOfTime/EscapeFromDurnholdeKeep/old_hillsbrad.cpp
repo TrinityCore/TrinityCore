@@ -534,7 +534,7 @@ struct npc_thrall_old_hillsbrad : public EscortAI
         if (me->IsQuestGiver())
         {
             player->PrepareQuestMenu(me->GetGUID());
-            player->SendPreparedQuest(me->GetGUID());
+            player->SendPreparedQuest(me);
         }
 
         if (instance->GetBossState(DATA_LIEUTENANT_DRAKE) == DONE && instance->GetData(TYPE_THRALL_EVENT) == OH_ESCORT_PRISON_TO_SKARLOC)

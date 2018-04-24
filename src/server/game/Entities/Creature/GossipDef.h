@@ -20,9 +20,9 @@
 
 #include "Common.h"
 #include "ObjectGuid.h"
-#include "NPCHandler.h"
 #include <map>
 
+class Object;
 class Quest;
 class WorldSession;
 enum QuestGiverStatus : uint8;
@@ -259,7 +259,7 @@ class TC_GAME_API PlayerMenu
         /*********************************************************/
         void SendQuestGiverStatus(QuestGiverStatus questStatus, ObjectGuid npcGUID) const;
 
-        void SendQuestGiverQuestList(QEmote const& eEmote, const std::string& Title, ObjectGuid npcGUID);
+        void SendQuestGiverQuestList(Object const* questgiver);
 
         void SendQuestQueryResponse(Quest const* quest) const;
         void SendQuestGiverQuestDetails(Quest const* quest, ObjectGuid npcGUID, bool autoLaunched) const;
