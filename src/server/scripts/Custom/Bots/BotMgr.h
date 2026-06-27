@@ -77,7 +77,7 @@ private:
         bool          rangedAutoChecked = false; // true once we've scanned this bot's spells for the above
         uint32        petEntry = 0;          // cached chosen tameable-beast entry (0 = not yet picked)
         uint32        petDeadTimer = 0;      // ms the hunter pet has been dead (drives revive delay)
-        uint32        formationKey = 0xFFFFFFFF; // last-applied (preset|index|count) packing; re-issue follow on change
+        uint32        formationKey = 0xFFFFFFFF; // last-applied (preset|idx|cnt|spacing*10) packing; re-issue follow on change
         float         formationO = 0.0f;         // master orientation when the follow was last issued (re-issue so the shape rotates as the master turns)
     };
 
