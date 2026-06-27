@@ -218,9 +218,34 @@ is Wedge. A per-bot `formationKey` re-issues the follow only when the preset/slo
 changes. In-memory per master (resets on restart); combat positioning is unchanged.
 Key files: `src/server/scripts/Custom/Bots/BotFormationPolicy.{h,cpp}`
 (`tests/game/BotFormationPolicy.cpp`), `BotMgr.{h,cpp}`, `cs_bot.cpp`.
-Out of scope (later): the drag-drop addon UI panel, spacing/persistence commands, the
-admin map. Spec/plan: `docs/superpowers/specs/2026-06-26-bot-formation-engine-design.md`,
+Out of scope (later): the drag-drop addon UI panel, the admin map. Spec/plan:
+`docs/superpowers/specs/2026-06-26-bot-formation-engine-design.md`,
 `docs/superpowers/plans/2026-06-26-bot-formation-engine.md`.
+
+**Spacing + persistence.** `BotFormationPolicy::Offset` takes a `spacing` arg (yd between
+slots; default 2.5 reproduces the original geometry). Per-master spacing is set with
+`.bot formation spacing <yards>` (clamped 1.5–8). Both the chosen preset and spacing now
+**persist per player** in a new characters-DB table `character_bot_formation` (loaded once
+at the first follow pass; write-through on change) so they survive a restart. Spacing is
+folded into the follow re-issue key. Files: `BotFormationPolicy.{h,cpp}`, `BotMgr.{h,cpp}`,
+`cs_bot.cpp`, `CharacterDatabase.{h,cpp}`, migration
+`sql/updates/characters/master/2026_06_27_00_characters.sql`. Spec/plan:
+`docs/superpowers/specs/2026-06-27-formation-extras-and-gathering-yield-design.md`,
+`docs/superpowers/plans/2026-06-27-formation-extras-and-gathering-yield.md`.
+
+## Gathering yield
+
+Status: **done**
+
+`Custom.GatheringYield` (float, conf default **1.0**) multiplies the item count looted from
+**gathering nodes only** — mining veins and herb nodes (`GAMEOBJECT_TYPE_GATHERING_NODE`) —
+clamped to each item's max stack, skipping currency/quest loot entries. Chests, creature
+corpses, and fishing are unaffected. The fork sets it live to **3** via
+`docker/worldserver/entrypoint.sh` (`TC_GATHERING_YIELD`, default 3; set 1 to revert).
+Retail master has no `Rate.Mining.*` (the legacy keys are gone), so this is the supported
+way to boost gather yield. Edits: `World.{h,cpp}` (config), `GameObject.cpp` (the hook) —
+see *Code modifications to upstream files*. Spec/plan:
+`docs/superpowers/specs/2026-06-27-formation-extras-and-gathering-yield-design.md`.
 
 ## Custom secondary professions
 
@@ -615,6 +640,12 @@ doesn't silently revert them):
   bots are socketless by design, so that log fired for every packet routed to a bot
   (~23k lines/session); the packet is still dropped and real-client socket errors still
   log. (Player-bots, above.)
+- **`src/server/game/Entities/GameObject/GameObject.cpp`** — in the
+  `GAMEOBJECT_TYPE_GATHERING_NODE` branch of `GameObject::Use`, after `FillLoot`, multiplies
+  each real-item loot count by `Custom.GatheringYield` (clamped to max stack). Gathering
+  nodes only. (Gathering yield, above.)
+- **`src/server/game/World/World.{h,cpp}`** — adds the `CONFIG_CUSTOM_GATHERING_YIELD`
+  float config (`Custom.GatheringYield`, default 1.0). (Gathering yield, above.)
   _(The temporary `[ABSORB-DIAG]` / `[DMG-DIAG]` `TC_LOG_ERROR` instrumentation that
   was added to `Unit::CalcAbsorbResist` and `Unit::AttackerStateUpdate` to diagnose
   the PW:Shield issue has been removed now that the absorb-vs-scaling fix above is
