@@ -76,3 +76,12 @@ TEST_CASE("Parse round-trips names, rejects junk", "[BotFormationPolicy]")
     REQUIRE_FALSE(Parse("box").has_value());
     REQUIRE_FALSE(Parse("").has_value());
 }
+
+TEST_CASE("Larger spacing yields proportionally larger offsets", "[BotFormationPolicy]")
+{
+    FormationOffset const tight = Offset(BotFormation::Column, 2, 4, 2.0f);
+    FormationOffset const wide  = Offset(BotFormation::Column, 2, 4, 4.0f);
+    REQUIRE(wide.distance > tight.distance);
+    // column slot 2 at spacing s -> distance = s + 2*s = 3*s ; ratio 4/2 = 2x
+    REQUIRE(wide.distance == Approx(tight.distance * 2.0f));
+}

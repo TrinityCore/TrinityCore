@@ -9,9 +9,6 @@
 namespace
 {
     constexpr float BOT_FORM_PI     = 3.14159265358979f;
-    constexpr float BOT_FORM_BASE   = 2.5f;   // base follow depth behind the master (yd)
-    constexpr float BOT_FORM_STEP   = 2.5f;   // spacing between adjacent slots (yd)
-    constexpr float BOT_FORM_RADIUS = 3.5f;   // circle radius (yd)
 
     // forward = along the master's facing (+ = in front), side = perpendicular.
     FormationOffset FromCartesian(float forward, float side)
@@ -23,31 +20,31 @@ namespace
 
 namespace BotFormationPolicy
 {
-FormationOffset Offset(BotFormation preset, uint32 slot, uint32 count)
+FormationOffset Offset(BotFormation preset, uint32 slot, uint32 count, float spacing)
 {
     switch (preset)
     {
         case BotFormation::Column:
-            return FromCartesian(-(BOT_FORM_BASE + float(slot) * BOT_FORM_STEP), 0.0f);
+            return FromCartesian(-(spacing + float(slot) * spacing), 0.0f);
 
         case BotFormation::Line:
         {
             float const center = float(count > 0 ? count - 1 : 0) * 0.5f;
-            return FromCartesian(-BOT_FORM_BASE, (float(slot) - center) * BOT_FORM_STEP);
+            return FromCartesian(-spacing, (float(slot) - center) * spacing);
         }
 
         case BotFormation::Wedge:
         {
             uint32 const pair = slot / 2 + 1;
             float const sign = (slot % 2 == 0) ? 1.0f : -1.0f;
-            return FromCartesian(-(float(pair) * BOT_FORM_STEP), sign * float(pair) * BOT_FORM_STEP);
+            return FromCartesian(-(float(pair) * spacing), sign * float(pair) * spacing);
         }
 
         case BotFormation::Circle:
         default:
         {
             uint32 const n = count > 0 ? count : 1;
-            return FormationOffset{ BOT_FORM_RADIUS, (2.0f * BOT_FORM_PI * float(slot)) / float(n) };
+            return FormationOffset{ spacing * 1.4f, (2.0f * BOT_FORM_PI * float(slot)) / float(n) };
         }
     }
 }

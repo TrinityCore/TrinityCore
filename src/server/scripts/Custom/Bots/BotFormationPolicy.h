@@ -19,7 +19,8 @@ namespace BotFormationPolicy
 {
     // Each bot's spot for a preset, given its index within the squad (0..count-1) and the
     // squad size. Pure.
-    FormationOffset Offset(BotFormation preset, uint32 slot, uint32 count);
+    // `spacing` = yards between adjacent slots (also drives base depth + circle radius).
+    FormationOffset Offset(BotFormation preset, uint32 slot, uint32 count, float spacing = 2.5f);
 
     // Parse a command argument ("line"/"wedge"/"circle"/"column", case-insensitive).
     Optional<BotFormation> Parse(std::string_view name);
