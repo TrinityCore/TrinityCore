@@ -246,6 +246,8 @@ enum WorldFloatConfigs : uint32
     CONFIG_MAX_VISIBILITY_DISTANCE_ARENA,
     // Custom: food/drink restoration floor, % of max health/mana per 5s (see CHANGELOG-custom.md)
     CONFIG_CUSTOM_FOOD_DRINK_RESTORE_PCT_PER_5SEC,
+    // Custom: gathering yield multiplier — scales item count from mining veins / herb nodes (see CHANGELOG-custom.md)
+    CONFIG_CUSTOM_GATHERING_YIELD,
     FLOAT_CONFIG_VALUE_COUNT
 };
 

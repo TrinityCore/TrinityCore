@@ -59,6 +59,7 @@
 #include <G3D/Box.h>
 #include <G3D/CoordinateFrame.h>
 #include <G3D/Quat.h>
+#include <cmath>
 #include <sstream>
 
 void GameObjectTemplate::InitializeQueryData()
@@ -3469,6 +3470,15 @@ void GameObject::Use(Unit* user, bool ignoreCastInProgress /*= false*/)
                     m_personalLoot[player->GetGUID()].reset(loot);
 
                     loot->FillLoot(info->gatheringNode.chestLoot, LootTemplates_Gameobject, player, true, false, GetLootMode(), ItemBonusMgr::GetContextForPlayer(GetMap()->GetMapDifficulty(), player));
+
+                    if (float const yield = sWorld->getFloatConfig(CONFIG_CUSTOM_GATHERING_YIELD); yield > 1.0f)
+                    {
+                        for (LootItem& lootItem : loot->items)
+                        {
+                            if (ItemTemplate const* itemProto = sObjectMgr->GetItemTemplate(lootItem.itemid))
+                                lootItem.count = std::min<uint32>(uint32(std::ceil(lootItem.count * yield)), itemProto->GetMaxStackSize());
+                        }
+                    }
                 }
 
                 if (info->gatheringNode.triggeredEvent)

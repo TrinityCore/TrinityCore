@@ -953,6 +953,8 @@ void World::LoadConfigSettings(bool reload)
         { .Name = "Stats.Limits.Crit"sv, .DefaultValue = 95.0f, .Index = CONFIG_STATS_LIMITS_CRIT },
         // Custom: food/drink restoration floor as % of max health/mana per 5s (see CHANGELOG-custom.md).
         { .Name = "Custom.FoodDrinkRestorePctPer5Sec"sv, .DefaultValue = 12.0f, .Index = CONFIG_CUSTOM_FOOD_DRINK_RESTORE_PCT_PER_5SEC, .Min = 0.0f },
+        // Custom: gathering yield multiplier for mining / herb nodes (see CHANGELOG-custom.md).
+        { .Name = "Custom.GatheringYield"sv, .DefaultValue = 1.0f, .Index = CONFIG_CUSTOM_GATHERING_YIELD, .Min = 1.0f, .Max = 20.0f },
         { .Name = "Pvp.FactionBalance.Pct5"sv, .DefaultValue = 0.6f, .Index = CONFIG_CALL_TO_ARMS_5_PCT },
         { .Name = "Pvp.FactionBalance.Pct10"sv, .DefaultValue = 0.7f, .Index = CONFIG_CALL_TO_ARMS_10_PCT },
         { .Name = "Pvp.FactionBalance.Pct20"sv, .DefaultValue = 0.8f, .Index = CONFIG_CALL_TO_ARMS_20_PCT },
