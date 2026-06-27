@@ -54,6 +54,10 @@ public:
     BotFormation GetFormation(ObjectGuid master) const;
     void SetFormation(ObjectGuid master, BotFormation preset);
 
+    // Per-master follow spacing (yards; default 2.5).
+    float GetSpacing(ObjectGuid master) const;
+    void SetSpacing(ObjectGuid master, float spacing);
+
 private:
     BotMgr() = default;
     ~BotMgr() = default;
@@ -100,6 +104,11 @@ private:
     void SummonBotPet(Player* bot, uint32 entry);
     // Nearest tameable beast to the bot, or BOT_DEFAULT_PET_ENTRY if none in range.
     uint32 PickTameableBeastEntry(Player* bot);
+
+    std::unordered_map<ObjectGuid, float> _spacing;      // master guid -> follow spacing (yd)
+    bool _formationsLoaded = false;                       // one-time DB load guard
+    void LoadAllFormations();                             // eager-load persisted formations once
+    void SaveFormation(ObjectGuid master);                // write-through preset+spacing
 
     // lowercased character name -> bot
     std::unordered_map<std::string, BotEntry> _bots;
