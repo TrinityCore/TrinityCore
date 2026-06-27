@@ -116,6 +116,8 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     PrepareStatement(CHAR_REP_BOT_COHORT_OWNER_CONFIG, "REPLACE INTO character_bot_cohort_owner (owner_guid, auto_spawn) VALUES (?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_BOT_COHORT_MEMBER, "DELETE FROM character_bot_cohort WHERE owner_guid = ? AND companion_guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_UPD_BOT_COHORT_AUTO_SPAWN, "UPDATE character_bot_cohort SET auto_spawn = ? WHERE owner_guid = ? AND companion_guid = ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_SEL_BOT_FORMATION, "SELECT owner_guid, formation, spacing FROM character_bot_formation", CONNECTION_SYNCH);
+    PrepareStatement(CHAR_REP_BOT_FORMATION, "REPLACE INTO character_bot_formation (owner_guid, formation, spacing) VALUES (?, ?, ?)", CONNECTION_ASYNC);
 
     PrepareStatement(CHAR_DEL_BATTLEGROUND_RANDOM_ALL, "DELETE FROM character_battleground_random", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_BATTLEGROUND_RANDOM, "DELETE FROM character_battleground_random WHERE guid = ?", CONNECTION_ASYNC);
