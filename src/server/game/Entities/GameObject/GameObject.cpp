@@ -3475,6 +3475,8 @@ void GameObject::Use(Unit* user, bool ignoreCastInProgress /*= false*/)
                     {
                         for (LootItem& lootItem : loot->items)
                         {
+                            if (lootItem.type != LootItemType::Item)
+                                continue;   // skip currency / tracking-quest entries (itemid isn't an item there)
                             if (ItemTemplate const* itemProto = sObjectMgr->GetItemTemplate(lootItem.itemid))
                                 lootItem.count = std::min<uint32>(uint32(std::ceil(lootItem.count * yield)), itemProto->GetMaxStackSize());
                         }
