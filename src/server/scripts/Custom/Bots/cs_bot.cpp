@@ -15,6 +15,7 @@
 #include "ChatCommand.h"
 #include "Player.h"
 #include "RBAC.h"
+#include <algorithm>
 #include <vector>
 
 using namespace Trinity::ChatCommands;
@@ -134,24 +135,39 @@ private:
         return true;
     }
 
-    static bool HandleBotFormationCommand(ChatHandler* handler, std::string const& preset)
+    static bool HandleBotFormationCommand(ChatHandler* handler, std::string const& arg, Optional<float> value)
     {
         Player* owner = GetOwner(handler);
         if (!owner)
             return false;
 
-        Optional<BotFormation> const parsed = BotFormationPolicy::Parse(preset);
+        // .bot formation spacing <yards>
+        if (arg == "spacing")
+        {
+            if (!value)
+            {
+                handler->SendSysMessage("Usage: .bot formation spacing <yards>");
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+            float const spacing = std::clamp(*value, 1.5f, 8.0f);
+            sBotMgr->SetSpacing(owner->GetGUID(), spacing);
+            handler->PSendSysMessage("Bot formation spacing set to %.1f yd.", spacing);
+            return true;
+        }
+
+        // .bot formation <preset>
+        // Note: '|' is the WoW UI escape char (color codes etc.), so list presets with commas.
+        Optional<BotFormation> const parsed = BotFormationPolicy::Parse(arg);
         if (!parsed)
         {
-            // Note: '|' is the WoW UI escape char (color codes etc.), so the client eats it
-            // in chat -- list the presets with commas instead.
-            handler->SendSysMessage("Usage: .bot formation line, wedge, circle, or column");
+            handler->SendSysMessage("Usage: .bot formation <line, wedge, circle, column>  or  .bot formation spacing <yards>");
             handler->SetSentErrorMessage(true);
             return false;
         }
 
         sBotMgr->SetFormation(owner->GetGUID(), *parsed);
-        handler->PSendSysMessage("Bots now in %s formation.", preset.c_str());
+        handler->PSendSysMessage("Bots now in %s formation.", arg.c_str());
         return true;
     }
 
