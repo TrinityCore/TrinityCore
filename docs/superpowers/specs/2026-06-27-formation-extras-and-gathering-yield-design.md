@@ -105,11 +105,50 @@ so a multiplier there touches **only** mining veins and herb nodes.
 
 ---
 
+---
+
+## C. Weapon/armor stat diagnostic (temporary instrumentation)
+
+### Problem
+Many weapons show the `BASE_MINDAMAGE/MAXDAMAGE` floor (1-2) instead of their real
+damage. Damage and armor are both **computed from DB2** (`ItemTemplate::GetDamage` →
+`GetDPS(itemLevel)`; `ItemTemplate::GetArmor(itemLevel)`), so a wrong *resolved item
+level* would break **both**. We can't tell from static analysis whether the item level is
+wrong or `GetDPS`/`GetArmor` hits a zero path — it needs a runtime look.
+
+### Design (diagnostic only — no fix yet)
+Add temporary, grep-able logging at the **equip-time apply** sites (low volume — fires
+only when an item is equipped, not per tick), behind a clear tag:
+- In `Player::_ApplyWeaponDamage` (where the weapon's resolved item level + computed
+  min/max are known): log `item entry, resolved itemLevel, quality, inventoryType,
+  class/subclass, minDamage, maxDamage`.
+- In the armor apply path (`Player::_ApplyItemBonuses`/`_ApplyItemMods` armor branch, or
+  `ItemTemplate::GetArmor` call site): log `item entry, resolved itemLevel, quality,
+  inventoryType, computed armor`.
+
+Tag both `TC_LOG_ERROR("stat.diag", "STAT-DIAG ...")` so they're easy to grep in
+`Server.log`. This is **temporary** — it is **removed before this work merges to main**;
+its only purpose is to capture, after deploy, the real `(itemLevel, quality, dps/armor)`
+for the Forsaken Shortsword and a few other weapons/armor pieces so we can root-cause
+(item-level resolution vs `GetDPS`/`GetArmor` path) and write the actual fix as a
+**follow-up**.
+
+### C — Procedure
+1. Build + deploy this branch (with the diagnostic).
+2. In-game: equip the Forsaken Shortsword (and a couple of other 1-2 weapons + an armor
+   piece). `docker logs tc-worldserver | grep STAT-DIAG`.
+3. Read the resolved itemLevel + computed values → determine the root cause.
+4. **Follow-up cycle:** implement the real damage/armor fix, **remove the diagnostic**,
+   rebuild, then merge.
+
+> Because the diagnostic must not land on `main`, **this batch does not merge until the
+> diagnostic is removed** (and ideally the fix is in). A+B + the fix merge together once
+> the root cause is known; the diagnostic-only build is an intermediate deploy.
+
 ## Out of scope
 - The drag-drop addon UI panel; role-aware formation shaping; admin map (separate cycles).
 - Mining-vs-herb split (this boosts both; a `LOCKTYPE_MINING` gate would be a follow-up).
-- The **weapon-damage 1-2 issue** — a separate investigation (item DPS is computed from
-  DB2; needs a runtime check of `ItemTemplate::GetDPS`), tracked apart from this batch.
+- The actual weapon/armor **fix** (designed after the diagnostic reveals the root cause).
 
 ## Risks / notes
 - **Stack clamp:** ore/herb max stacks are large, so the `ceil`→clamp rarely caps; the
