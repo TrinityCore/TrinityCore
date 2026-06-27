@@ -107,14 +107,18 @@ so a multiplier there touches **only** mining veins and herb nodes.
 
 ---
 
-## C. Weapon/armor stat diagnostic (temporary instrumentation)
+## C. Weapon/armor/fishing stat diagnostic (temporary instrumentation)
 
 ### Problem
-Many weapons show the `BASE_MINDAMAGE/MAXDAMAGE` floor (1-2) instead of their real
-damage. Damage and armor are both **computed from DB2** (`ItemTemplate::GetDamage` →
-`GetDPS(itemLevel)`; `ItemTemplate::GetArmor(itemLevel)`), so a wrong *resolved item
-level* would break **both**. We can't tell from static analysis whether the item level is
-wrong or `GetDPS`/`GetArmor` hits a zero path — it needs a runtime look.
+Three related "retail stat/skill plumbing" symptoms to root-cause at runtime:
+- Many weapons show the `BASE_MINDAMAGE/MAXDAMAGE` floor (1-2). Damage and armor are both
+  **computed from DB2** (`ItemTemplate::GetDamage` → `GetDPS(itemLevel)`;
+  `GetArmor(itemLevel)`), so a wrong *resolved item level* would break **both**.
+- **Fishing skill never rises** (stuck at 1). `Player::UpdateFishingSkill` bails when the
+  character lacks the **per-expansion** fishing skill line for the zone
+  (`!HasSkill(fishingSkill)`) or it's already at max — needs a runtime look at which.
+
+We can't tell which from static analysis — it needs runtime values.
 
 ### Design (diagnostic only — no fix yet)
 Add temporary, grep-able logging at the **equip-time apply** sites (low volume — fires
@@ -125,6 +129,9 @@ only when an item is equipped, not per tick), behind a clear tag:
 - In the armor apply path (`Player::_ApplyItemBonuses`/`_ApplyItemMods` armor branch, or
   `ItemTemplate::GetArmor` call site): log `item entry, resolved itemLevel, quality,
   inventoryType, computed armor`.
+- In `Player::UpdateFishingSkill` (per fishing catch): log `expansion, resolved
+  per-expansion fishing skill-line id, hasSkill, current value, max value` — so we see
+  whether the `!HasSkill` early-return or the `>= max` return is blocking skill-ups.
 
 Tag both `TC_LOG_ERROR("stat.diag", "STAT-DIAG ...")` so they're easy to grep in
 `Server.log`. This is **temporary** — it is **removed before this work merges to main**;

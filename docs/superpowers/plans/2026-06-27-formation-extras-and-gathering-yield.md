@@ -369,13 +369,23 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 
 Confirm `itemLevel` is in scope at that point in `_ApplyItemBonuses` (it is — it's used on the next line), and `TC_LOG_ERROR` uses fmt `{}` here (not printf). Verify `ItemTemplate::GetId/GetQuality/GetInventoryType/GetClass/GetSubClass/GetDPS/GetArmor` exist (they're used widely).
 
+- [ ] **Step 2b: Fishing diagnostic** — in `Player::UpdateFishingSkill` (Player.cpp:5520), immediately after `uint32 fishingSkill = GetProfessionSkillForExp(SKILL_FISHING, expansion);` (line 5524), add a log that captures why a fishing attempt does/doesn't raise skill:
+
+```cpp
+    TC_LOG_ERROR("server.worldserver", "STAT-DIAG FISHING exp={} fishingSkillLine={} hasSkill={} value={} max={}",
+        expansion, fishingSkill, (fishingSkill && HasSkill(fishingSkill)) ? 1 : 0,
+        fishingSkill ? GetPureSkillValue(fishingSkill) : 0u, fishingSkill ? GetMaxSkillValue(fishingSkill) : 0u);
+```
+
+This logs once per fishing catch (a deliberate action — low volume): the zone's expansion, the resolved per-expansion fishing skill-line id, whether the character HAS that line, and its current/max value — which pinpoints whether the early `!HasSkill` or the `>= max` return is the culprit.
+
 - [ ] **Step 3: Commit (clearly temporary)**
 ```bash
 git add src/server/game/Entities/Player/Player.cpp
-git commit -m "TEMP diag: log weapon/armor item-level + computed dps/armor at equip (STAT-DIAG)
+git commit -m "TEMP diag: log weapon/armor stats + fishing skill state (STAT-DIAG)
 
-Temporary instrumentation to root-cause the 1-2 weapon damage / armor issue.
-REMOVE before merging to main.
+Temporary instrumentation to root-cause the 1-2 weapon damage / armor and the
+stuck-fishing-skill issues. REMOVE before merging to main.
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 ```
@@ -414,10 +424,10 @@ docker logs tc-worldserver 2>&1 | grep -iE "World initialized|ready\.\.\.|charac
   - **Persistence:** set a preset + spacing, `docker compose restart worldserver`, log back in → bots reform the **same** preset + spacing (read from `character_bot_formation`).
   - **Gathering:** mine a vein + pick an herb → ~3× stack; a **chest** + a **creature corpse** → unchanged.
 
-- [ ] **Step 6: Capture STAT-DIAG (the weapon/armor data)**
-  - Equip the Forsaken Shortsword (+ 2-3 other "1-2" weapons and an armor piece).
-  - `docker logs tc-worldserver 2>&1 | grep "STAT-DIAG" | tail -30`
-  - Record the resolved `ilvl`, `quality`, `invType`, `dps`/`armor` per item. This determines the root cause (wrong item level vs `GetDPS`/`GetArmor` zero path).
+- [ ] **Step 6: Capture STAT-DIAG (weapon/armor + fishing data)**
+  - Equip the Forsaken Shortsword (+ 2-3 other "1-2" weapons and an armor piece), and **fish a few times in Undercity**.
+  - `docker logs tc-worldserver 2>&1 | grep "STAT-DIAG" | tail -40`
+  - Record per item the resolved `ilvl`/`quality`/`invType`/`dps`/`armor` (→ wrong item level vs `GetDPS`/`GetArmor` zero path), and per fishing attempt the `exp`/`fishingSkillLine`/`hasSkill`/`value`/`max` (→ missing per-expansion fishing line vs already-at-max). These pinpoint all three root causes.
 
 - [ ] **Step 7: Clean up build log** — `rm -f build-batch.log`
 
