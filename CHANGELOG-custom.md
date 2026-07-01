@@ -525,6 +525,41 @@ via the vehicle+accessory system; Westfall copper-vein pooling) shipped as SQL i
 Deeper docs: **`CONTENT-NOTES.md`** — the reusable *patterns* behind these fixes
 plus the specific cases that taught them. Add new content fixes there.
 
+### Modern-world population (RetailCore spawns)
+
+Status: **done** — Zuldazar + 6 continents, creatures + gameobjects + addons
+
+Stock TDB ships almost **no creature spawns for modern continents** (each ~500–3k
+vs 54k+ per classic continent) — Zandalar/Dazar'alor was a ghost town, and Draenor,
+Shadowlands, Dragon Isles, Pandaria, Kul Tiras, Broken Isles were near-empty. Fixed
+by importing full spawn sets from **RetailCoreDB**, sourced from a local RoleplayCore
+precompiled build (`C:\Users\david\Downloads\68275Precompiled`, MySQL 9.5 datadir,
+verified builds up to DF 51886).
+
+- **Extraction:** the RoleplayCore datadir was copied into a throwaway `mysql:9.5`
+  container (`--skip-grant-tables --lower_case_table_names=1 --skip-log-bin`), then the
+  target maps' `creature`/`gameobject`/`creature_addon`/`creature_template_addon` were
+  dumped into a scratch schema and imported with column mapping (drop RP `size`/`visibility`)
+  and a **`+4,000,000,000` GUID offset** (stock max ~300M, so zero collisions).
+- **Coverage (live creature counts):** Draenor 46k · Shadowlands 45k · Dragon Isles 38k ·
+  Pandaria 36k · Kul Tiras 36k · **Zuldazar 34k** · Broken Isles 33k. Grand total went
+  262k → **~522k** creatures; gameobjects 104k → **159k**. Each target map was
+  **wiped and replaced** (no duplicate NPCs); ~99.6% of spawns had valid templates.
+- **Visuals:** RetailCore per-spawn `creature_addon` is sparse, so Zuldazar creatures
+  reuse **BfA-derived per-entry addon** (auras/mounts/poses) from the earlier LTDB pass;
+  all maps also get **RetailCore `creature_template_addon`** (5,294 entries added) for
+  template-level auras/mounts.
+- **Zuldazar gameobjects** are still the **BfA 8.3.7** set (4,181 — richer: doors, chairs,
+  gathering nodes, forges/anvils; guid block 210400723–280200831) — kept because BfA had
+  more GOs than RetailCore for map 1642. Plus one hand-placed **Mailbox** at the bank
+  (guid 4000000001); Zuldazar already had 21 mailboxes from the BfA GO set.
+- **Key files** (gitignored bulk data; each idempotent — deletes its own guid range then
+  re-inserts; re-apply after any world DB rebuild):
+  `sql/custom/world/retailcore_creatures.sql`, `retailcore_gameobjects.sql`,
+  `retailcore_creature_addon.sql` (guid≥4B), and `zuldazar_gameobjects_bfa.sql` (BfA GOs).
+  Same recipe extends to any other map from either source.
+- ⚠️ Requires a **worldserver restart** to load (spawns/objects are read at startup).
+
 ## Infrastructure — Docker Compose wrapper
 
 Status: **done / ongoing**
