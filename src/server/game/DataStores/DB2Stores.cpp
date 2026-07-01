@@ -2187,7 +2187,7 @@ uint32 DB2Manager::GetRedirectedContentTuningId(uint32 contentTuningId, std::spa
             if (block >= redirectFlag.size())
                 continue;
 
-            if (flag & redirectFlag[block])
+            if ((1u << flag) & redirectFlag[block])
                 return conditionalContentTuning->RedirectContentTuningID;
         }
     }

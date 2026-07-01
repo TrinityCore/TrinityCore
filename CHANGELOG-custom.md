@@ -597,6 +597,29 @@ useful as a gdb backtrace against the matching binary. Files:
 
 ---
 
+## Chromie Time
+
+Status: **Tier 1 — `.chromie` command + DB2 content-tuning redirect bug fix**
+
+Lets a GM toggle Chromie Time on their own character so leveling-zone content
+tunes to the chosen expansion timeline. Tier 1 sets the player's Chromie-Time
+update fields directly (no NPC/UI flow yet).
+
+- `Player::SetChromieTime(cteId)` / `Player::ClearChromieTime()` write
+  `ActivePlayerData::UiChromieTimeExpansionID` and the `PlayerData::CtrOptions`
+  (`CTROptions`) struct — `ChromieTimeExpansionMask` mapped from the CTE record id
+  (`UIChromieTimeExpansionInfo.db2` col8) plus `ConditionalFlags = { 1 }` so the
+  content-tuning redirect path activates. Clearing resets the mask/flags.
+- GM command `.chromie set <expansionId>` / `.chromie clear` (in-world player only,
+  `RBAC_PERM_COMMAND_GM`).
+- Depends on the content-tuning redirect bit-test fix below — without it the
+  redirect mask never matches and the retune is a no-op.
+
+Key files: `src/server/scripts/Commands/cs_chromie.cpp`,
+`src/server/game/Entities/Player/Player.{h,cpp}` (`SetChromieTime`/`ClearChromieTime`).
+
+---
+
 ## Code modifications to upstream files
 
 In-place edits to stock TrinityCore source (track these so an upstream merge
@@ -647,6 +670,13 @@ doesn't silently revert them):
   `collection-grants-crash-login` memory.
 - **`src/server/scripts/EasternKingdoms/zone_tirisfal_glades.cpp`** — hooks the
   Tirisfal recruitment script (above).
+- **`src/server/game/DataStores/DB2Stores.cpp`** — content-tuning redirect bit-test
+  fix in `DB2Manager::GetRedirectedContentTuningId`. `flag` is a bit *index*
+  (`RedirectEnum % 32`), but was tested as `flag & redirectFlag[block]` (index ANDed
+  with a mask) — so index 0 never matched and higher indices matched wrong bits.
+  Changed to `(1u << flag) & redirectFlag[block]`. Prerequisite for Chromie Time
+  (the redirect mask now actually applies); also a real upstream bug. (See the
+  *Chromie Time* section above.)
 - **`src/server/game/DataStores/DB2Stores.h`** — adds `extern` declarations for the
   three Assisted Combat DB2 stores (`sAssistedCombatStore`,
   `sAssistedCombatRuleStore`, `sAssistedCombatStepStore`). Upstream defines them in

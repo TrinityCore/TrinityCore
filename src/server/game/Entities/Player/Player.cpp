@@ -2147,6 +2147,52 @@ void Player::SetXP(uint32 xp)
     SetUpdateFieldValue(m_values.ModifyValue(&Player::m_activePlayerData).ModifyValue(&UF::ActivePlayerData::ScalingPlayerLevelDelta), playerLevelDelta);
 }
 
+// CTE record ID (UIChromieTimeExpansionInfo.db2) -> ChromieTimeExpansionMask (its col8)
+static uint32 ChromieTimeExpansionMaskFor(uint32 cteId)
+{
+    switch (cteId)
+    {
+        case 6:  return 2;    // TBC
+        case 7:  return 4;    // WotLK
+        case 5:  return 9;    // Cataclysm
+        case 8:  return 16;   // MoP
+        case 9:  return 32;   // WoD
+        case 10: return 64;   // Legion
+        case 15: return 128;  // BfA
+        case 14: return 256;  // Shadowlands
+        case 16: return 512;  // Dragonflight
+        default: return 0;
+    }
+}
+
+void Player::SetChromieTime(uint32 chromieTimeExpansionId)
+{
+    uint32 mask = ChromieTimeExpansionMaskFor(chromieTimeExpansionId);
+    if (!mask)
+        return;
+
+    SetUpdateFieldValue(m_values.ModifyValue(&Player::m_activePlayerData)
+        .ModifyValue(&UF::ActivePlayerData::UiChromieTimeExpansionID), int32(chromieTimeExpansionId));
+
+    UF::CTROptions ctr;
+    ctr.FactionGroup = m_playerData->CtrOptions->FactionGroup;
+    ctr.ChromieTimeExpansionMask = mask;
+    ctr.ConditionalFlags = { 1u };
+    SetUpdateFieldValue(m_values.ModifyValue(&Player::m_playerData)
+        .ModifyValue(&UF::PlayerData::CtrOptions), ctr);
+}
+
+void Player::ClearChromieTime()
+{
+    SetUpdateFieldValue(m_values.ModifyValue(&Player::m_activePlayerData)
+        .ModifyValue(&UF::ActivePlayerData::UiChromieTimeExpansionID), int32(0));
+
+    UF::CTROptions ctr;
+    ctr.FactionGroup = m_playerData->CtrOptions->FactionGroup;
+    SetUpdateFieldValue(m_values.ModifyValue(&Player::m_playerData)
+        .ModifyValue(&UF::PlayerData::CtrOptions), ctr);
+}
+
 void Player::GiveXP(uint32 xp, Unit* victim, float group_rate)
 {
     if (xp < 1)
