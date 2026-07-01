@@ -2174,12 +2174,9 @@ void Player::SetChromieTime(uint32 chromieTimeExpansionId)
     SetUpdateFieldValue(m_values.ModifyValue(&Player::m_activePlayerData)
         .ModifyValue(&UF::ActivePlayerData::UiChromieTimeExpansionID), int32(chromieTimeExpansionId));
 
-    UF::CTROptions ctr;
-    ctr.FactionGroup = m_playerData->CtrOptions->FactionGroup;
-    ctr.ChromieTimeExpansionMask = mask;
-    ctr.ConditionalFlags = { 1u };
-    SetUpdateFieldValue(m_values.ModifyValue(&Player::m_playerData)
-        .ModifyValue(&UF::PlayerData::CtrOptions), ctr);
+    auto ctr = m_values.ModifyValue(&Player::m_playerData).ModifyValue(&UF::PlayerData::CtrOptions);
+    SetUpdateFieldValue(ctr.ModifyValue(&UF::CTROptions::ChromieTimeExpansionMask), mask);
+    SetUpdateFieldValue(ctr.ModifyValue(&UF::CTROptions::ConditionalFlags), std::vector<uint32>{ 1u });
 }
 
 void Player::ClearChromieTime()
@@ -2187,10 +2184,9 @@ void Player::ClearChromieTime()
     SetUpdateFieldValue(m_values.ModifyValue(&Player::m_activePlayerData)
         .ModifyValue(&UF::ActivePlayerData::UiChromieTimeExpansionID), int32(0));
 
-    UF::CTROptions ctr;
-    ctr.FactionGroup = m_playerData->CtrOptions->FactionGroup;
-    SetUpdateFieldValue(m_values.ModifyValue(&Player::m_playerData)
-        .ModifyValue(&UF::PlayerData::CtrOptions), ctr);
+    auto ctr = m_values.ModifyValue(&Player::m_playerData).ModifyValue(&UF::PlayerData::CtrOptions);
+    SetUpdateFieldValue(ctr.ModifyValue(&UF::CTROptions::ChromieTimeExpansionMask), 0u);
+    SetUpdateFieldValue(ctr.ModifyValue(&UF::CTROptions::ConditionalFlags), std::vector<uint32>{});
 }
 
 void Player::GiveXP(uint32 xp, Unit* victim, float group_rate)
