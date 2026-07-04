@@ -51,8 +51,9 @@ Join the master's party and fight alongside them.
   attacking the bot (`getAttackers` + combat refs). `Attack()` + `MoveChase()`
   drive the melee; a valid victim is kept through brief target gaps
   (`BOT_STALE_COMBAT_MS`).
-- ⚠️ Eligibility uses the **master's** `IsValidAttackTarget`, not the bot's: a
-  headless bot's own `CanSeeOrDetect` gate is unreliable (see Open issues).
+- Assist eligibility uses the **master's** `IsValidAttackTarget` (assist what the
+  master can attack); self-defense uses the bot's own now-reliable gate. The old
+  "bot gate misfires" caveat is resolved — see Open issues.
 - Scope: **melee auto-attack only**, no spells yet — that's M4.
 
 ---
@@ -236,12 +237,34 @@ further out, economy/AH, social/personality, and LLM-backed systems.
 
 ## Open issues (carried forward)
 
-- **Bot-side `CanSeeOrDetect` gate is unreliable.** It returns false for mobs that
-  can see and aggro the *bot* (asymmetric visibility), so `bot->IsValidAttackTarget`
-  wrongly rejects valid targets. M3 works around it by routing assist through the
-  **master's** validity; self-defense still depends on the bot's own check. Root
-  cause unresolved — fixing it removes the workaround and unblocks clean
-  self-defense / independent targeting.
+- ✅ **RESOLVED — bot-side visibility gate ("`CanSeeOrDetect` unreliable").** The M3
+  symptom was that `bot->IsValidAttackTarget` rejected *every* target (the bot
+  behaved as if it could see nothing), which forced assist to route through the
+  **master's** validity. **Root cause:** `Player::CanNeverSee` short-circuits on
+  `!HasPlayerLocalFlag(PLAYER_LOCAL_FLAG_OVERRIDE_TRANSPORT_SERVER_TIME)`, so without
+  that flag it returns `true` for *everything* → `CanSeeOrDetect` is false for
+  everything → `IsValidAttackTarget` rejects everything. A real client sets that flag
+  during its login init-mover / time-sync handshake; a headless bot has no client and
+  never did. **Fix (already shipped in the rotation slice):**
+  `WorldSession::LoadBotCharacter` sets the flag right after `HandlePlayerLogin`
+  (`CharacterHandler.cpp`; see the *Rotation engine* CHANGELOG entry). The flag is
+  set-once and never cleared anywhere in the core, so it survives every cross-map
+  teleport for the bot's whole session.
+  - **Static trace confirming the gate is now reliable:** with the flag set,
+    `CanNeverSee` passes; the attack-target path builds `CanSeeOrDetectExtraArgs` with
+    `DistanceCheck = false`, so the sight-range check is skipped; and `CanDetect`
+    returns true for any non-stealth / non-invisible mob. So `bot->IsValidAttackTarget`
+    now succeeds for ordinary hostile targets on the bot's own gate.
+  - **Current code state:** self-defense (`BotMgr::SelectAssistTarget`) already uses
+    the bot's own `IsValidAttackTarget`; assist keeps the master's validity as the
+    correct "assist what my master can attack" semantics (also a cheap safety net) —
+    not a visibility workaround. No further core change is needed.
+  - ⚠️ **In-game reconfirmation (do on the machine):** pull a solo bot (master NOT in
+    combat) into aggro range of a hostile mob and confirm it fights back on its own —
+    i.e. self-defense works without the master engaging first. Static analysis says it
+    does; this is the one runtime check that wasn't possible from the cloud container
+    where this was reconciled. If it does *not* self-defend, a residual gate exists and
+    this item reopens.
 - **Console level-boost crash.** `.character level <bot> <n>` (`GiveLevel`) leaves
   a spawned bot's talent/spec state inconsistent and crashes the worldserver on the
   next save/remove. Level bots by playing; fixing the `GiveLevel` path for
