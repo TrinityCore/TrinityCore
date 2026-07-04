@@ -229,7 +229,19 @@ uint32 BotRotation::SelectSpell(Player* bot, Unit* target)
         // Positive (beneficial) abilities -- e.g. a self-buff upkeep step -- are cast
         // on the bot itself (see the BotMgr cast site), so the distance-to-victim
         // gates below don't apply to them.
-        if (!spellInfo->IsPositive())
+        if (spellInfo->IsPositive())
+        {
+            // Anti-spam for STOCK spec steps: their fork conditions are fail-open, so
+            // without this a bot on a real spec re-casts an upkeep self-buff (e.g.
+            // Power Word: Fortitude) every tick instead of fighting -- it just never
+            // sees "I already have it". Skip a stock positive whose aura is already on
+            // the bot; a dropped/expired buff has no aura and is re-applied then. Custom
+            // steps (>= BOT_CUSTOM_ID_BASE) govern their own upkeep via opcode 1005 in
+            // EvaluateStepConditions, so leave those to it.
+            if (stepId < BOT_CUSTOM_ID_BASE && bot->HasAura(spellId))
+                continue;
+        }
+        else
         {
             // Range: a (near-)zero max range is a melee strike, so require melee reach;
             // otherwise honor the spell's max range to the victim.

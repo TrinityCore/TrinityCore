@@ -82,6 +82,26 @@ modifications to upstream files* → `World.{h,cpp}`; `worldserver.conf.dist`; e
 `TC_BOT_AUTO_ASSIGN_SPEC` in the worldserver entrypoint). Spec:
 `docs/superpowers/specs/2026-07-04-headless-bot-default-specialization-design.md`.
 
+- **Stock-buff anti-spam (companion fix).** Putting bots on real specs made them
+  use Blizzard's **stock** Assisted Combat steps, whose fork conditions are
+  fail-open — so a role/utility spec (e.g. Holy priest with no damage rotation at
+  low level) would re-cast an upkeep self-buff like **Power Word: Fortitude every
+  tick** instead of fighting. `BotRotation::SelectSpell` now skips a **stock**
+  positive step whose aura the bot already has, so it falls through to wand/melee; a
+  dropped buff is re-applied. Custom steps keep their own upkeep gate (opcode 1005).
+
+## Client addons — custom UI (`client-addons/`)
+
+Optional WoW client addons living in `client-addons/`; copy a folder into the
+client's `Interface/AddOns/`. Server-side stock TrinityCore otherwise.
+
+- **`TCDotChat`** — press **`.`** to open the chat box with a leading dot typed,
+  like `/` does, for the server's `.`-commands (`.bot add`, …). Pure key binding;
+  auto-binds `.` on first login. `client-addons/TCDotChat/`.
+- **`TCAdmin`** — in-game menu of GM/admin commands over the native addon command
+  channel (prefix `TrinityCore`), run with the account's own RBAC permissions; no
+  server module. `client-addons/TCAdmin/`.
+
 ## Companion cohorts — M4 foundation
 
 Status: **started (persistence + owner binding + policy helpers in place)**

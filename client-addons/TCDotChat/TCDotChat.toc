@@ -1,0 +1,9 @@
+## Interface: 120005
+## Title: TC Dot Chat
+## Notes: Press . to open the chat box with a leading dot (for .commands), like / does.
+## Author: TrinityCore deployment
+## Version: 1.0
+## SavedVariables: TCDotChatDB
+
+Bindings.xml
+Core.lua

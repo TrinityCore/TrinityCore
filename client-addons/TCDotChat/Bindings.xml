@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="TCDOTCHAT_OPEN" category="TCDOTCHAT" header="TCDOTCHAT">
+        TCDotChat_Open()
+    </Binding>
+</Bindings>
