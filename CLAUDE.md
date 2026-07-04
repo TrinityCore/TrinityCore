@@ -72,16 +72,25 @@ Headless bots: a real `Player` driven by a `WorldSession` with a **null socket**
   are console-allowed; `follow` needs an in-world player.
 - **M3 combat** (`BotCombatPolicy` + `BotMgr::SelectAssistTarget`): the bot
   assists the master's melee victim / in-combat selected target, and defends
-  itself (its attackers + combat refs). ⚠️ Eligibility is checked with the
-  **master's** `IsValidAttackTarget`, not the bot's — a headless bot's own
-  `CanSeeOrDetect` gate is unreliable (it returns false for mobs that can see and
-  aggro *it*, so `bot->IsValidAttackTarget` wrongly rejects them). Root cause of
-  the bot-side visibility gate is still open; the master-validity routing is the
-  working M3 workaround.
+  itself (its attackers + combat refs). Assist eligibility is checked with the
+  **master's** `IsValidAttackTarget` — the semantically correct "assist what my
+  master can attack" check — while self-defense uses the bot's **own**
+  `IsValidAttackTarget` (`SelectAssistTarget`). ✅ The bot-side visibility gate root
+  cause is **resolved**: the M3-era "a headless bot can't see anything" symptom was
+  `Player::CanNeverSee` returning true forever because the bot never got
+  `PLAYER_LOCAL_FLAG_OVERRIDE_TRANSPORT_SERVER_TIME` (a client-handshake flag). The
+  rotation-slice login fix (`CharacterHandler::LoadBotCharacter`) sets that flag, so
+  the bot now sees/validates targets on its own. Master-validity on the assist path
+  is retained deliberately (correct semantics + a cheap safety net), not because the
+  bot gate misfires. See the *Rotation engine* CHANGELOG entry and the bot ROADMAP.
 - ⚠️ **Don't `.character level` a spawned bot** (console `GiveLevel`): it leaves
   the headless bot's talent/spec state inconsistent and crashes the worldserver on
   the next save/`.bot remove`. Level bots by playing/escorting instead. A
   naturally-leveled bot (e.g. a level-10 with no talents chosen) saves fine.
+  `.character level` / `.levelup` now **refuse a bot target** (`WorldSession::IsBot()`
+  guard in `cs_character.cpp`) so the command can't crash the server — but that's a
+  stopgap; the real fix (give headless bots a valid default spec) is open, see the bot
+  ROADMAP *Open issues*.
 - ⚠️ **`PSendSysMessage` here is printf-style** (`fmt::make_printf_args`): use
   `%s`/`%zu`, **not** `{}`. `{}` prints literally and drops the argument. (Use
   `{}` only for `TC_LOG_*`.)

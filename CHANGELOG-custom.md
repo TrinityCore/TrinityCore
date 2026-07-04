@@ -95,6 +95,10 @@ just before it expires) and uses a filler instead:
   `BOT_COND_TARGET_MISSING_OR_EXPIRING_MY_AURA = 1000`) are interpreted **only for
   our custom steps** (ID ≥ 1000000); Blizzard's undocumented stock-step opcodes are
   left **fail-open** (treated as eligible), so max-level rotations never regress.
+  Decoding those stock opcodes ("the decode slice") is scoped but **deferred** — it
+  needs the retail `AssistedCombatRule.db2` data, only reachable on the WSL2 host;
+  investigation notes + how-to-resume live in the *Decode slice* block of
+  `src/server/scripts/Custom/Bots/ROADMAP.md`.
 - Priest (Initial spec 1452) Shadow Word: Pain is gated so the bot casts **Smite**
   as filler and refreshes SWP under 3s:
   `sql/updates/hotfixes/master/2026_06_24_00_hotfixes.sql`
@@ -709,6 +713,13 @@ doesn't silently revert them):
   `/emote` dead-checks behind `Custom.AllowChatWhileDead`.
 - **`src/server/scripts/Commands/cs_misc.cpp`** — adds the `.revive corpse`
   variant to `HandleReviveCommand`.
+- **`src/server/scripts/Commands/cs_character.cpp`** — `HandleCharacterLevelCommand`
+  / `HandleLevelUpCommand` refuse a target whose `WorldSession::IsBot()` (headless
+  player-bot). Boosting a socketless bot's level via `GiveLevel` corrupts its
+  talent/spec state (no client-side level-10 spec selection) and crashes the
+  worldserver on the bot's next save; the guard turns that crash into a graceful
+  error. Stopgap — the real fix (default spec for headless bots) is tracked in the bot
+  ROADMAP *Open issues*.
 - **`src/server/game/Server/WorldSession.{h,cpp}`** — adds a `WorldSession::IsBot()`
   flag (set by `BotMgr` on the headless bot session via `SetBot()`) and gates the
   "non existent socket" `network.opcode` ERROR in `SendPacket` on `!IsBot()`. Headless

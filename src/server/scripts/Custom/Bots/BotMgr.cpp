@@ -381,11 +381,13 @@ void BotMgr::UpdateFollow()
         // undead priest -- often backpedals while casting, which would otherwise
         // teleport the chasing bot back and drop combat). Cross-map still blinks.
         //
-        // Validate the mob we're already meleeing with the MASTER's attack check,
-        // never the bot's own IsValidAttackTarget: a headless bot's gate misfires
-        // (asymmetric visibility), which is exactly what made the bot drop combat
-        // the instant the master retargeted a friendly to heal. See
-        // BotCombatPolicy::ShouldKeepCurrentVictim.
+        // Validate the mob we're already meleeing with the MASTER's attack check:
+        // the semantically correct "is this still something my master could attack"
+        // liveness test for an assist bot (alive, hostile, in leash), which is what
+        // keeps the bot committed when the master retargets a friendly to heal. (The
+        // bot's own IsValidAttackTarget is reliable now that the login visibility fix
+        // is in -- see the ROADMAP Open-issues entry -- so this is a design choice,
+        // not a visibility workaround.) See BotCombatPolicy::ShouldKeepCurrentVictim.
         Unit* const curVictim = bot->GetVictim();
         bool const victimAlive       = curVictim && curVictim->IsAlive();
         bool const victimStillValid  = victimAlive && !bot->IsFriendlyTo(curVictim)

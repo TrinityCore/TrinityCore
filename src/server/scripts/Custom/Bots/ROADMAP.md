@@ -51,8 +51,9 @@ Join the master's party and fight alongside them.
   attacking the bot (`getAttackers` + combat refs). `Attack()` + `MoveChase()`
   drive the melee; a valid victim is kept through brief target gaps
   (`BOT_STALE_COMBAT_MS`).
-- ⚠️ Eligibility uses the **master's** `IsValidAttackTarget`, not the bot's: a
-  headless bot's own `CanSeeOrDetect` gate is unreliable (see Open issues).
+- Assist eligibility uses the **master's** `IsValidAttackTarget` (assist what the
+  master can attack); self-defense uses the bot's own now-reliable gate. The old
+  "bot gate misfires" caveat is resolved — see Open issues.
 - Scope: **melee auto-attack only**, no spells yet — that's M4.
 
 ---
@@ -160,6 +161,66 @@ fallback whenever no ability is castable.
   step targeting; cast-time abilities vs the melee chase (movement interrupts
   casts); self-heal / ally-heal targeting; and a fallback rotation for specs/levels
   with no Assisted Combat data.
+
+### Decode slice — investigation notes (2026-07-04, DEFERRED: needs machine access)
+
+Started scoping "the decode slice" (make the engine evaluate Blizzard's **stock**
+`AssistedCombatRule.ConditionType` opcodes for max-level specs, instead of the current
+fail-open). **Paused before writing code** — the literal decode is blocked on data that
+only exists on the WSL2 host, and the opcodes are undocumented. What we learned, so the
+next session doesn't re-investigate:
+
+- **Current state:** the engine (`BotRotation::EvaluateStepConditions`) only interprets
+  the fork's own opcode `BOT_COND_TARGET_MISSING_OR_EXPIRING_MY_AURA = 1000`, and only on
+  our **custom** steps (ID ≥ `BOT_CUSTOM_ID_BASE` = 1000000). Every Blizzard stock-step
+  opcode is fail-open (treated as eligible). That is deliberate: a wrong decode regresses
+  max-level rotations, so fail-open must stay the default until a decode is *confirmed*.
+- **The opcodes are undocumented.** TrinityCore never decodes them — retail resolves the
+  Single-Button Assistant **client-side** (see `Player::LearnAssistedCombatSpell`, spell
+  `1229376`). Public datamining (wago.tools / WoWDBDefs) exposes the column *values* but
+  not their semantics. So the only path is **empirical decoding**: correlate each opcode
+  with the step's spell mechanics (e.g. an opcode whose `ConditionValue1` == a known DoT's
+  spell id, sitting on that DoT's step ⇒ "target missing my aura"; a value that is a
+  health/resource threshold ⇒ execute/resource gate; etc.).
+- **Why it's blocked from the cloud container:** empirical decoding needs the real, loaded
+  ruleset, and it is **not reachable here** — this container has the source repo only: no
+  running worldserver, no docker volumes, no client db2 files on disk, and the network
+  policy blocks wago.tools (proxy returns 403 on CONNECT). The data lives on the WSL2 host.
+- **Where the stock data actually is (important):** the DB table `assisted_combat_rule`
+  (hotfixes DB) holds **only our custom/hotfix rows**, NOT the full stock ruleset. Blizzard's
+  rules come from the client `AssistedCombatRule.db2` loaded into the in-memory
+  `sAssistedCombatRuleStore` (merged with hotfix overrides). So the DB dump below is *not*
+  enough on its own — the full stock rows must come from the db2/in-memory store.
+
+**How to resume (on the machine):**
+1. Get the real, loaded ruleset. Best = dump the in-memory store (reflects db2 + hotfix
+   exactly as the server sees it): add a throwaway debug loop / `.debug` command iterating
+   `sAssistedCombatRuleStore` + `sAssistedCombatStepStore` and log
+   `stepId, spellId, orderIndex, conditionType, value1..3`. Alternative = pull
+   `AssistedCombatRule.db2` + `AssistedCombatStep.db2` from wago.tools (works on a normal
+   network) or the client `DBFilesClient` extraction. The DB-only slice (custom rows) is:
+   ```sql
+   SELECT r.ID, r.OrderIndex, r.ConditionType, r.ConditionValue1, r.ConditionValue2,
+          r.ConditionValue3, r.AssistedCombatStepID, s.SpellID
+   FROM   assisted_combat_rule r
+   LEFT JOIN assisted_combat_step s ON s.ID = r.AssistedCombatStepID
+   ORDER BY r.AssistedCombatStepID, r.OrderIndex;   -- hotfixes DB; custom rows only
+   ```
+2. Correlate opcodes ↔ spell mechanics to build a decode table (start with the specs we
+   care about; the opcode set is small).
+3. Implement decoded opcodes in `EvaluateStepConditions` **behind confirmation** — keep
+   any opcode we haven't positively identified fail-open. Add pure helpers to
+   `BotRotationPolicy` + tests in `tests/game/BotRotationPolicy.cpp` (mirrors the existing
+   `ShouldCastForMissingOrExpiringAura` pattern), then verify in-game via the `bots` DEBUG
+   rotation log.
+
+**Note:** a fully implementable, non-blocked alternative also exists if we don't want to
+wait on Blizzard's data — generalize `EvaluateStepConditions` into a proper opcode dispatch
+and extend the **fork's own** opcode vocabulary (self-buff missing/expiring, target-health
+execute %, caster resource %, target-aura-by-anyone, min-enemies for AoE), authored on our
+steps, keeping Blizzard's opaque opcodes fail-open. That improves the specs we control and
+is unit-testable here; it just isn't "decoding Blizzard's data."
+
 - **Spec prerequisite:** specs unlock at level 10. ⚠️ Don't `.character level` a
   spawned bot to reach that — the console boost crashes the worldserver on save;
   level by playing/escorting (see Open issues).
@@ -176,13 +237,59 @@ further out, economy/AH, social/personality, and LLM-backed systems.
 
 ## Open issues (carried forward)
 
-- **Bot-side `CanSeeOrDetect` gate is unreliable.** It returns false for mobs that
-  can see and aggro the *bot* (asymmetric visibility), so `bot->IsValidAttackTarget`
-  wrongly rejects valid targets. M3 works around it by routing assist through the
-  **master's** validity; self-defense still depends on the bot's own check. Root
-  cause unresolved — fixing it removes the workaround and unblocks clean
-  self-defense / independent targeting.
-- **Console level-boost crash.** `.character level <bot> <n>` (`GiveLevel`) leaves
-  a spawned bot's talent/spec state inconsistent and crashes the worldserver on the
-  next save/remove. Level bots by playing; fixing the `GiveLevel` path for
-  socketless bots is a follow-up.
+- ✅ **RESOLVED — bot-side visibility gate ("`CanSeeOrDetect` unreliable").** The M3
+  symptom was that `bot->IsValidAttackTarget` rejected *every* target (the bot
+  behaved as if it could see nothing), which forced assist to route through the
+  **master's** validity. **Root cause:** `Player::CanNeverSee` short-circuits on
+  `!HasPlayerLocalFlag(PLAYER_LOCAL_FLAG_OVERRIDE_TRANSPORT_SERVER_TIME)`, so without
+  that flag it returns `true` for *everything* → `CanSeeOrDetect` is false for
+  everything → `IsValidAttackTarget` rejects everything. A real client sets that flag
+  during its login init-mover / time-sync handshake; a headless bot has no client and
+  never did. **Fix (already shipped in the rotation slice):**
+  `WorldSession::LoadBotCharacter` sets the flag right after `HandlePlayerLogin`
+  (`CharacterHandler.cpp`; see the *Rotation engine* CHANGELOG entry). The flag is
+  set-once and never cleared anywhere in the core, so it survives every cross-map
+  teleport for the bot's whole session.
+  - **Static trace confirming the gate is now reliable:** with the flag set,
+    `CanNeverSee` passes; the attack-target path builds `CanSeeOrDetectExtraArgs` with
+    `DistanceCheck = false`, so the sight-range check is skipped; and `CanDetect`
+    returns true for any non-stealth / non-invisible mob. So `bot->IsValidAttackTarget`
+    now succeeds for ordinary hostile targets on the bot's own gate.
+  - **Current code state:** self-defense (`BotMgr::SelectAssistTarget`) already uses
+    the bot's own `IsValidAttackTarget`; assist keeps the master's validity as the
+    correct "assist what my master can attack" semantics (also a cheap safety net) —
+    not a visibility workaround. No further core change is needed.
+  - ⚠️ **In-game reconfirmation (do on the machine):** pull a solo bot (master NOT in
+    combat) into aggro range of a hostile mob and confirm it fights back on its own —
+    i.e. self-defense works without the master engaging first. Static analysis says it
+    does; this is the one runtime check that wasn't possible from the cloud container
+    where this was reconciled. If it does *not* self-defend, a residual gate exists and
+    this item reopens.
+- **Console level-boost crash** — *mitigated by a guard; real fix still open.*
+  `.character level <bot> <n>` / `.levelup` boosts a spawned bot via `GiveLevel`,
+  which crashes the worldserver on the bot's next save (e.g. `.bot remove` →
+  `~WorldSession` → `LogoutPlayer(true)` → `SaveToDB`).
+  - **Diagnosis (static; not yet confirmed against a live backtrace).** A headless
+    bot loads like a real character but never performs the **client-side
+    specialization selection** a real player does at level 10
+    (`MIN_SPECIALIZATION_LEVEL`). Boosting it across that threshold runs the level-up
+    machinery (`GiveLevel` → `InitTalentForLevel` → `SendTalentsInfoData`, which walks
+    per-spec talent groups) while the bot's `PrimarySpecialization` / active-talent-group
+    state stays unset/`Initial` — i.e. inconsistent with its new level. The load path is
+    defensive about this (`Player::_LoadTalents` area resets an invalid spec via
+    `ResetTalentSpecialization`), but the **save/logout** path is not, so the mismatch
+    bites on the next save. A *naturally* leveled level-10 bot (no spec chosen) saves
+    fine, which is why this has only shown up via the console boost — but a bot leveled
+    past 10 by play (M7) would likely hit the same, so the guard is a stopgap, not the
+    cure.
+  - **Guard shipped (this slice):** `HandleCharacterLevelCommand` /
+    `HandleLevelUpCommand` (`cs_character.cpp`) now **refuse** a target whose
+    `WorldSession::IsBot()` with a clear message instead of corrupting state — a GM
+    console command must never crash the server. (Tracked under *Code modifications to
+    upstream files* in `CHANGELOG-custom.md`.)
+  - **Real fix (open; needs the machine + a live repro/backtrace):** give a headless bot
+    a **valid default specialization** — mirror the client's spec pick, analogous to the
+    visibility-flag login fix — so both console boost and future natural leveling past 10
+    are consistent. Best done with a `crash-backtraces/` dump from an actual boost to
+    confirm the exact deref before choosing where to set the spec (at `LoadBotCharacter`,
+    or when a bot first crosses level 10). Until then the guard keeps the server up.
