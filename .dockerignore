@@ -1,6 +1,7 @@
 .git
 .codex
 .env
+.superpowers/
 data/
 wow-client/
 logs/

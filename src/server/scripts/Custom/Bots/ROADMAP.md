@@ -10,7 +10,9 @@ AzerothCore/WotLK gets from **mod-playerbots** (companion bots that fill a party
 one player can run group content) + **Solocraft** (scaling group content down so a
 solo/small group can clear it). The bot milestones below are the *playerbots* half;
 the *Solocraft* content-scaling half is **not started** (only `Instance.IgnoreLevel`
-exists). Aspirational feature backlog: `docs/bot-ux-future-milestones.md`.
+exists). Full framing — parity target, retail-specific differences, and what we do
+that mod-playerbots doesn't — in **`docs/bots/vision.md`**; aspirational feature
+backlog in `docs/bot-ux-future-milestones.md`.
 
 Status: **M1 ✅ · M2 ✅ · M3 ✅ · M4 cohort foundation (started) · M5–M8 (planned) · rotation engine (separate track, first pass landed)**
 
