@@ -2,7 +2,7 @@
 build*/
 *-build/
 .superpowers/sdd/tc-tests-build/
-build-red.log
+build-*.log
 .directory
 .mailmap
 *.orig
@@ -37,3 +37,12 @@ cmake-build-*/*
 /wow-client/
 /.codex/
 .superpowers/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local doc screenshots / recordings (upstream doc/*.txt stays tracked)
+/doc/*.png
+/doc/*.webp
+/doc/*.mp4
