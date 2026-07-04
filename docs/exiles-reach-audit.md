@@ -1,0 +1,105 @@
+# Exile's Reach — vertical-slice audit (2026-07-04)
+
+Audit of the full Exile's Reach (NPE) start experience on this fork (world DB
+build 67823 / 12.0.5), driven by the user's report of quest-flow and interaction
+bugs. Goal: a working end-to-end slice — ship crash → beach → inland quests →
+Darkmaul Citadel — on both factions.
+
+**Remediation vehicle decided:** regenerate the missing data from a **retail
+packet sniff** (TrinityCore **Ymir** sniffer, build **68275**, same 12.0.5 patch)
+→ **WowPacketParser** → extract the Exile's-Reach slice → merge into the 67823
+world DB. Sniffing is the right tool because everything broken here is *sniffable
+data*, not bespoke logic. Missing boss scripts are the exception (C++ work the
+sniff informs but does not write).
+
+Data source: live world DB (`world`), `zone_exiles_reach.cpp`,
+`DarkmaulCitadel/`.
+
+## Coverage boundary
+
+Everything from the **ship through ~Westward Bound / the ruins** is solid: rich
+C++ scripts in `zone_exiles_reach.cpp` plus fully-wired quest data (real
+quest-giver + turn-in NPCs). Coverage then **thins out progressively** through the
+back half of the zone.
+
+Working (scripted + wired): Warming Up, Stand Your Ground, Brace for Impact, the
+ship/crash scenes, Murloc Mania, Emergency First Aid*, Finding the Lost
+Expedition, Cooking Meat, Enhanced Combat Tactics, Northbound, Taming the Wilds,
+Down with the Quilboar / Quilboar Shadow Magic, Scout-o-Matic 5000, Stocking Up on
+Supplies, Re-sizing the Situation, Ride of the Scientifically Enhanced Boar
+(Torgok), Westward Bound. (*First Aid works but only the manual way — see Gap 2.)
+
+## Gaps (prioritized)
+
+### Gap 1 — Missing quest-giver/turn-in data across the back half (HIGH)
+From **The Harpy Problem** (A 55196 / H 59943) onward — harpy/pit/**spider cave**
+(Who Lurks in the Pit 55639/59949), rescue Meredy Huntswell / Herbert Gloomburst,
+Harpy Culling, Purge the Totems, Message to Base, the **ogre siege** (Right
+Beneath Their Eyes → Like Ogres to the Slaughter → Catapult Destruction →
+Controlling their Stones → An End to Beginnings), and the two **Darkmaul entry**
+quests (To Darkmaul Citadel, Dungeon: Darkmaul Citadel) — quests have **no
+`creature_queststarter` on either faction**. Alliance additionally has **no
+`creature_questender`** (Horde at least has turn-in NPCs: Bo 167291, Thrall
+167212). No `quest_template_addon` chain rows either.
+
+Offering runs entirely on **256 phase conditions** (`conditions` SourceType 26)
+keyed on quest state, with **no fallback creature relation**. When the phase /
+quest-giver-status update doesn't refire reliably after a turn-in, the next
+quest's `!` never appears — and since the prior step is already complete, there's
+nothing to abandon and retry. **This is the user's "spider cave" bug**, and it is
+systemic across this whole segment.
+
+### Gap 2 — Missing interaction (spellclick) data, selective (MEDIUM)
+The **Emergency First Aid** wounded NPCs — Bjorn Stouthands (156609), Austin
+Huxworth (156610), Kee-La (156612), and the Horde trio Lana/Bo/Mithdran
+(166796/166786/166791) — have `npcflag = 0` and **no `npc_spellclick_spells`
+row**. Retail carries the SPELLCLICK flag + a spellclick spell so you click the
+body to auto-bandage; here the only path is target + manually use the First Aid
+Kit item. Note spellclick **is** present for vehicle/mount quests (Scout-o-Matic,
+Choppy Booster, Giant Boar) — so the gap is specific holes, not a global absence.
+Recurs anywhere retail uses "click the NPC/object to interact."
+
+### Gap 3 — Missing gameobjects referenced by objectives (MEDIUM–HIGH)
+Two GOs referenced by ER quest objectives have **no `gameobject_template` row**:
+`351423` ("Necrotic altar destroyed", quest 60174 The Divine's Shield) and
+`376533` ("Rocks removed", quest 66349 Training Rock). If these gate a quest step
+they soft-lock it. (16 gameobject objectives total in ER; the rest resolve.)
+
+### Gap 4 — Darkmaul Citadel dungeon incomplete (HIGH for the finale)
+The dungeon defines **3 bosses** — Tunk (157300), Gorgroth (156814), Ravnyr
+(156501) — but only **`boss_tunk.cpp`** exists. **Gorgroth and the final boss
+Ravnyr are unscripted**, and `EncounterCount = 2` in `darkmaul_citadel.h` is
+inconsistent with 3 boss data types. The end of the vertical slice can't be
+completed as intended.
+
+### Gap 5 — Class-training "End" quests orphaned (MEDIUM)
+The class-flavored finale of Enhanced Combat Tactics — A Warrior's End, A Rogue's
+End, A Priest's End, A Paladin's Service, A Shaman's Duty, A Warlock's Bargain, A
+Monk's Focus, A Druid's Form, A Mage's Knowledge, Hjalmar's Final Execution,
+Resurrecting the Recruits, etc. (58914–59002 / 59951–59972) — are orphaned on both
+factions. May soft-lock a given class's progression.
+
+## What the sniff fills
+
+| Gap | Sniff fills it? |
+|-----|-----------------|
+| 1 quest-giver relations + phase offering | Yes — `SMSG_QUEST_GIVER_QUEST_LIST`, phase/gossip data |
+| 2 spellclick | Yes — `npc_spellclick_spells` + npcflag |
+| 3 missing gameobjects | Yes — GO spawns/templates |
+| 4 dungeon bosses | Partly — spawns + ability casts inform the scripts; the C++ boss AI must still be written by hand |
+| 5 class "End" quests | Yes — relations + phase offering |
+
+## Capture checklist (make the sniff record everything)
+- **Both factions**, fresh level-1 characters, full runs.
+- Accept **and turn in every quest**, including the class-training "End" quests.
+- Use the First Aid Kit by **clicking** the wounded (captures spellclick).
+- Interact with every gameobject: harpy totems, catapults, ogre runestones, cocoons.
+- Walk the whole zone so waypoint/phase transitions record.
+- Enter **Darkmaul Citadel** and kill **Tunk, Gorgroth, and Ravnyr** (captures
+  dungeon spawns + boss ability casts).
+
+## Verification checklist (after import)
+- Re-run both factions; confirm each quest **auto-offers** with no stall.
+- Confirm **click-to-bandage** on the First Aid wounded.
+- Confirm the two gameobjects (Necrotic altar, Training Rock) complete their steps.
+- Clear Darkmaul Citadel through **Ravnyr**.
