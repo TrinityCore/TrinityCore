@@ -27,6 +27,9 @@ namespace BotRotation
     // Highest-priority Assisted Combat ability `bot` can cast at `target` this
     // tick, or 0 when nothing is castable (the caller falls back to melee). Returns
     // 0 for a bot with no spec / no Assisted Combat data, or while already casting.
+    // A returned POSITIVE (beneficial) spell -- e.g. a self-buff upkeep step -- is
+    // meant to be cast on the bot itself, not the victim; the BotMgr cast site
+    // checks SpellInfo::IsPositive() and picks the unit accordingly.
     uint32 SelectSpell(Player* bot, Unit* target);
 }
 

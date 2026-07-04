@@ -4,8 +4,11 @@
 
 #include "BotRotation.h"
 #include "BotRotationPolicy.h"
+#include "CellImpl.h"
 #include "DB2Stores.h"
 #include "DB2Structure.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "Map.h"
 #include "Player.h"
 #include "SharedDefines.h"
@@ -15,6 +18,7 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include <algorithm>
+#include <list>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -96,9 +100,36 @@ namespace
         }
     }
 
+    // Default radius (yd) for BOT_COND_MIN_ENEMIES_WITHIN when Value2 is 0.
+    constexpr float BOT_AOE_DEFAULT_RADIUS = 8.0f;
+
+    // Alive units not friendly to `bot` within `range` yd of `center` (the victim
+    // itself qualifies, so a lone victim counts 1). First-pass AoE gate: neutral
+    // units count too (IsFriendlyTo is false for them) -- acceptable for "is this
+    // pack big enough", refine if it ever matters.
+    uint32 CountEnemiesNear(Player* bot, Unit* center, float range)
+    {
+        std::list<Unit*> enemies;
+        Trinity::AnyUnfriendlyUnitInObjectRangeCheck check(center, bot, range);
+        Trinity::UnitListSearcher<Trinity::AnyUnfriendlyUnitInObjectRangeCheck> searcher(center, enemies, check);
+        Cell::VisitAllObjects(center, searcher, range);
+        return uint32(enemies.size());
+    }
+
+    // True when the aura-upkeep policy says `spellId`'s aura on `owner` (applied by
+    // `bot`) is missing or about to expire. Shared by the target-DoT and self-buff
+    // opcodes.
+    bool AuraMissingOrExpiring(Player* bot, Unit* owner, uint32 auraId, int32 refreshMs)
+    {
+        Aura const* aura = owner->GetAura(auraId, bot->GetGUID());
+        int32 const remainingMs = aura ? aura->GetDuration() : 0;
+        return BotRotationPolicy::ShouldCastForMissingOrExpiringAura(aura != nullptr, remainingMs, refreshMs);
+    }
+
     // True if `target` still warrants casting `stepSpellId` from this step. No fork
-    // rules -> always true. Unknown opcodes -> true (fail-open). Drives the
-    // "don't re-apply an active DoT" gate.
+    // rules -> always true. Unknown opcodes -> true (fail-open). All rules on a step
+    // must pass (AND). Drives "don't re-apply an active DoT", self-buff upkeep,
+    // execute/opener health gates, resource floors/dumps, and the AoE count gate.
     bool EvaluateStepConditions(Player* bot, Unit* target, int32 stepId, uint32 stepSpellId)
     {
         auto itr = g_stepRules.find(stepId);
@@ -110,11 +141,35 @@ namespace
             switch (rule.conditionType)
             {
                 case BotRotationPolicy::BOT_COND_TARGET_MISSING_OR_EXPIRING_MY_AURA:
+                case BotRotationPolicy::BOT_COND_SELF_MISSING_OR_EXPIRING_MY_AURA:
                 {
+                    bool const onSelf = rule.conditionType == BotRotationPolicy::BOT_COND_SELF_MISSING_OR_EXPIRING_MY_AURA;
                     uint32 const auraId = rule.value1 ? uint32(rule.value1) : stepSpellId;
-                    Aura const* aura = target->GetAura(auraId, bot->GetGUID());
-                    int32 const remainingMs = aura ? aura->GetDuration() : 0;
-                    if (!BotRotationPolicy::ShouldCastForMissingOrExpiringAura(aura != nullptr, remainingMs, rule.value2))
+                    if (!AuraMissingOrExpiring(bot, onSelf ? bot : target, auraId, rule.value2))
+                        return false;
+                    break;
+                }
+                case BotRotationPolicy::BOT_COND_TARGET_HEALTH_PCT_AT_MOST:
+                case BotRotationPolicy::BOT_COND_TARGET_HEALTH_PCT_AT_LEAST:
+                {
+                    bool const atMost = rule.conditionType == BotRotationPolicy::BOT_COND_TARGET_HEALTH_PCT_AT_MOST;
+                    if (!BotRotationPolicy::ShouldCastForPctThreshold(target->GetHealthPct(), rule.value1, atMost))
+                        return false;
+                    break;
+                }
+                case BotRotationPolicy::BOT_COND_SELF_POWER_PCT_AT_LEAST:
+                case BotRotationPolicy::BOT_COND_SELF_POWER_PCT_AT_MOST:
+                {
+                    bool const atMost = rule.conditionType == BotRotationPolicy::BOT_COND_SELF_POWER_PCT_AT_MOST;
+                    float const powerPct = bot->GetPowerPct(bot->GetPowerType());   // primary power; Value2 reserved for an explicit type
+                    if (!BotRotationPolicy::ShouldCastForPctThreshold(powerPct, rule.value1, atMost))
+                        return false;
+                    break;
+                }
+                case BotRotationPolicy::BOT_COND_MIN_ENEMIES_WITHIN:
+                {
+                    float const range = rule.value2 > 0 ? float(rule.value2) : BOT_AOE_DEFAULT_RADIUS;
+                    if (!BotRotationPolicy::ShouldCastForEnemyCount(CountEnemiesNear(bot, target, range), rule.value1))
                         return false;
                     break;
                 }
@@ -171,16 +226,22 @@ uint32 BotRotation::SelectSpell(Player* bot, Unit* target)
         if (!affordable)
             continue;
 
-        // Range: a (near-)zero max range is a melee strike, so require melee reach;
-        // otherwise honor the spell's max range to the victim.
-        float const maxRange = spellInfo->GetMaxRange(false, bot);
-        if (maxRange <= 1.0f)
+        // Positive (beneficial) abilities -- e.g. a self-buff upkeep step -- are cast
+        // on the bot itself (see the BotMgr cast site), so the distance-to-victim
+        // gates below don't apply to them.
+        if (!spellInfo->IsPositive())
         {
-            if (!bot->IsWithinMeleeRange(target))
+            // Range: a (near-)zero max range is a melee strike, so require melee reach;
+            // otherwise honor the spell's max range to the victim.
+            float const maxRange = spellInfo->GetMaxRange(false, bot);
+            if (maxRange <= 1.0f)
+            {
+                if (!bot->IsWithinMeleeRange(target))
+                    continue;
+            }
+            else if (distance > maxRange)
                 continue;
         }
-        else if (distance > maxRange)
-            continue;
 
         if (!EvaluateStepConditions(bot, target, stepId, spellId))
             continue;
