@@ -41,6 +41,14 @@ not possible on the retail client · 🟡 real gap worth doing.
   no client patch needed.
 - **Dungeon/raid auto-scaling to group size** (`mod-autobalance`) — retail has
   ContentTuning, follower dungeons, Mythic+, and Timewalking scaling built in.
+- **`[Story]` titles on the main questline** (`07_storyline_quest_titles.sql`) — retail
+  already has the **Campaign** system: campaign quests carry a distinct icon and their
+  own tracker/tab, so the main arc is already set apart from side quests.
+- **Junk auto-sell** (`mod-junk-to-gold`) — retail ships a built-in **"Sell All Junk"**
+  merchant button (plus grey-item settings); the WotLK pain point is already handled.
+- **Early / free mounts** (`early_riding.lua`) — retail mounts are **account-wide
+  (Warband)** and riding is automatic/cheap and unlocked early, so a fresh alt on an
+  established account already has mounts from the start.
 
 ## Doesn't make sense / not possible on the retail client 🔴
 
@@ -52,9 +60,11 @@ not possible on the retail client · 🟡 real gap worth doing.
   profession tool requirements; nothing to solve.
 - **mod-individual-progression** (Vanilla→TBC→WotLK gating) — WotLK-specific and the
   opposite of a retail server's intent.
-- **Starter-camp profession stations / trade-goods vendors** (`09/11/13/14`_*.sql) —
-  built to work around the 2-slot limit and WotLK's sparse starter services; low value
-  on retail where the modern starting experience already covers this.
+- **Full multi-camp profession-station system** (`09/11/13/14`_*.sql) — solo-wow put a
+  train-all + reagent-vendor + forge/anvil station in *every* starter camp and its first
+  town, to work around WotLK's 2-slot limit and scattered/sparse starter services.
+  Overkill on retail (only 2 primary slots; modern starting flow already provides
+  services). A *single, scoped* version is still worth doing — see 🟡 below.
 
 ---
 
@@ -78,37 +88,37 @@ flag in `World.{h,cpp}` + entrypoint env, or a versioned SQL migration), and lan
 4. **Long class buffs (~4h)** (`long_class_buffs.lua`) — extend recastable class buff
    aura durations. Note retail already lengthened/auto-applied many of these; scope to
    what's still short. Login-time re-application or a spell-duration hook.
-5. **`[Story]` titles on each zone's main questline** (`07_storyline_quest_titles.sql`)
-   — prefix the main-arc quest titles so they stand out in the log.
-6. **All-armor proficiency** — natural sibling of the existing all-weapons grant. Extend
+5. **All-armor proficiency** — natural sibling of the existing all-weapons grant. Extend
    `custom_weapon_skills.cpp` (or a peer script) to grant cloth/leather/mail/plate
    proficiency so any class can wear any armor. *Cleanest single win; mirrors code that
    already exists.*
-7. **Fireworks on level / world-boss kill announcement** (`mod-fireworks-on-level`,
+6. **Fireworks on level / world-boss kill announcement** (`mod-fireworks-on-level`,
    `mod-boss-announcer`) — pure flavor; low priority.
 
-### Medium effort — C++ hook (like the existing custom scripts)
+### Medium effort — content / C++ hook (like the existing custom scripts)
 
-8. **Junk auto-sell** (`mod-junk-to-gold`) — on loot, auto-sell grey-quality items for
-   their vendor value. A self-contained `PlayerScript`/loot hook.
-9. **Early / free mounts** (`early_riding.lua`) — grant riding skill early plus a
-   race-appropriate mount while leveling. Retail account-mount rules differ; scope to a
-   login grant.
-10. **Bot QoL** — extend `BotMgr`: auto-sell greys + auto-repair at vendors, **mount when
-    the master mounts** (solo-wow `follow_mounts.lua`; currently a known TC limitation),
-    and summon-at-innkeeper. Fits the existing bot follow/upkeep loop.
+7. **Exile's Reach profession convenience station** (scoped-down `09/11/13/14`_*.sql) —
+   ⚠️ **verify first:** retail professions may not be painful enough to warrant this (only
+   2 primary slots; trainers are centralized; the DF profession system is different from
+   WotLK). If it still feels worthwhile, a *single fun* station on the retail NPE start
+   (Exile's Reach) — a train-all-recipes NPC + a small reagent vendor + a forge/anvil —
+   would let a new character dabble in a profession before leaving the starter island.
+   Content SQL (spawn NPC + gameobjects + gossip/trainer/vendor lists), no C++.
+8. **Bot QoL** — extend `BotMgr`: auto-sell greys + auto-repair at vendors, **mount when
+   the master mounts** (solo-wow `follow_mounts.lua`; currently a known TC limitation),
+   and summon-at-innkeeper. Fits the existing bot follow/upkeep loop.
 
 ### Large / novel
 
-11. **Tiered random enchants** (`tiered_random_enchants.lua`, replaces `mod-random-enchants`)
-    — level-scaled Diablo-style bonus stats on looted/crafted/quest gear. Highest-impact
-    loot feature; maps to a `Spell::DoCreateItem`-style hook + a scaling table + config.
-    Write a design spec first.
-12. **Automatic fishing** (`automatic_fishing.lua`) — AFK auto-cast loop. solo-wow does it
+9. **Tiered random enchants** (`tiered_random_enchants.lua`, replaces `mod-random-enchants`)
+   — level-scaled Diablo-style bonus stats on looted/crafted/quest gear. Highest-impact
+   loot feature; maps to a `Spell::DoCreateItem`-style hook + a scaling table + config.
+   Write a design spec first.
+10. **Automatic fishing** (`automatic_fishing.lua`) — AFK auto-cast loop. solo-wow does it
     in Eluna; this fork has no Eluna, so it'd be a C++ feature.
-13. **LLM bot chat** (solo-wow `docker/playerbots-llm/`) — wire bots to a local
+11. **LLM bot chat** (solo-wow `docker/playerbots-llm/`) — wire bots to a local
     OpenAI-compatible model for in-character chat. Novel; separate track.
-14. **Close the bot capability gap** — mod-playerbots does questing, gathering, trading,
+12. **Close the bot capability gap** — mod-playerbots does questing, gathering, trading,
     gear management, and talents; the headless bots here do not yet. This is essentially
     the existing **M5+** bot roadmap (`src/server/scripts/Custom/Bots/ROADMAP.md`).
 
@@ -116,12 +126,13 @@ flag in `World.{h,cpp}` + entrypoint env, or a versioned SQL migration), and lan
 
 ## Suggested order
 
-1. Batch the **low-effort** items (1–7) — mostly SQL + one login-script, low risk.
-2. **Junk auto-sell** (8) and **all-armor proficiency** (6) — small, self-contained,
-   high daily-QoL value.
-3. **Bot QoL** (10) — builds directly on existing bot code.
-4. Spec, then build, **tiered random enchants** (11).
-5. Fold the rest (12–14) into the relevant roadmaps as design docs.
+1. Batch the **low-effort** items (1–6) — mostly SQL + one login-script, low risk. The
+   cleanest single win is **all-armor proficiency** (5), which mirrors existing code.
+2. **Bot QoL** (8) — builds directly on existing bot code.
+3. Decide on the **Exile's Reach profession station** (7) after checking whether retail
+   professions actually feel painful; build it as content SQL if yes.
+4. Spec, then build, **tiered random enchants** (9).
+5. Fold the rest (10–12) into the relevant roadmaps as design docs.
 
 > ⚠️ Verification: C++ features need a full `docker compose build` (~30 min) and
 > in-client check on the WSL2 host — that can't be done from a web/remote session.
