@@ -11,8 +11,9 @@ one player can run group content) + **Solocraft** (scaling group content down so
 solo/small group can clear it). The bot milestones below are the *playerbots* half;
 the *Solocraft* content-scaling half is **not started** (only `Instance.IgnoreLevel`
 exists). Full framing — parity target, retail-specific differences, and what we do
-that mod-playerbots doesn't — in **`docs/bots/vision.md`**; aspirational feature
-backlog in `docs/bot-ux-future-milestones.md`.
+that mod-playerbots doesn't — in **`docs/solo-wow-parity.md`** (North star section +
+the full parity/gap map); aspirational feature backlog in
+`docs/bot-ux-future-milestones.md`.
 
 Status: **M1 ✅ · M2 ✅ · M3 ✅ · M4 cohort foundation (started) · M5–M8 (planned) · rotation engine (separate track, first pass landed)**
 

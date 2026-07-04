@@ -8,6 +8,31 @@ client 12.0.5) — to decide where it makes sense to bring the retail fork to pa
 fork already adds). This doc is the *gap map*; when a gap is closed, record the new
 feature in `CHANGELOG-custom.md` and update the status here.
 
+## North star (the "why")
+
+The goal all of this serves: recreate the **mod-playerbots + Solocraft** solo-play
+experience — *one player, backed by companion bots, able to level and clear group
+content solo* — on retail 12.0.5, and lean into what retail lets us do that the WotLK
+mods can't. Two halves:
+
+- **Companion bots** (mod-playerbots): follow, group, fight, quest, loot, gear, and
+  fill a dungeon behind one player. Done so far: headless bots spawn / follow / zone /
+  assist-combat with a **real spec + rotation**, formations, and hunter pets.
+  Questing / looting / gearing and multi-bot **role-filled parties** (with the tank-threat
+  and ally-heal targeting that make role specs actually play their role) are the open
+  M5+ work. Milestones: `src/server/scripts/Custom/Bots/ROADMAP.md`.
+- **Content scaling** (Solocraft): scale group content down so a solo/small group can
+  clear it. **Not started** (only `Instance.IgnoreLevel` exists).
+
+**Where we go beyond mod-playerbots** (retail-only): a **server-side Assisted Combat
+resolver** that drives bot rotations from Blizzard's *own* per-spec priority DB2 data
+(plus a fork condition-opcode framework), persistent **companion cohorts**, and the
+broad solo-friendly QoL layer in the ✅/🟢 sections below. And we **adapt, not clone**:
+retail specs unlock at 10 via a client pick a headless bot can't do (so a bot is
+assigned a spec on login), and there's no bundled client addon (bots are driven
+server-side). Judge "are the bots good enough?" against that top line: one player +
+bots clearing group content solo.
+
 ## The one framing fact
 
 solo-wow is **WotLK 3.3.5a**; this fork is **retail 12.0.5**. Many of solo-wow's
