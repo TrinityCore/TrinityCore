@@ -173,13 +173,51 @@ fallback whenever no ability is castable.
   (Value2 reserved); and a fallback rotation for specs/levels with no Assisted
   Combat data.
 
-### Decode slice — investigation notes (2026-07-04, DEFERRED: needs machine access)
+### Decode slice — data captured + partial decode (2026-07-04, ON THE MACHINE)
+
+**Status update (2026-07-04, run on the WSL2 host — NOT blocked here):** the earlier
+"needs machine access" block only applied to the cloud container. On the real host the
+full ruleset was dumped straight out of the running worldserver's in-memory
+`sAssistedCombatRuleStore` (which = db2 + hotfix overrides, exactly as the server sees
+it). No client addon, wago.tools, or db2 extraction needed — and zero ban risk (it reads
+our own local server, never retail).
+
+- **How it was captured:** a *throwaway* `.debug acdump [specId]` command (added to
+  `cs_debug.cpp`, `Console::Yes`, logs `ACDUMP|` lines to `Server.log`), run via SOAP,
+  then **reverted from source**. Re-add it the same way to regenerate.
+- **Raw data (3024 rules: 3 custom, 3021 stock):**
+  `docs/bots/decode-slice/acdump-ruleset-2026-07-04.csv`
+  (columns: `ruleId,ruleOrder,field2,condType,v1,v2,v3,stepId,custom,stepSpellId,spec,spellName`).
+- **Partial decode table** (cross-validated on Assassination Rogue 259 + Affliction
+  Warlock 265 — opcode = `ConditionType`):
+
+  | opcode | meaning | confidence | fork opcode |
+  |---|---|---|---|
+  | `0,2,14,56` | paramless gates on ~every step (castable / valid target / combat / range) | high | keep fail-open |
+  | `15` | target **missing** aura `v1` (`v1` often the step's own DoT) | **high** | `1000` |
+  | `10` | target **has** aura `v1` | med-high | — |
+  | `9` / `16` | self/target **has** aura or proc `v1` (self-vs-target split still TBD) | medium | `1005`-ish |
+  | `11` / `12` | **≥ `v1` enemies within `v2` yd** (AoE gate) | **high** | `1006` |
+  | `27` | combo points **≥ `v1`** (finishers) | med-high | `1003/1004` family |
+  | `33` | resource / health threshold `v1` | low | — |
+
+  Full opcode frequency + ~40 still-undecoded codes (3,4,28,49,54,58,63,67,70,…) are
+  derivable from the CSV (`awk -F, '{print $4}' | sort | uniq -c`).
+
+- ⚠️ **BLOCKER before any stock opcode ships — multi-rule combination semantics.** A stock
+  step carries *several* `ConditionType` rows. Our `EvaluateStepConditions` **ANDs** every
+  rule on a step. Stock data suggests that's sometimes wrong: Warlock Corruption has two
+  `15` rows for *different* debuff ids, where "missing **either**" (OR) is the sensible
+  reading, not "missing **both**" (AND). Shipping stock opcodes under AND would **regress
+  max-level rotations**. Resolve how retail combines rows (AND / OR / priority, maybe keyed
+  on `ruleOrder` or `field2`) BEFORE implementing — until then every stock opcode stays
+  fail-open, which is the current, safe behaviour.
+
+**Original investigation notes (historical — the data-access blockers below are now moot):**
 
 Started scoping "the decode slice" (make the engine evaluate Blizzard's **stock**
 `AssistedCombatRule.ConditionType` opcodes for max-level specs, instead of the current
-fail-open). **Paused before writing code** — the literal decode is blocked on data that
-only exists on the WSL2 host, and the opcodes are undocumented. What we learned, so the
-next session doesn't re-investigate:
+fail-open). What we learned:
 
 - **Current state:** the engine (`BotRotation::EvaluateStepConditions`) only interprets
   the fork's own opcode `BOT_COND_TARGET_MISSING_OR_EXPIRING_MY_AURA = 1000`, and only on
@@ -204,12 +242,11 @@ next session doesn't re-investigate:
   enough on its own — the full stock rows must come from the db2/in-memory store.
 
 **How to resume (on the machine):**
-1. Get the real, loaded ruleset. Best = dump the in-memory store (reflects db2 + hotfix
-   exactly as the server sees it): add a throwaway debug loop / `.debug` command iterating
-   `sAssistedCombatRuleStore` + `sAssistedCombatStepStore` and log
-   `stepId, spellId, orderIndex, conditionType, value1..3`. Alternative = pull
-   `AssistedCombatRule.db2` + `AssistedCombatStep.db2` from wago.tools (works on a normal
-   network) or the client `DBFilesClient` extraction. The DB-only slice (custom rows) is:
+1. ✅ **DONE (2026-07-04).** The real loaded ruleset was dumped from the in-memory store via
+   the throwaway `.debug acdump` command → `docs/bots/decode-slice/acdump-ruleset-2026-07-04.csv`
+   (3024 rows). Re-run only if the client build / hotfixes change. (Original method kept
+   below for reference; the DB-only SQL slice returns just our 3 custom rows, so it is
+   *not* sufficient — the dump is required.)
    ```sql
    SELECT r.ID, r.OrderIndex, r.ConditionType, r.ConditionValue1, r.ConditionValue2,
           r.ConditionValue3, r.AssistedCombatStepID, s.SpellID
@@ -217,8 +254,9 @@ next session doesn't re-investigate:
    LEFT JOIN assisted_combat_step s ON s.ID = r.AssistedCombatStepID
    ORDER BY r.AssistedCombatStepID, r.OrderIndex;   -- hotfixes DB; custom rows only
    ```
-2. Correlate opcodes ↔ spell mechanics to build a decode table (start with the specs we
-   care about; the opcode set is small).
+2. Correlate opcodes ↔ spell mechanics to build the decode table (see the partial table
+   above; ~7 of ~50 opcodes decoded, ~40 remain). **Also resolve the multi-rule AND/OR/priority
+   question flagged above — this gates implementation.**
 3. Implement decoded opcodes in `EvaluateStepConditions` **behind confirmation** — keep
    any opcode we haven't positively identified fail-open. Add pure helpers to
    `BotRotationPolicy` + tests in `tests/game/BotRotationPolicy.cpp` (mirrors the existing
@@ -304,3 +342,29 @@ further out, economy/AH, social/personality, and LLM-backed systems.
     are consistent. Best done with a `crash-backtraces/` dump from an actual boost to
     confirm the exact deref before choosing where to set the spec (at `LoadBotCharacter`,
     or when a bot first crosses level 10). Until then the guard keeps the server up.
+- **Bots leave the walkable path & fight from hazard terrain** — *observed 2026-07-04 in
+  the Orgrimmar dungeon (Ragefire Chasm), needs investigation.* Bots followed and fought
+  well overall, but **left the intended route** — jumping down ledges into the central
+  **lava** and fighting from there instead of staying on the path a player would take. Two
+  distinct problems, likely independent:
+  1. **Pathing / navmesh off-route drops.** The follow/assist movement lets bots drop off
+     ledges into terrain a player wouldn't route through. Open question: is the drop a
+     *fall* (chase gave up on a navmesh path and went point-to-point / fell), or does the
+     mmap mark the lava floor as walkable so the navmesh genuinely routes across it?
+     Check whether follow/chase uses full navmesh pathing vs. straight-line, and whether
+     the lava basin is in the mmap walkable set.
+  2. **No environmental (lava) damage taken.** The bots took **no damage** in the lava.
+     Leading hypothesis fits the recurring *headless-bot-has-no-client* theme (cf. the
+     visibility flag and the self-driven teleport acks): a standing player's liquid/terrain
+     status is normally driven by its **client movement packets**, which feed
+     `Player::UpdateUnderwaterState` → periodic `EnvironmentalDamage` (lava/slime/drowning).
+     A socketless bot sends no movement updates, so the server may never register it as
+     *in lava* and the damage tick never fires. If so, this is the same latent class as the
+     visibility gate — bots would also skip drowning/fatigue and any liquid-triggered
+     mechanic. ⚠️ Untested alternative: that basin may not be normally player-reachable, so
+     there may be no hazard volume there at all (user hadn't tried getting a real player in).
+  - **Next steps (on the machine):** (a) get a GM/player down into the RFC lava to confirm
+    it damages *players* there at all (rules out "no hazard volume"); (b) check whether
+    `Player::UpdateUnderwaterState` ever runs for a socketless bot, and how/if its liquid
+    state is updated server-side without client packets; (c) inspect the follow/assist
+    movement generator for off-route falls vs. deliberate navmesh routing.
