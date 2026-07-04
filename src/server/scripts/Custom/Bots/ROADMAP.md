@@ -342,3 +342,29 @@ further out, economy/AH, social/personality, and LLM-backed systems.
     are consistent. Best done with a `crash-backtraces/` dump from an actual boost to
     confirm the exact deref before choosing where to set the spec (at `LoadBotCharacter`,
     or when a bot first crosses level 10). Until then the guard keeps the server up.
+- **Bots leave the walkable path & fight from hazard terrain** — *observed 2026-07-04 in
+  the Orgrimmar dungeon (Ragefire Chasm), needs investigation.* Bots followed and fought
+  well overall, but **left the intended route** — jumping down ledges into the central
+  **lava** and fighting from there instead of staying on the path a player would take. Two
+  distinct problems, likely independent:
+  1. **Pathing / navmesh off-route drops.** The follow/assist movement lets bots drop off
+     ledges into terrain a player wouldn't route through. Open question: is the drop a
+     *fall* (chase gave up on a navmesh path and went point-to-point / fell), or does the
+     mmap mark the lava floor as walkable so the navmesh genuinely routes across it?
+     Check whether follow/chase uses full navmesh pathing vs. straight-line, and whether
+     the lava basin is in the mmap walkable set.
+  2. **No environmental (lava) damage taken.** The bots took **no damage** in the lava.
+     Leading hypothesis fits the recurring *headless-bot-has-no-client* theme (cf. the
+     visibility flag and the self-driven teleport acks): a standing player's liquid/terrain
+     status is normally driven by its **client movement packets**, which feed
+     `Player::UpdateUnderwaterState` → periodic `EnvironmentalDamage` (lava/slime/drowning).
+     A socketless bot sends no movement updates, so the server may never register it as
+     *in lava* and the damage tick never fires. If so, this is the same latent class as the
+     visibility gate — bots would also skip drowning/fatigue and any liquid-triggered
+     mechanic. ⚠️ Untested alternative: that basin may not be normally player-reachable, so
+     there may be no hazard volume there at all (user hadn't tried getting a real player in).
+  - **Next steps (on the machine):** (a) get a GM/player down into the RFC lava to confirm
+    it damages *players* there at all (rules out "no hazard volume"); (b) check whether
+    `Player::UpdateUnderwaterState` ever runs for a socketless bot, and how/if its liquid
+    state is updated server-side without client packets; (c) inspect the follow/assist
+    movement generator for off-route falls vs. deliberate navmesh routing.
