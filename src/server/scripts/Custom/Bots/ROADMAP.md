@@ -160,6 +160,66 @@ fallback whenever no ability is castable.
   step targeting; cast-time abilities vs the melee chase (movement interrupts
   casts); self-heal / ally-heal targeting; and a fallback rotation for specs/levels
   with no Assisted Combat data.
+
+### Decode slice — investigation notes (2026-07-04, DEFERRED: needs machine access)
+
+Started scoping "the decode slice" (make the engine evaluate Blizzard's **stock**
+`AssistedCombatRule.ConditionType` opcodes for max-level specs, instead of the current
+fail-open). **Paused before writing code** — the literal decode is blocked on data that
+only exists on the WSL2 host, and the opcodes are undocumented. What we learned, so the
+next session doesn't re-investigate:
+
+- **Current state:** the engine (`BotRotation::EvaluateStepConditions`) only interprets
+  the fork's own opcode `BOT_COND_TARGET_MISSING_OR_EXPIRING_MY_AURA = 1000`, and only on
+  our **custom** steps (ID ≥ `BOT_CUSTOM_ID_BASE` = 1000000). Every Blizzard stock-step
+  opcode is fail-open (treated as eligible). That is deliberate: a wrong decode regresses
+  max-level rotations, so fail-open must stay the default until a decode is *confirmed*.
+- **The opcodes are undocumented.** TrinityCore never decodes them — retail resolves the
+  Single-Button Assistant **client-side** (see `Player::LearnAssistedCombatSpell`, spell
+  `1229376`). Public datamining (wago.tools / WoWDBDefs) exposes the column *values* but
+  not their semantics. So the only path is **empirical decoding**: correlate each opcode
+  with the step's spell mechanics (e.g. an opcode whose `ConditionValue1` == a known DoT's
+  spell id, sitting on that DoT's step ⇒ "target missing my aura"; a value that is a
+  health/resource threshold ⇒ execute/resource gate; etc.).
+- **Why it's blocked from the cloud container:** empirical decoding needs the real, loaded
+  ruleset, and it is **not reachable here** — this container has the source repo only: no
+  running worldserver, no docker volumes, no client db2 files on disk, and the network
+  policy blocks wago.tools (proxy returns 403 on CONNECT). The data lives on the WSL2 host.
+- **Where the stock data actually is (important):** the DB table `assisted_combat_rule`
+  (hotfixes DB) holds **only our custom/hotfix rows**, NOT the full stock ruleset. Blizzard's
+  rules come from the client `AssistedCombatRule.db2` loaded into the in-memory
+  `sAssistedCombatRuleStore` (merged with hotfix overrides). So the DB dump below is *not*
+  enough on its own — the full stock rows must come from the db2/in-memory store.
+
+**How to resume (on the machine):**
+1. Get the real, loaded ruleset. Best = dump the in-memory store (reflects db2 + hotfix
+   exactly as the server sees it): add a throwaway debug loop / `.debug` command iterating
+   `sAssistedCombatRuleStore` + `sAssistedCombatStepStore` and log
+   `stepId, spellId, orderIndex, conditionType, value1..3`. Alternative = pull
+   `AssistedCombatRule.db2` + `AssistedCombatStep.db2` from wago.tools (works on a normal
+   network) or the client `DBFilesClient` extraction. The DB-only slice (custom rows) is:
+   ```sql
+   SELECT r.ID, r.OrderIndex, r.ConditionType, r.ConditionValue1, r.ConditionValue2,
+          r.ConditionValue3, r.AssistedCombatStepID, s.SpellID
+   FROM   assisted_combat_rule r
+   LEFT JOIN assisted_combat_step s ON s.ID = r.AssistedCombatStepID
+   ORDER BY r.AssistedCombatStepID, r.OrderIndex;   -- hotfixes DB; custom rows only
+   ```
+2. Correlate opcodes ↔ spell mechanics to build a decode table (start with the specs we
+   care about; the opcode set is small).
+3. Implement decoded opcodes in `EvaluateStepConditions` **behind confirmation** — keep
+   any opcode we haven't positively identified fail-open. Add pure helpers to
+   `BotRotationPolicy` + tests in `tests/game/BotRotationPolicy.cpp` (mirrors the existing
+   `ShouldCastForMissingOrExpiringAura` pattern), then verify in-game via the `bots` DEBUG
+   rotation log.
+
+**Note:** a fully implementable, non-blocked alternative also exists if we don't want to
+wait on Blizzard's data — generalize `EvaluateStepConditions` into a proper opcode dispatch
+and extend the **fork's own** opcode vocabulary (self-buff missing/expiring, target-health
+execute %, caster resource %, target-aura-by-anyone, min-enemies for AoE), authored on our
+steps, keeping Blizzard's opaque opcodes fail-open. That improves the specs we control and
+is unit-testable here; it just isn't "decoding Blizzard's data."
+
 - **Spec prerequisite:** specs unlock at level 10. ⚠️ Don't `.character level` a
   spawned bot to reach that — the console boost crashes the worldserver on save;
   level by playing/escorting (see Open issues).

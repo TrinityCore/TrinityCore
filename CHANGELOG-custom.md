@@ -95,6 +95,10 @@ just before it expires) and uses a filler instead:
   `BOT_COND_TARGET_MISSING_OR_EXPIRING_MY_AURA = 1000`) are interpreted **only for
   our custom steps** (ID ≥ 1000000); Blizzard's undocumented stock-step opcodes are
   left **fail-open** (treated as eligible), so max-level rotations never regress.
+  Decoding those stock opcodes ("the decode slice") is scoped but **deferred** — it
+  needs the retail `AssistedCombatRule.db2` data, only reachable on the WSL2 host;
+  investigation notes + how-to-resume live in the *Decode slice* block of
+  `src/server/scripts/Custom/Bots/ROADMAP.md`.
 - Priest (Initial spec 1452) Shadow Word: Pain is gated so the bot casts **Smite**
   as filler and refreshes SWP under 3s:
   `sql/updates/hotfixes/master/2026_06_24_00_hotfixes.sql`
