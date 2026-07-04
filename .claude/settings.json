@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "if grep -Eq '(docker[ -]compose +(up|restart|down|stop))|(docker +(restart|stop) +[^\"]*(tc-worldserver|tc-bnetserver|tc-db|worldserver|bnetserver))'; then printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"Restarting the TrinityCore worldserver/stack kicks the logged-in game client to the login screen. Confirm before running.\"}}'; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
