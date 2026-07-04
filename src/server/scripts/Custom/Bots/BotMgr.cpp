@@ -14,6 +14,7 @@
 #include "BotRotation.h"
 #include "CellImpl.h"
 #include "CharacterCache.h"
+#include "CharacterDatabase.h"
 #include "Chat.h"
 #include "Creature.h"
 #include "CreatureData.h"
@@ -238,10 +239,56 @@ BotFormation BotMgr::GetFormation(ObjectGuid master) const
 void BotMgr::SetFormation(ObjectGuid master, BotFormation preset)
 {
     _formations[master] = preset;
+    SaveFormation(master);
+}
+
+float BotMgr::GetSpacing(ObjectGuid master) const
+{
+    auto itr = _spacing.find(master);
+    return itr != _spacing.end() ? itr->second : 2.5f;
+}
+
+void BotMgr::SetSpacing(ObjectGuid master, float spacing)
+{
+    _spacing[master] = spacing;
+    SaveFormation(master);
+}
+
+void BotMgr::LoadAllFormations()
+{
+    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_BOT_FORMATION);
+    if (PreparedQueryResult result = CharacterDatabase.Query(stmt))
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            ObjectGuid const owner = ObjectGuid::Create<HighGuid::Player>(fields[0].GetUInt64());
+            _formations[owner] = BotFormation(fields[1].GetUInt8());
+            _spacing[owner]    = fields[2].GetFloat();
+        } while (result->NextRow());
+    }
+}
+
+void BotMgr::SaveFormation(ObjectGuid master)
+{
+    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_BOT_FORMATION);
+    stmt->setUInt64(0, master.GetCounter());
+    stmt->setUInt8(1, uint8(GetFormation(master)));
+    stmt->setFloat(2, GetSpacing(master));
+    CharacterDatabase.Execute(stmt);
 }
 
 void BotMgr::UpdateFollow()
 {
+    // One-time eager-load of persisted formation preset+spacing from the characters DB.
+    // Runs on the first follow tick (after the DB is live) rather than at construction
+    // time, so the DB connection is guaranteed to be ready.
+    if (!_formationsLoaded)
+    {
+        LoadAllFormations();
+        _formationsLoaded = true;
+    }
+
     // Per-master squad index/size for formation positioning. Computed over ALL bots up
     // front so the per-bot early-continues below don't shift anyone's slot.
     std::unordered_map<ObjectGuid, uint32> squadCount;
@@ -477,13 +524,15 @@ void BotMgr::UpdateFollow()
             uint32 const idx = squadIndex[name];
             uint32 const cnt = squadCount[entry.master];
             BotFormation const preset = GetFormation(entry.master);
-            FormationOffset const f = BotFormationPolicy::Offset(preset, idx, cnt);
-            // Re-issue the follow when it isn't active, the formation/slot/size changed, OR
-            // the master turned past a threshold. The follow generator only recomputes the
-            // slot when the master's POSITION moves (FollowMovementGenerator), so re-issuing
-            // on a turn is what makes the shape rotate to stay oriented behind the master.
+            float const spacing = GetSpacing(entry.master);
+            FormationOffset const f = BotFormationPolicy::Offset(preset, idx, cnt, spacing);
+            // Re-issue the follow when it isn't active, the formation/slot/size changed, the
+            // spacing changed (quantized to 0.1 yd), OR the master turned past a threshold.
+            // The follow generator only recomputes the slot when the master's POSITION moves
+            // (FollowMovementGenerator), so re-issuing on a turn is what makes the shape
+            // rotate to stay oriented behind the master.
             // Throttled (not every tick / not on tiny turns) so the path doesn't stutter.
-            uint32 const key = (uint32(preset) << 16) | ((idx & 0xFF) << 8) | (cnt & 0xFF);
+            uint32 const key = (uint32(preset) << 24) | ((idx & 0xFF) << 16) | ((cnt & 0xFF) << 8) | (uint32(spacing * 10.0f) & 0xFF);
             float const masterO = master->GetOrientation();
             float turnDelta = std::fabs(masterO - entry.formationO);
             if (turnDelta > BOT_FORM_PI)

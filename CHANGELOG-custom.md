@@ -218,9 +218,34 @@ is Wedge. A per-bot `formationKey` re-issues the follow only when the preset/slo
 changes. In-memory per master (resets on restart); combat positioning is unchanged.
 Key files: `src/server/scripts/Custom/Bots/BotFormationPolicy.{h,cpp}`
 (`tests/game/BotFormationPolicy.cpp`), `BotMgr.{h,cpp}`, `cs_bot.cpp`.
-Out of scope (later): the drag-drop addon UI panel, spacing/persistence commands, the
-admin map. Spec/plan: `docs/superpowers/specs/2026-06-26-bot-formation-engine-design.md`,
+Out of scope (later): the drag-drop addon UI panel, the admin map. Spec/plan:
+`docs/superpowers/specs/2026-06-26-bot-formation-engine-design.md`,
 `docs/superpowers/plans/2026-06-26-bot-formation-engine.md`.
+
+**Spacing + persistence.** `BotFormationPolicy::Offset` takes a `spacing` arg (yd between
+slots; default 2.5 reproduces the original geometry). Per-master spacing is set with
+`.bot formation spacing <yards>` (clamped 1.5–8). Both the chosen preset and spacing now
+**persist per player** in a new characters-DB table `character_bot_formation` (loaded once
+at the first follow pass; write-through on change) so they survive a restart. Spacing is
+folded into the follow re-issue key. Files: `BotFormationPolicy.{h,cpp}`, `BotMgr.{h,cpp}`,
+`cs_bot.cpp`, `CharacterDatabase.{h,cpp}`, migration
+`sql/updates/characters/master/2026_06_27_00_characters.sql`. Spec/plan:
+`docs/superpowers/specs/2026-06-27-formation-extras-and-gathering-yield-design.md`,
+`docs/superpowers/plans/2026-06-27-formation-extras-and-gathering-yield.md`.
+
+## Gathering yield
+
+Status: **done**
+
+`Custom.GatheringYield` (float, conf default **1.0**) multiplies the item count looted from
+**gathering nodes only** — mining veins and herb nodes (`GAMEOBJECT_TYPE_GATHERING_NODE`) —
+clamped to each item's max stack, skipping currency/quest loot entries. Chests, creature
+corpses, and fishing are unaffected. The fork sets it live to **3** via
+`docker/worldserver/entrypoint.sh` (`TC_GATHERING_YIELD`, default 3; set 1 to revert).
+Retail master has no `Rate.Mining.*` (the legacy keys are gone), so this is the supported
+way to boost gather yield. Edits: `World.{h,cpp}` (config), `GameObject.cpp` (the hook) —
+see *Code modifications to upstream files*. Spec/plan:
+`docs/superpowers/specs/2026-06-27-formation-extras-and-gathering-yield-design.md`.
 
 ## Custom secondary professions
 
@@ -510,6 +535,41 @@ Deeper docs: **`CONTENT-NOTES.md`** — the *Triage* section (the three classes 
 "missing NPC" + tier meanings) plus the reusable *patterns* behind specific fixes.
 Add new content fixes there.
 
+### Modern-world population (RetailCore spawns)
+
+Status: **done** — Zuldazar + 6 continents, creatures + gameobjects + addons
+
+Stock TDB ships almost **no creature spawns for modern continents** (each ~500–3k
+vs 54k+ per classic continent) — Zandalar/Dazar'alor was a ghost town, and Draenor,
+Shadowlands, Dragon Isles, Pandaria, Kul Tiras, Broken Isles were near-empty. Fixed
+by importing full spawn sets from **RetailCoreDB**, sourced from a local RoleplayCore
+precompiled build (`C:\Users\david\Downloads\68275Precompiled`, MySQL 9.5 datadir,
+verified builds up to DF 51886).
+
+- **Extraction:** the RoleplayCore datadir was copied into a throwaway `mysql:9.5`
+  container (`--skip-grant-tables --lower_case_table_names=1 --skip-log-bin`), then the
+  target maps' `creature`/`gameobject`/`creature_addon`/`creature_template_addon` were
+  dumped into a scratch schema and imported with column mapping (drop RP `size`/`visibility`)
+  and a **`+4,000,000,000` GUID offset** (stock max ~300M, so zero collisions).
+- **Coverage (live creature counts):** Draenor 46k · Shadowlands 45k · Dragon Isles 38k ·
+  Pandaria 36k · Kul Tiras 36k · **Zuldazar 34k** · Broken Isles 33k. Grand total went
+  262k → **~522k** creatures; gameobjects 104k → **159k**. Each target map was
+  **wiped and replaced** (no duplicate NPCs); ~99.6% of spawns had valid templates.
+- **Visuals:** RetailCore per-spawn `creature_addon` is sparse, so Zuldazar creatures
+  reuse **BfA-derived per-entry addon** (auras/mounts/poses) from the earlier LTDB pass;
+  all maps also get **RetailCore `creature_template_addon`** (5,294 entries added) for
+  template-level auras/mounts.
+- **Zuldazar gameobjects** are still the **BfA 8.3.7** set (4,181 — richer: doors, chairs,
+  gathering nodes, forges/anvils; guid block 210400723–280200831) — kept because BfA had
+  more GOs than RetailCore for map 1642. Plus one hand-placed **Mailbox** at the bank
+  (guid 4000000001); Zuldazar already had 21 mailboxes from the BfA GO set.
+- **Key files** (gitignored bulk data; each idempotent — deletes its own guid range then
+  re-inserts; re-apply after any world DB rebuild):
+  `sql/custom/world/retailcore_creatures.sql`, `retailcore_gameobjects.sql`,
+  `retailcore_creature_addon.sql` (guid≥4B), and `zuldazar_gameobjects_bfa.sql` (BfA GOs).
+  Same recipe extends to any other map from either source.
+- ⚠️ Requires a **worldserver restart** to load (spawns/objects are read at startup).
+
 ## Infrastructure — Docker Compose wrapper
 
 Status: **done / ongoing**
@@ -544,6 +604,29 @@ useful as a gdb backtrace against the matching binary. Files:
 - `scripts/run-crash-hidden.vbs` — the task launches the processor through this
   (`WScript.Shell.Run … 0`) instead of `powershell.exe` directly, so it runs with
   no window (avoids a console flashing on screen every 15 min).
+
+---
+
+## Chromie Time
+
+Status: **Tier 1 — `.chromie` command + DB2 content-tuning redirect bug fix**
+
+Lets a GM toggle Chromie Time on their own character so leveling-zone content
+tunes to the chosen expansion timeline. Tier 1 sets the player's Chromie-Time
+update fields directly (no NPC/UI flow yet).
+
+- `Player::SetChromieTime(cteId)` / `Player::ClearChromieTime()` write
+  `ActivePlayerData::UiChromieTimeExpansionID` and the `PlayerData::CtrOptions`
+  (`CTROptions`) struct — `ChromieTimeExpansionMask` mapped from the CTE record id
+  (`UIChromieTimeExpansionInfo.db2` col8) plus `ConditionalFlags = { 1 }` so the
+  content-tuning redirect path activates. Clearing resets the mask/flags.
+- GM command `.chromie set <expansionId>` / `.chromie clear` (in-world player only,
+  `RBAC_PERM_COMMAND_GM`).
+- Depends on the content-tuning redirect bit-test fix below — without it the
+  redirect mask never matches and the retune is a no-op.
+
+Key files: `src/server/scripts/Commands/cs_chromie.cpp`,
+`src/server/game/Entities/Player/Player.{h,cpp}` (`SetChromieTime`/`ClearChromieTime`).
 
 ---
 
@@ -597,6 +680,13 @@ doesn't silently revert them):
   `collection-grants-crash-login` memory.
 - **`src/server/scripts/EasternKingdoms/zone_tirisfal_glades.cpp`** — hooks the
   Tirisfal recruitment script (above).
+- **`src/server/game/DataStores/DB2Stores.cpp`** — content-tuning redirect bit-test
+  fix in `DB2Manager::GetRedirectedContentTuningId`. `flag` is a bit *index*
+  (`RedirectEnum % 32`), but was tested as `flag & redirectFlag[block]` (index ANDed
+  with a mask) — so index 0 never matched and higher indices matched wrong bits.
+  Changed to `(1u << flag) & redirectFlag[block]`. Prerequisite for Chromie Time
+  (the redirect mask now actually applies); also a real upstream bug. (See the
+  *Chromie Time* section above.)
 - **`src/server/game/DataStores/DB2Stores.h`** — adds `extern` declarations for the
   three Assisted Combat DB2 stores (`sAssistedCombatStore`,
   `sAssistedCombatRuleStore`, `sAssistedCombatStepStore`). Upstream defines them in
@@ -625,6 +715,12 @@ doesn't silently revert them):
   bots are socketless by design, so that log fired for every packet routed to a bot
   (~23k lines/session); the packet is still dropped and real-client socket errors still
   log. (Player-bots, above.)
+- **`src/server/game/Entities/GameObject/GameObject.cpp`** — in the
+  `GAMEOBJECT_TYPE_GATHERING_NODE` branch of `GameObject::Use`, after `FillLoot`, multiplies
+  each real-item loot count by `Custom.GatheringYield` (clamped to max stack). Gathering
+  nodes only. (Gathering yield, above.)
+- **`src/server/game/World/World.{h,cpp}`** — adds the `CONFIG_CUSTOM_GATHERING_YIELD`
+  float config (`Custom.GatheringYield`, default 1.0). (Gathering yield, above.)
   _(The temporary `[ABSORB-DIAG]` / `[DMG-DIAG]` `TC_LOG_ERROR` instrumentation that
   was added to `Unit::CalcAbsorbResist` and `Unit::AttackerStateUpdate` to diagnose
   the PW:Shield issue has been removed now that the absorb-vs-scaling fix above is

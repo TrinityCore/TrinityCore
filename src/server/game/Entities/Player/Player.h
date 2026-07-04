@@ -1331,6 +1331,8 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         uint32 GetXP() const { return m_activePlayerData->XP; }
         uint32 GetXPForNextLevel() const { return m_activePlayerData->NextLevelXP; }
         void SetXP(uint32 xp);
+        void SetChromieTime(uint32 chromieTimeExpansionId);
+        void ClearChromieTime();
         void GiveXP(uint32 xp, Unit* victim, float group_rate=1.0f);
         void GiveLevel(uint8 level);
         bool IsMaxLevel() const;

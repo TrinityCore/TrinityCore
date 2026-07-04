@@ -54,6 +54,10 @@ public:
     BotFormation GetFormation(ObjectGuid master) const;
     void SetFormation(ObjectGuid master, BotFormation preset);
 
+    // Per-master follow spacing (yards; default 2.5).
+    float GetSpacing(ObjectGuid master) const;
+    void SetSpacing(ObjectGuid master, float spacing);
+
 private:
     BotMgr() = default;
     ~BotMgr() = default;
@@ -73,7 +77,7 @@ private:
         bool          rangedAutoChecked = false; // true once we've scanned this bot's spells for the above
         uint32        petEntry = 0;          // cached chosen tameable-beast entry (0 = not yet picked)
         uint32        petDeadTimer = 0;      // ms the hunter pet has been dead (drives revive delay)
-        uint32        formationKey = 0xFFFFFFFF; // last-applied (preset|index|count) packing; re-issue follow on change
+        uint32        formationKey = 0xFFFFFFFF; // last-applied (preset|idx|cnt|spacing*10) packing; re-issue follow on change
         float         formationO = 0.0f;         // master orientation when the follow was last issued (re-issue so the shape rotates as the master turns)
     };
 
@@ -100,6 +104,11 @@ private:
     void SummonBotPet(Player* bot, uint32 entry);
     // Nearest tameable beast to the bot, or BOT_DEFAULT_PET_ENTRY if none in range.
     uint32 PickTameableBeastEntry(Player* bot);
+
+    std::unordered_map<ObjectGuid, float> _spacing;      // master guid -> follow spacing (yd)
+    bool _formationsLoaded = false;                       // one-time DB load guard
+    void LoadAllFormations();                             // eager-load persisted formations once
+    void SaveFormation(ObjectGuid master);                // write-through preset+spacing
 
     // lowercased character name -> bot
     std::unordered_map<std::string, BotEntry> _bots;

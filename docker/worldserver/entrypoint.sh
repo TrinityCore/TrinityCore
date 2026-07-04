@@ -59,6 +59,10 @@ CRAFTED_GEAR_BOOST_MAX_REQ_LEVEL="${TC_CRAFTED_GEAR_BOOST_MAX_REQ_LEVEL:-60}"
 # values aren't negligible against this fork's retail-accurate health/mana pools.
 FOOD_DRINK_RESTORE="${TC_FOOD_DRINK_RESTORE:-1}"
 FOOD_DRINK_RESTORE_PCT_PER_5SEC="${TC_FOOD_DRINK_RESTORE_PCT_PER_5SEC:-12.0}"
+# Custom: gathering yield multiplier for mining veins / herb nodes (see CHANGELOG-custom.md).
+# 3x means each node drops ~3x the normal item count (capped per stack size).
+# Set TC_GATHERING_YIELD=1 to restore vanilla (no multiplier).
+GATHERING_YIELD="${TC_GATHERING_YIELD:-3}"
 # AuctionHouseBot ("auction house simulator"): populate the AH with listings
 # (seller) and buy player listings (buyer) so the economy feels alive on a
 # solo/bot server. Default ON; set TC_AHBOT_SELLER / TC_AHBOT_BUYER to 0 to
@@ -135,6 +139,7 @@ set_conf "Custom.BotAutoReviveDelayMs"      "$BOT_AUTO_REVIVE_DELAY_MS"     "$CO
 set_conf "Custom.CraftedGearBoost"                "$CRAFTED_GEAR_BOOST"              "$CONF"
 set_conf "Custom.FoodDrinkRestore"                "$FOOD_DRINK_RESTORE"             "$CONF"
 set_conf "Custom.FoodDrinkRestorePctPer5Sec"      "$FOOD_DRINK_RESTORE_PCT_PER_5SEC" "$CONF"
+set_conf "Custom.GatheringYield"                  "$GATHERING_YIELD"                "$CONF"
 set_conf "Custom.CraftedGearBoostItemLevels"      "$CRAFTED_GEAR_BOOST_ITEM_LEVELS" "$CONF"
 set_conf "Custom.CraftedGearBoostMaxRequiredLevel" "$CRAFTED_GEAR_BOOST_MAX_REQ_LEVEL" "$CONF"
 # AuctionHouseBot: master seller switch + master/per-faction buyer switches. The
