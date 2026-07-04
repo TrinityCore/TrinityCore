@@ -173,13 +173,51 @@ fallback whenever no ability is castable.
   (Value2 reserved); and a fallback rotation for specs/levels with no Assisted
   Combat data.
 
-### Decode slice — investigation notes (2026-07-04, DEFERRED: needs machine access)
+### Decode slice — data captured + partial decode (2026-07-04, ON THE MACHINE)
+
+**Status update (2026-07-04, run on the WSL2 host — NOT blocked here):** the earlier
+"needs machine access" block only applied to the cloud container. On the real host the
+full ruleset was dumped straight out of the running worldserver's in-memory
+`sAssistedCombatRuleStore` (which = db2 + hotfix overrides, exactly as the server sees
+it). No client addon, wago.tools, or db2 extraction needed — and zero ban risk (it reads
+our own local server, never retail).
+
+- **How it was captured:** a *throwaway* `.debug acdump [specId]` command (added to
+  `cs_debug.cpp`, `Console::Yes`, logs `ACDUMP|` lines to `Server.log`), run via SOAP,
+  then **reverted from source**. Re-add it the same way to regenerate.
+- **Raw data (3024 rules: 3 custom, 3021 stock):**
+  `docs/bots/decode-slice/acdump-ruleset-2026-07-04.csv`
+  (columns: `ruleId,ruleOrder,field2,condType,v1,v2,v3,stepId,custom,stepSpellId,spec,spellName`).
+- **Partial decode table** (cross-validated on Assassination Rogue 259 + Affliction
+  Warlock 265 — opcode = `ConditionType`):
+
+  | opcode | meaning | confidence | fork opcode |
+  |---|---|---|---|
+  | `0,2,14,56` | paramless gates on ~every step (castable / valid target / combat / range) | high | keep fail-open |
+  | `15` | target **missing** aura `v1` (`v1` often the step's own DoT) | **high** | `1000` |
+  | `10` | target **has** aura `v1` | med-high | — |
+  | `9` / `16` | self/target **has** aura or proc `v1` (self-vs-target split still TBD) | medium | `1005`-ish |
+  | `11` / `12` | **≥ `v1` enemies within `v2` yd** (AoE gate) | **high** | `1006` |
+  | `27` | combo points **≥ `v1`** (finishers) | med-high | `1003/1004` family |
+  | `33` | resource / health threshold `v1` | low | — |
+
+  Full opcode frequency + ~40 still-undecoded codes (3,4,28,49,54,58,63,67,70,…) are
+  derivable from the CSV (`awk -F, '{print $4}' | sort | uniq -c`).
+
+- ⚠️ **BLOCKER before any stock opcode ships — multi-rule combination semantics.** A stock
+  step carries *several* `ConditionType` rows. Our `EvaluateStepConditions` **ANDs** every
+  rule on a step. Stock data suggests that's sometimes wrong: Warlock Corruption has two
+  `15` rows for *different* debuff ids, where "missing **either**" (OR) is the sensible
+  reading, not "missing **both**" (AND). Shipping stock opcodes under AND would **regress
+  max-level rotations**. Resolve how retail combines rows (AND / OR / priority, maybe keyed
+  on `ruleOrder` or `field2`) BEFORE implementing — until then every stock opcode stays
+  fail-open, which is the current, safe behaviour.
+
+**Original investigation notes (historical — the data-access blockers below are now moot):**
 
 Started scoping "the decode slice" (make the engine evaluate Blizzard's **stock**
 `AssistedCombatRule.ConditionType` opcodes for max-level specs, instead of the current
-fail-open). **Paused before writing code** — the literal decode is blocked on data that
-only exists on the WSL2 host, and the opcodes are undocumented. What we learned, so the
-next session doesn't re-investigate:
+fail-open). What we learned:
 
 - **Current state:** the engine (`BotRotation::EvaluateStepConditions`) only interprets
   the fork's own opcode `BOT_COND_TARGET_MISSING_OR_EXPIRING_MY_AURA = 1000`, and only on
@@ -204,12 +242,11 @@ next session doesn't re-investigate:
   enough on its own — the full stock rows must come from the db2/in-memory store.
 
 **How to resume (on the machine):**
-1. Get the real, loaded ruleset. Best = dump the in-memory store (reflects db2 + hotfix
-   exactly as the server sees it): add a throwaway debug loop / `.debug` command iterating
-   `sAssistedCombatRuleStore` + `sAssistedCombatStepStore` and log
-   `stepId, spellId, orderIndex, conditionType, value1..3`. Alternative = pull
-   `AssistedCombatRule.db2` + `AssistedCombatStep.db2` from wago.tools (works on a normal
-   network) or the client `DBFilesClient` extraction. The DB-only slice (custom rows) is:
+1. ✅ **DONE (2026-07-04).** The real loaded ruleset was dumped from the in-memory store via
+   the throwaway `.debug acdump` command → `docs/bots/decode-slice/acdump-ruleset-2026-07-04.csv`
+   (3024 rows). Re-run only if the client build / hotfixes change. (Original method kept
+   below for reference; the DB-only SQL slice returns just our 3 custom rows, so it is
+   *not* sufficient — the dump is required.)
    ```sql
    SELECT r.ID, r.OrderIndex, r.ConditionType, r.ConditionValue1, r.ConditionValue2,
           r.ConditionValue3, r.AssistedCombatStepID, s.SpellID
@@ -217,8 +254,9 @@ next session doesn't re-investigate:
    LEFT JOIN assisted_combat_step s ON s.ID = r.AssistedCombatStepID
    ORDER BY r.AssistedCombatStepID, r.OrderIndex;   -- hotfixes DB; custom rows only
    ```
-2. Correlate opcodes ↔ spell mechanics to build a decode table (start with the specs we
-   care about; the opcode set is small).
+2. Correlate opcodes ↔ spell mechanics to build the decode table (see the partial table
+   above; ~7 of ~50 opcodes decoded, ~40 remain). **Also resolve the multi-rule AND/OR/priority
+   question flagged above — this gates implementation.**
 3. Implement decoded opcodes in `EvaluateStepConditions` **behind confirmation** — keep
    any opcode we haven't positively identified fail-open. Add pure helpers to
    `BotRotationPolicy` + tests in `tests/game/BotRotationPolicy.cpp` (mirrors the existing
