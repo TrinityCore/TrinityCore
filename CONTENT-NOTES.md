@@ -6,6 +6,54 @@ SQL lives in `sql/updates/world/master/`.
 
 ---
 
+## Triage: finding missing NPCs systematically (start here for "content up to WotLK")
+
+**Tooling.** `sql/tools/content_gap_triage.sql` (portable) + `scripts/content-gap-triage.sh`
+(Docker wrapper) list `creature_template` rows that are **spawned nowhere**, after
+subtracting entries that legitimately have no static `creature` row (they arrive via
+vehicle accessory, summon group, or `SMART_ACTION_SUMMON_CREATURE`). Run:
+
+```bash
+scripts/content-gap-triage.sh             # summary + Tier A/B/C + phase histogram
+scripts/content-gap-triage.sh --zone 14   # + per-spawn phase detail for one zone
+```
+
+**The three classes of "missing NPC" — different fixes, different tractability:**
+
+- **Class 1 — never spawned (TDB gap).** Template exists, no spawn row. This is the
+  Lug case. *Fixable*: author spawn SQL. The triage tool's Tiers A/B/C are all Class 1,
+  ranked by impact.
+- **Class 2 — spawned but phased/gated out.** Spawn exists but `PhaseId`/`PhaseGroup`/
+  conditions gate it on state master doesn't drive. Heavy on a retail core (WoD/Legion
+  re-plumbed the old world). The tool's CLASS 2 report is a per-zone phased-spawn
+  histogram — high density = where to look. *Case-by-case*: strip the gate (loses the
+  intended reveal) or drive the phase.
+- **Class 3 — Chromie Time / timeline content.** A whole timeline version of a zone is
+  absent by architecture; master has no Chromie Time. *Not a spawn edit* — invisible to
+  the tool.
+
+**Why rank by quest links, not level.** On master, `creature_template` has **no
+minlevel/maxlevel** (level → `ContentTuningID` → client DB2), and an un-spawned creature
+has **no zone** (zone lives on the missing spawn row). So you cannot band un-spawned
+creatures by level/zone from the world DB. The reliable impact axis is the **quest
+graph**: an NPC that *ends* a quest but stands nowhere = a quest you cannot turn in.
+Use the quest title the tool prints to decide if it's in your 1–80 scope.
+
+**Tier meaning (highest → lowest confidence):**
+- **Tier A** — starts/ends a quest. Near-certain real bug (broken chain). Enders first.
+- **Tier B** — vendor/trainer with no spawn. Missing service.
+- **Tier C** — gossip/questgiver npcflag set, no quest/service link. *Review* — some are
+  spell/script summons that carry a gossip flag (the tool can't see DB2/C++ summons).
+- **greylist** — npcflag=0, no links. Only *counted*, not listed (mostly summon-only mobs).
+
+**Residual false positives** the world DB can't rule out: spell-summoned
+(`SummonProperties` in DB2) and C++/instance-script-summoned creatures have no world-DB
+spawn source. That's why Tier C is review-only and the mob remainder is just counted.
+Confirm a Tier-A/B finding is genuinely un-spawnable in-game (`.npc info`, Wowhead) before
+authoring the spawn, exactly like the Lug case.
+
+---
+
 ## "Creature should carry / ride / sit on something, but doesn't"
 
 **Pattern.** A creature carrying a crate, riding a mount, manning a turret, or
