@@ -265,7 +265,31 @@ further out, economy/AH, social/personality, and LLM-backed systems.
     does; this is the one runtime check that wasn't possible from the cloud container
     where this was reconciled. If it does *not* self-defend, a residual gate exists and
     this item reopens.
-- **Console level-boost crash.** `.character level <bot> <n>` (`GiveLevel`) leaves
-  a spawned bot's talent/spec state inconsistent and crashes the worldserver on the
-  next save/remove. Level bots by playing; fixing the `GiveLevel` path for
-  socketless bots is a follow-up.
+- **Console level-boost crash** — *mitigated by a guard; real fix still open.*
+  `.character level <bot> <n>` / `.levelup` boosts a spawned bot via `GiveLevel`,
+  which crashes the worldserver on the bot's next save (e.g. `.bot remove` →
+  `~WorldSession` → `LogoutPlayer(true)` → `SaveToDB`).
+  - **Diagnosis (static; not yet confirmed against a live backtrace).** A headless
+    bot loads like a real character but never performs the **client-side
+    specialization selection** a real player does at level 10
+    (`MIN_SPECIALIZATION_LEVEL`). Boosting it across that threshold runs the level-up
+    machinery (`GiveLevel` → `InitTalentForLevel` → `SendTalentsInfoData`, which walks
+    per-spec talent groups) while the bot's `PrimarySpecialization` / active-talent-group
+    state stays unset/`Initial` — i.e. inconsistent with its new level. The load path is
+    defensive about this (`Player::_LoadTalents` area resets an invalid spec via
+    `ResetTalentSpecialization`), but the **save/logout** path is not, so the mismatch
+    bites on the next save. A *naturally* leveled level-10 bot (no spec chosen) saves
+    fine, which is why this has only shown up via the console boost — but a bot leveled
+    past 10 by play (M7) would likely hit the same, so the guard is a stopgap, not the
+    cure.
+  - **Guard shipped (this slice):** `HandleCharacterLevelCommand` /
+    `HandleLevelUpCommand` (`cs_character.cpp`) now **refuse** a target whose
+    `WorldSession::IsBot()` with a clear message instead of corrupting state — a GM
+    console command must never crash the server. (Tracked under *Code modifications to
+    upstream files* in `CHANGELOG-custom.md`.)
+  - **Real fix (open; needs the machine + a live repro/backtrace):** give a headless bot
+    a **valid default specialization** — mirror the client's spec pick, analogous to the
+    visibility-flag login fix — so both console boost and future natural leveling past 10
+    are consistent. Best done with a `crash-backtraces/` dump from an actual boost to
+    confirm the exact deref before choosing where to set the spec (at `LoadBotCharacter`,
+    or when a bot first crosses level 10). Until then the guard keeps the server up.

@@ -87,6 +87,10 @@ Headless bots: a real `Player` driven by a `WorldSession` with a **null socket**
   the headless bot's talent/spec state inconsistent and crashes the worldserver on
   the next save/`.bot remove`. Level bots by playing/escorting instead. A
   naturally-leveled bot (e.g. a level-10 with no talents chosen) saves fine.
+  `.character level` / `.levelup` now **refuse a bot target** (`WorldSession::IsBot()`
+  guard in `cs_character.cpp`) so the command can't crash the server — but that's a
+  stopgap; the real fix (give headless bots a valid default spec) is open, see the bot
+  ROADMAP *Open issues*.
 - ⚠️ **`PSendSysMessage` here is printf-style** (`fmt::make_printf_args`): use
   `%s`/`%zu`, **not** `{}`. `{}` prints literally and drops the argument. (Use
   `{}` only for `TC_LOG_*`.)

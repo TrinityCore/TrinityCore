@@ -769,6 +769,18 @@ public:
 
         if (Player* target = player->GetConnectedPlayer())
         {
+            // Custom fork guard: refuse for headless player-bots. With no client they
+            // never run the level-10 specialization selection, so boosting one across
+            // that threshold via GiveLevel leaves its talent/spec state inconsistent and
+            // crashes the worldserver on the bot's next save (e.g. `.bot remove`). Level
+            // bots by play/escort instead -- see CLAUDE.md (player-bots).
+            if (WorldSession const* botSession = target->GetSession(); botSession && botSession->IsBot())
+            {
+                handler->PSendSysMessage("Cannot set the level of headless player-bot '%s': it would corrupt the bot's talent/spec state and crash the server on its next save. Level bots by playing/escorting instead.", target->GetName().c_str());
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+
             target->GiveLevel(static_cast<uint8>(newlevel));
             target->InitTalentForLevel();
             target->SetXP(0);
@@ -816,6 +828,16 @@ public:
 
         if (Player* target = player->GetConnectedPlayer())
         {
+            // Custom fork guard: refuse for headless player-bots (see .character level
+            // above) -- boosting a socketless bot's level corrupts its talent/spec state
+            // and crashes the worldserver on the bot's next save. Level bots by play.
+            if (WorldSession const* botSession = target->GetSession(); botSession && botSession->IsBot())
+            {
+                handler->PSendSysMessage("Cannot level headless player-bot '%s': it would corrupt the bot's talent/spec state and crash the server on its next save. Level bots by playing/escorting instead.", target->GetName().c_str());
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+
             target->GiveLevel(static_cast<uint8>(newlevel));
             target->InitTalentForLevel();
             target->SetXP(0);

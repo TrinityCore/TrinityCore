@@ -713,6 +713,13 @@ doesn't silently revert them):
   `/emote` dead-checks behind `Custom.AllowChatWhileDead`.
 - **`src/server/scripts/Commands/cs_misc.cpp`** — adds the `.revive corpse`
   variant to `HandleReviveCommand`.
+- **`src/server/scripts/Commands/cs_character.cpp`** — `HandleCharacterLevelCommand`
+  / `HandleLevelUpCommand` refuse a target whose `WorldSession::IsBot()` (headless
+  player-bot). Boosting a socketless bot's level via `GiveLevel` corrupts its
+  talent/spec state (no client-side level-10 spec selection) and crashes the
+  worldserver on the bot's next save; the guard turns that crash into a graceful
+  error. Stopgap — the real fix (default spec for headless bots) is tracked in the bot
+  ROADMAP *Open issues*.
 - **`src/server/game/Server/WorldSession.{h,cpp}`** — adds a `WorldSession::IsBot()`
   flag (set by `BotMgr` on the headless bot session via `SetBot()`) and gates the
   "non existent socket" `network.opcode` ERROR in `SendPacket` on `!IsBot()`. Headless
