@@ -5,6 +5,13 @@ socket**, owned by `BotMgr` and pumped each world tick by `bot_worldscript`. See
 `README.md` for the M1 internals and `CLAUDE.md` (repo root) for the build/run and
 the cross-cutting gotchas.
 
+**North star:** recreate on this retail (12.0.5) fork the solo-friendly experience
+AzerothCore/WotLK gets from **mod-playerbots** (companion bots that fill a party so
+one player can run group content) + **Solocraft** (scaling group content down so a
+solo/small group can clear it). The bot milestones below are the *playerbots* half;
+the *Solocraft* content-scaling half is **not started** (only `Instance.IgnoreLevel`
+exists). Aspirational feature backlog: `docs/bot-ux-future-milestones.md`.
+
 Status: **M1 ✅ · M2 ✅ · M3 ✅ · M4 cohort foundation (started) · M5–M8 (planned) · rotation engine (separate track, first pass landed)**
 
 GM commands: `.bot add/remove/follow/stay/count`. `add`/`remove`/`stay`/`count`
