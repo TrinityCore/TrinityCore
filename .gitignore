@@ -37,3 +37,6 @@ cmake-build-*/*
 /wow-client/
 /.codex/
 .superpowers/
+
+# content-gap triage reports (generated)
+/scratch/
