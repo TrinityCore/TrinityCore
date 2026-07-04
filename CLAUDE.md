@@ -24,6 +24,12 @@ files*). If a change isn't in that file, it's invisible to the next session.
 - **Entrypoints are bind-mounted** (`docker/*/entrypoint.sh`, `entrypoint-lib.sh`),
   so entrypoint/config-logic changes apply on a **restart** with no rebuild.
   **C++/source changes require a full `docker compose build`.**
+- ⚠️ **Confirm with the user before restarting the worldserver / bringing the stack
+  down** — `docker compose up -d` after a rebuild, `docker compose restart worldserver`,
+  `down`, or `docker restart tc-worldserver`. A restart **kicks the user's logged-in
+  game client to the login screen**; harmless when they're away, but disruptive if
+  they're mid-screenshot, testing, or playing. Don't restart to load a new build/config
+  until they say go (unless they just asked for the restart).
 - ⚠️ **Always verify a build actually compiled:** check the `trinitycore:local`
   image **ID changed** after building (`docker images trinitycore:local`). A failed
   build leaves the old image in place. **Never pipe `docker compose build` to
