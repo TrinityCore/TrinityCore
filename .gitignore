@@ -46,3 +46,6 @@ __pycache__/
 /doc/*.png
 /doc/*.webp
 /doc/*.mp4
+
+# content-gap triage reports (generated)
+/scratch/

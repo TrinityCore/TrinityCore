@@ -522,8 +522,18 @@ Hand-authored world-content fixes (e.g. Northwatch Lugs carrying a Supply Crate
 via the vehicle+accessory system; Westfall copper-vein pooling) shipped as SQL in
 `sql/updates/world/master/` and `sql/custom/world/`.
 
-Deeper docs: **`CONTENT-NOTES.md`** — the reusable *patterns* behind these fixes
-plus the specific cases that taught them. Add new content fixes there.
+**Triage tooling** for finding missing NPCs at scale (the "get content up to WotLK
+working" effort): `sql/tools/content_gap_triage.sql` (portable analysis SQL) +
+`scripts/content-gap-triage.sh` (Docker wrapper). Lists `creature_template` rows
+spawned nowhere, subtracts false positives (vehicle accessory / summon group /
+SmartAI summon / trigger stalkers), and impact-ranks the survivors by quest /
+vendor / trainer links (Tier A/B/C) since un-spawned creatures carry no level or
+zone in the world DB. Also emits a per-zone phased-spawn histogram (Class 2).
+Generated reports land in `/scratch/` (gitignored).
+
+Deeper docs: **`CONTENT-NOTES.md`** — the *Triage* section (the three classes of
+"missing NPC" + tier meanings) plus the reusable *patterns* behind specific fixes.
+Add new content fixes there.
 
 ### Modern-world population (RetailCore spawns)
 
