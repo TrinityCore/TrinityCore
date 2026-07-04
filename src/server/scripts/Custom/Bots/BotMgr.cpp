@@ -492,15 +492,21 @@ void BotMgr::UpdateFollow()
             }
 
             // M4: data-driven rotation -- cast the top castable Assisted Combat ability at
-            // the victim. Melee auto-attack (set up above) fills the gaps between casts and
-            // covers specs/levels with no castable ability (SelectSpell returns 0).
+            // the victim; positive (beneficial) abilities -- self-buff upkeep steps -- are
+            // cast on the bot itself. Melee auto-attack (set up above) fills the gaps
+            // between casts and covers specs/levels with no castable ability (SelectSpell
+            // returns 0).
             // TRIGGERED_IGNORE_TARGET_CHECK is a safety net: the headless-bot visibility fix
             // (PLAYER_LOCAL_FLAG_OVERRIDE_TRANSPORT_SERVER_TIME, set on bot login) makes the
             // bot's own IsValidAttackTarget valid now, and BotMgr already validated `target`
             // via the master in SelectAssistTarget -- so a stale bot-side gate never drops the
             // cast. (Could be dropped to a plain CastSpell as a future simplification.)
             if (uint32 const spellId = BotRotation::SelectSpell(bot, target))
-                bot->CastSpell(target, spellId, TRIGGERED_IGNORE_TARGET_CHECK);
+            {
+                SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId, bot->GetMap()->GetDifficultyID());
+                Unit* const castAt = spellInfo && spellInfo->IsPositive() ? bot : target;
+                bot->CastSpell(castAt, spellId, TRIGGERED_IGNORE_TARGET_CHECK);
+            }
             continue;
         }
 

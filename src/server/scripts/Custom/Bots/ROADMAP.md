@@ -156,11 +156,22 @@ fallback whenever no ability is castable.
   (auto-applied by the updater; loaded server-side into `sAssistedCombatStore`,
   not the client). Unconditional damage only until the rule-condition slice lands.
   Supersedes the earlier manual Hunter spike file.
-- **Open questions still to design:** how to evaluate each rule's condition columns
-  (the next slice); cooldown/GCD/resource gating refinements; AoE vs single-target
-  step targeting; cast-time abilities vs the melee chase (movement interrupts
-  casts); self-heal / ally-heal targeting; and a fallback rotation for specs/levels
-  with no Assisted Combat data.
+- **Condition framework — DONE (2026-07-04):** `EvaluateStepConditions` is now a
+  full opcode dispatch over the fork vocabulary (custom steps only; stock opcodes
+  stay fail-open): DoT upkeep (1000), target-health execute/opener (1001/1002),
+  self-power floor/dump on the primary power (1003/1004), self-buff upkeep (1005),
+  min-enemies AoE gate (1006). Positive candidates skip the range-to-victim gates
+  and are cast **on the bot** (`SpellInfo::IsPositive` at the `BotMgr` cast site).
+  Pure helpers + tests: `BotRotationPolicy` / `tests/game/BotRotationPolicy.cpp`.
+  First data: Priest PW:F upkeep + Smite 15% mana floor
+  (`sql/updates/hotfixes/master/2026_07_04_00_hotfixes.sql`). Spec:
+  `docs/superpowers/specs/2026-07-04-rotation-condition-framework-design.md`.
+- **Open questions still to design:** decoding Blizzard's stock rule opcodes (see
+  the *Decode slice* block below); cast-time abilities vs the melee chase (movement
+  interrupts casts); self-heal / ally-heal targeting (needs friendly-target steps,
+  not just self-cast); explicit power-type selection for the resource gates
+  (Value2 reserved); and a fallback rotation for specs/levels with no Assisted
+  Combat data.
 
 ### Decode slice — investigation notes (2026-07-04, DEFERRED: needs machine access)
 

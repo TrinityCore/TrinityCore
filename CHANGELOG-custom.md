@@ -106,6 +106,22 @@ just before it expires) and uses a filler instead:
 - Spec/design: `docs/superpowers/specs/2026-06-24-condition-aware-bot-rotation-design.md`,
   plan `docs/superpowers/plans/2026-06-24-condition-aware-bot-rotation.md`.
 
+**Condition framework — expanded fork opcode vocabulary (2026-07-04).** The
+condition layer grew from the single DoT gate into a proper opcode dispatch with
+six new fork opcodes (still custom-steps-only; stock opcodes stay fail-open):
+target-health **execute/opener** gates (1001/1002), self-power **resource
+floor/dump** gates on the bot's primary power (1003/1004), **self-buff upkeep**
+(1005), and a **min-enemies AoE** gate counting unfriendlies around the victim
+(1006). Malformed rule data fails open (pct outside 0–100, count ≤ 1). Positive
+(beneficial) candidates — self-buff steps — now skip the range-to-victim gates and
+are **cast on the bot itself** (`BotMgr` checks `SpellInfo::IsPositive`). Pure
+helpers in `BotRotationPolicy` (`ShouldCastForPctThreshold`,
+`ShouldCastForEnemyCount`; tests in `tests/game/BotRotationPolicy.cpp`). First
+data (`sql/updates/hotfixes/master/2026_07_04_00_hotfixes.sql`): Priest keeps
+**Power Word: Fortitude** up (new top-priority step, `OrderIndex -1`) and only
+casts the Smite filler at ≥ 15% mana. Spec:
+`docs/superpowers/specs/2026-07-04-rotation-condition-framework-design.md`.
+
 **Headless bots cast *effective* spells now (root-cause fix).** Bots' spell casts
 previously "succeeded" but applied **no** damage/auras to the enemy: the enemy was
 dropped during effect-target selection because the bot's `IsValidAttackTarget` →
