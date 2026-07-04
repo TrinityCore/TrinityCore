@@ -626,6 +626,8 @@ void World::LoadConfigSettings(bool reload)
         { .Name = "Custom.AllowChatWhileDead"sv, .DefaultValue = false, .Index = CONFIG_CUSTOM_ALLOW_CHAT_WHILE_DEAD },
         { .Name = "Custom.PlayerAutoReviveAtCorpse"sv, .DefaultValue = false, .Index = CONFIG_CUSTOM_PLAYER_AUTO_REVIVE_AT_CORPSE },
         { .Name = "Custom.BotAutoRevive"sv, .DefaultValue = false, .Index = CONFIG_CUSTOM_BOT_AUTO_REVIVE },
+        // Custom: give headless bots a real specialization + kit on login (they never do the client spec pick). On by default.
+        { .Name = "Custom.BotAutoAssignSpec"sv, .DefaultValue = true, .Index = CONFIG_CUSTOM_BOT_AUTO_ASSIGN_SPEC },
         // Custom: low-level crafted-gear item-level boost (see CHANGELOG-custom.md). On by default.
         { .Name = "Custom.CraftedGearBoost"sv, .DefaultValue = true, .Index = CONFIG_CUSTOM_CRAFTED_GEAR_BOOST },
         // Custom: food/drink restoration floor (see CHANGELOG-custom.md). On by default.

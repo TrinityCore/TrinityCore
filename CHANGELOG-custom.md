@@ -58,6 +58,30 @@ Deeper docs: `src/server/scripts/Custom/Bots/ROADMAP.md`,
 `src/server/scripts/Custom/Bots/README.md`, and the player-bot section of
 `CLAUDE.md` (build/run + cross-cutting gotchas).
 
+## Headless bot default specialization
+
+Status: **implemented (in-game verify pending)**
+
+Headless bots never do the client level-10 specialization pick, so they stayed on
+the "Initial" spec — which on retail grants almost no combat abilities, leaving
+bots with empty kits and the rotation engine with nothing to cast. On login,
+`BotMgr::EnsureSpecialization` now gives a **level-10+** bot that's still on the
+Initial (or an invalid) spec its class **default specialization** and learns the
+kit via the canonical `Player::ActivateTalentGroup` (the same path the client spec
+pick drives, so talent/spec state stays consistent — expected to also resolve the
+console level-boost crash). A bot already on a real spec is left untouched; the
+learned kit persists across spawn/despawn/save. Role-diverse defaults:
+Paladin→Protection, Druid→Guardian, Priest→Holy, every other class a damage spec
+(tank/heal bots get the kit; role *behavior* — threat AI, ally-heal targeting — is
+later work). Gated by `Custom.BotAutoAssignSpec` (default on).
+
+Key files: `src/server/scripts/Custom/Bots/BotSpecPolicy.{h,cpp}` (pure, unit-tested
+class→spec table + apply decision; tests `tests/game/BotSpecPolicy.cpp`),
+`BotMgr::EnsureSpecialization`. Config `Custom.BotAutoAssignSpec` (see *Code
+modifications to upstream files* → `World.{h,cpp}`; `worldserver.conf.dist`; env
+`TC_BOT_AUTO_ASSIGN_SPEC` in the worldserver entrypoint). Spec:
+`docs/superpowers/specs/2026-07-04-headless-bot-default-specialization-design.md`.
+
 ## Companion cohorts — M4 foundation
 
 Status: **started (persistence + owner binding + policy helpers in place)**
@@ -713,9 +737,10 @@ doesn't silently revert them):
   `DB2Stores.cpp` but exposes them to no other translation unit; the declarations let
   the M4 bot rotation engine (`BotRotation`) read them.
 - **`src/server/game/World/World.{h,cpp}`** — adds the five `CONFIG_CUSTOM_*`
-  Death QoL config keys, the three `CONFIG_CUSTOM_CRAFTED_GEAR_BOOST*` keys, and the
-  two food/drink-restoration keys (`CONFIG_CUSTOM_FOOD_DRINK_RESTORE` bool +
-  `CONFIG_CUSTOM_FOOD_DRINK_RESTORE_PCT_PER_5SEC` float) (enum + loader).
+  Death QoL config keys, the `CONFIG_CUSTOM_BOT_AUTO_ASSIGN_SPEC` bool (headless bot
+  default-spec assignment, default on), the three `CONFIG_CUSTOM_CRAFTED_GEAR_BOOST*`
+  keys, and the two food/drink-restoration keys (`CONFIG_CUSTOM_FOOD_DRINK_RESTORE`
+  bool + `CONFIG_CUSTOM_FOOD_DRINK_RESTORE_PCT_PER_5SEC` float) (enum + loader).
 - **`src/server/game/Entities/Player/Player.cpp`** — `Player::RegenerateHealth` floors
   food (`SPELL_AURA_MOD_REGEN`) restoration at `Custom.FoodDrinkRestorePctPer5Sec`% of
   max health per 5s (food/drink restoration floor, above).

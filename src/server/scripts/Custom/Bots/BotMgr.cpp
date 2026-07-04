@@ -12,12 +12,15 @@
 #include "BotPetPolicy.h"
 #include "BotRangedAttackPolicy.h"
 #include "BotRotation.h"
+#include "BotSpecPolicy.h"
 #include "CellImpl.h"
 #include "CharacterCache.h"
 #include "CharacterDatabase.h"
 #include "Chat.h"
 #include "Creature.h"
 #include "CreatureData.h"
+#include "DB2Stores.h"
+#include "DB2Structure.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Group.h"
@@ -221,6 +224,12 @@ void BotMgr::Update(uint32 diff)
         // return false (and signal deletion) for our socket-less session.
         MapSessionFilter filter(entry.session);
         entry.session->Update(diff, filter);
+
+        // Once the async login has put the bot in the world, make sure it has a
+        // real specialization (and thus a combat kit). Idempotent + master-
+        // independent; a no-op after the first application.
+        if (Player* bot = entry.session->GetPlayer())
+            EnsureSpecialization(bot);
     }
 
     _followTimer += diff;
@@ -718,6 +727,38 @@ void BotMgr::EnsureGrouped(Player* bot, Player* master)
     }
 
     group->AddMember(bot);
+}
+
+void BotMgr::EnsureSpecialization(Player* bot)
+{
+    if (!sWorld->getBoolConfig(CONFIG_CUSTOM_BOT_AUTO_ASSIGN_SPEC))
+        return;
+    if (!bot->IsInWorld())
+        return;
+
+    // Keep a real spec the character already has; only replace the Initial spec
+    // (or an invalid one), and only once the bot is high enough for specs to exist.
+    ChrSpecializationEntry const* current = bot->GetPrimarySpecializationEntry();
+    ChrSpecializationEntry const* initial = sDB2Manager.GetDefaultChrSpecializationForClass(bot->GetClass());
+    bool const onInitialOrInvalid = !current
+        || current->ClassID != bot->GetClass()
+        || (initial && current->ID == initial->ID);
+
+    int32 const specId = Bots::SpecPolicy::ResolveSpecToApply(bot->GetClass(), bot->GetLevel(), onInitialOrInvalid);
+    if (!specId)
+        return;
+
+    ChrSpecializationEntry const* target = sChrSpecializationStore.LookupEntry(uint32(specId));
+    if (!target)
+        return;
+
+    // ActivateTalentGroup is the path the client spec pick drives: it sets the
+    // primary spec + active talent group and learns the spec's spells (plus mastery
+    // and traits), keeping talent/spec state consistent -- which also avoids the
+    // unset-spec state behind the console level-boost crash. The kit persists on save.
+    bot->ActivateTalentGroup(target);
+    TC_LOG_INFO("bots", "BotMgr: assigned bot '{}' default specialization {} (was Initial/invalid).",
+        bot->GetName(), specId);
 }
 
 void BotMgr::RemoveAllBots()

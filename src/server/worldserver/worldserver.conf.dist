@@ -1129,6 +1129,18 @@ Custom.BotAutoRevive = 0
 
 Custom.BotAutoReviveDelayMs = 5000
 
+#
+#    Custom.BotAutoAssignSpec
+#        Description: Give a headless player-bot a real specialization (and its
+#                     ability kit) on login when it is level 10+ and still on the
+#                     Initial spec. A bot that already has a real spec is left
+#                     alone. Without this, bots stay on the Initial spec, which
+#                     grants almost no combat abilities.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Custom.BotAutoAssignSpec = 1
+
 ###############################################################################
 # CUSTOM: CRAFTED GEAR BOOST (fork addition)
 #   See CHANGELOG-custom.md

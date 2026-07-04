@@ -282,10 +282,27 @@ parking lot for the full list): multi-bot groups with role awareness
 stance-style commands; AoE avoidance / pull logic; dungeon & raid support; and
 further out, economy/AH, social/personality, and LLM-backed systems.
 
+- **`.bot spec <name> <spec>` command** — let the owner switch a bot's specialization
+  on demand, overriding the auto-assigned class default (see the *headless bot default
+  specialization* work). Pairs with the future role behaviour (tank threat AI,
+  ally-heal targeting) so a role-spec bot actually plays its role.
+
 ---
 
 ## Open issues (carried forward)
 
+- ✅ **RESOLVED (fix landed 2026-07-04, in-game verify pending) — bots have empty
+  combat kits.** Investigation (spawn/despawn spellbook diffing on the live server)
+  found bot-account characters stripped of their spec-delivered abilities: skill-line
+  spells (Hunter pets, professions) and the Assisted Combat button survived, but the
+  castable kit was gone. **Not an active strip** — a level-11 bot kept a seeded 18-spell
+  kit through a full spawn→despawn→save cycle, and the automatic spec-reset paths are
+  net-neutral for a character already on the class default/Initial spec (which every bot
+  is). **Root cause:** headless bots never do the client level-10 spec pick, so they stay
+  on the Initial spec, which grants almost nothing — the kit was never *granted*. **Fix:**
+  assign a real default spec on login (`BotMgr::EnsureSpecialization`; see the *headless
+  bot default specialization* CHANGELOG entry + spec), which also unblocks the rotation
+  engine and is expected to resolve the level-boost crash (same unset-spec root).
 - ✅ **RESOLVED — bot-side visibility gate ("`CanSeeOrDetect` unreliable").** The M3
   symptom was that `bot->IsValidAttackTarget` rejected *every* target (the bot
   behaved as if it could see nothing), which forced assist to route through the
@@ -336,12 +353,15 @@ further out, economy/AH, social/personality, and LLM-backed systems.
     `WorldSession::IsBot()` with a clear message instead of corrupting state — a GM
     console command must never crash the server. (Tracked under *Code modifications to
     upstream files* in `CHANGELOG-custom.md`.)
-  - **Real fix (open; needs the machine + a live repro/backtrace):** give a headless bot
-    a **valid default specialization** — mirror the client's spec pick, analogous to the
-    visibility-flag login fix — so both console boost and future natural leveling past 10
-    are consistent. Best done with a `crash-backtraces/` dump from an actual boost to
-    confirm the exact deref before choosing where to set the spec (at `LoadBotCharacter`,
-    or when a bot first crosses level 10). Until then the guard keeps the server up.
+  - **Real fix (IMPLEMENTED 2026-07-04 — in-game crash re-verify pending):** give a
+    headless bot a **valid default specialization** on login, mirroring the client's
+    spec pick. Done via `BotMgr::EnsureSpecialization` (level-10+ bots on the Initial/
+    invalid spec get their class default spec through the canonical
+    `Player::ActivateTalentGroup`, which keeps talent/spec state consistent). This is
+    the same unset-spec state behind the boost crash, so it is **expected to resolve the
+    crash**; still verify with an actual boost once bots run on the rebuilt image. The
+    `IsBot()` guard on `.character level`/`.levelup` stays as defence-in-depth. See the
+    *headless bot default specialization* CHANGELOG entry + spec.
 - **Bots leave the walkable path & fight from hazard terrain** — *observed 2026-07-04 in
   the Orgrimmar dungeon (Ragefire Chasm), needs investigation.* Bots followed and fought
   well overall, but **left the intended route** — jumping down ledges into the central

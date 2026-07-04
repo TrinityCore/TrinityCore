@@ -26,6 +26,7 @@ target_sources(tests
     ${CMAKE_SOURCE_DIR}/src/server/scripts/Custom/Bots/BotPetPolicy.cpp
     ${CMAKE_SOURCE_DIR}/src/server/scripts/Custom/Bots/BotRangedAttackPolicy.cpp
     ${CMAKE_SOURCE_DIR}/src/server/scripts/Custom/Bots/BotRotationPolicy.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/scripts/Custom/Bots/BotSpecPolicy.cpp
     ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms/tirisfal_recruitment.cpp)
 
 target_link_libraries(tests

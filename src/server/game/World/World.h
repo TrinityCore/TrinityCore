@@ -209,6 +209,8 @@ enum WorldBoolConfigs : uint32
     CONFIG_CUSTOM_ALLOW_CHAT_WHILE_DEAD,
     CONFIG_CUSTOM_PLAYER_AUTO_REVIVE_AT_CORPSE,
     CONFIG_CUSTOM_BOT_AUTO_REVIVE,
+    // Custom: assign headless bots a real spec on login (see docs/superpowers/specs/2026-07-04-headless-bot-default-specialization-design.md)
+    CONFIG_CUSTOM_BOT_AUTO_ASSIGN_SPEC,
     // Custom: low-level crafted-gear item-level boost (see CHANGELOG-custom.md)
     CONFIG_CUSTOM_CRAFTED_GEAR_BOOST,
     // Custom: food/drink restoration floor (see CHANGELOG-custom.md)

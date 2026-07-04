@@ -89,6 +89,13 @@ private:
     // instance when zoning.
     void EnsureGrouped(Player* bot, Player* master);
 
+    // Headless bots never do the client level-10 spec pick, so they stay on the
+    // Initial spec (which grants almost no combat abilities). Give a level-10+ bot
+    // on the Initial/invalid spec its class default specialization and ability kit.
+    // Idempotent: a no-op once the bot already has a real spec. Gated by
+    // Custom.BotAutoAssignSpec. See the design spec + BotSpecPolicy.
+    void EnsureSpecialization(Player* bot);
+
     // M3: pick who the bot should fight -- the master's target while they're in
     // combat (assist), else whatever is attacking the bot (defend self). Returns
     // nullptr when there's nothing to fight.

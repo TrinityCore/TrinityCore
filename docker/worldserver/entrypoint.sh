@@ -48,6 +48,7 @@ PLAYER_AUTO_REVIVE_AT_CORPSE="${TC_PLAYER_AUTO_REVIVE_AT_CORPSE:-0}"
 PLAYER_AUTO_REVIVE_DELAY_MS="${TC_PLAYER_AUTO_REVIVE_DELAY_MS:-5000}"
 BOT_AUTO_REVIVE="${TC_BOT_AUTO_REVIVE:-0}"
 BOT_AUTO_REVIVE_DELAY_MS="${TC_BOT_AUTO_REVIVE_DELAY_MS:-5000}"
+BOT_AUTO_ASSIGN_SPEC="${TC_BOT_AUTO_ASSIGN_SPEC:-1}"
 # Custom: low-level crafted-gear item-level boost (see CHANGELOG-custom.md).
 # Default ON; set TC_CRAFTED_GEAR_BOOST=0 to restore vanilla. Adds a flat item-level
 # bump to crafted equippable gear whose required level is <= the max below.
@@ -136,6 +137,7 @@ set_conf "Custom.PlayerAutoReviveAtCorpse"  "$PLAYER_AUTO_REVIVE_AT_CORPSE" "$CO
 set_conf "Custom.PlayerAutoReviveDelayMs"   "$PLAYER_AUTO_REVIVE_DELAY_MS"  "$CONF"
 set_conf "Custom.BotAutoRevive"             "$BOT_AUTO_REVIVE"              "$CONF"
 set_conf "Custom.BotAutoReviveDelayMs"      "$BOT_AUTO_REVIVE_DELAY_MS"     "$CONF"
+set_conf "Custom.BotAutoAssignSpec"         "$BOT_AUTO_ASSIGN_SPEC"         "$CONF"
 set_conf "Custom.CraftedGearBoost"                "$CRAFTED_GEAR_BOOST"              "$CONF"
 set_conf "Custom.FoodDrinkRestore"                "$FOOD_DRINK_RESTORE"             "$CONF"
 set_conf "Custom.FoodDrinkRestorePctPer5Sec"      "$FOOD_DRINK_RESTORE_PCT_PER_5SEC" "$CONF"
