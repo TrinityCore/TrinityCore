@@ -363,6 +363,29 @@ already-placed faction-AH auctions.
 
 Key files: `docker/worldserver/entrypoint.sh` (env flag + `set_conf` calls).
 
+## Exile's Reach: restore missing quest-giver relations (sniff-derived)
+
+Status: **in progress — relations staged, needs in-client retest** (2026-07-04)
+
+The back half of the Exile's Reach NPE (from *The Harpy Problem* through the ogre
+siege and Darkmaul entry) shipped in TDB with **no `creature_queststarter`/
+`questender` data** on either faction — the chain limped along on NPE phasing alone,
+which is why the follow-up quest intermittently failed to offer (e.g. **Alaria not
+offering *Who Lurks in the Pit* 55639** at the spider cave — the reported bug).
+
+Fix source: **retail 12.0.7/68275 packet sniffs** (Ymir) of full Alliance + Horde ER
+runs, parsed with **WowPacketParser** (build the whole `.slnx` — the 12.0 module
+carries the modern UpdateObject decoder). `SMSG_QUEST_GIVER_QUEST_DETAILS` /
+`OFFER_REWARD_MESSAGE` events give the true NPC↔quest relations; reconciled against
+our DB, **54 relations were missing** and are added in
+`sql/updates/world/master/2026_07_04_00_world.sql`.
+
+⚠️ Some turn-in NPCs are **phased copies not yet statically spawned** here (Meredy
+Huntswell, Captain Kelra, the phased Garrick/Thrall/Jaina 245xxx). Their relations
+are staged but only fire once the matching phased spawns are added (follow-up, also
+sniff-derived). Full analysis + capture/verify checklists in
+`docs/exiles-reach-audit.md`. Extractor: `tools/extract_quest_relations.awk`.
+
 ## Allied races: Exile's Reach start option (level 1)
 
 Status: **server-side done — needs in-client verification of the toggle** (2026-06-25)
