@@ -129,6 +129,103 @@ Horde-side data. Full template extraction, if needed, is a separate DB2/CASC job
 - Enter **Darkmaul Citadel** and kill **Tunk, Gorgroth, and Ravnyr** (captures
   dungeon spawns + boss ability casts).
 
+## Testing log (issues found in-client)
+
+- **2026-07-04 — Sparring partner evades ranged attackers.** On a night elf hunter,
+  Private Cole (ship sparring NPC, entry **160664**, `npc_cole_ship`, quest "Stand Your
+  Ground" 58209) evades bow shots unless the player stands on top of him. The scripted
+  sparring keeps the NPC near its spot, so a ranged attacker at distance trips the
+  "can't reach victim → evade" behavior. Affects all ranged classes. Fix is AI/flag
+  side (sparring AI in `zone_exiles_reach.cpp` `npc_sparring_partner_exiles_reach`, or a
+  no-evade/large-leash on the sparring creature) — needs a rebuild, so batch it. Horde
+  equivalent: Grunt Throg (`q59927_throg`). Independent of the quest-relation migration.
+
+- **2026-07-04 — Player one-shotting early murlocs.** Night elf hunter kills Murloc
+  Spearhunters/Watershapers in one hit, crit or not. Likely tuning (mob health low
+  and/or player damage high); ties into the Solocraft/scaling north star. Low priority
+  per user; needs a damage/health tuning pass (separate from this slice).
+- **2026-07-04 — Jaina skips quest-offer dialog but grants the quest.** After a murloc
+  quest turn-in, Lady Jaina Proudmoore (entry 156961 / phased 245397, 245686 — relations
+  added in this migration) did NOT play the quest-details dialog/conversation, but the
+  next quest WAS granted. So the mechanical chain works (relation fix flowing); the
+  missing piece is the retail conversation/quest-details presentation (a Conversation/
+  scene our DB likely lacks). Polish, not a blocker.
+
+- **2026-07-04 — Gork the Basher evades/resets mid-fight (same class as Cole).** Gork
+  = entry **156676** = `npc_ogre_overseer` (custom ScriptedAI). Fight goes fine then he
+  evades + full-heals against a kiting hunter. Confirms the evade issue is in the
+  **custom ER combat AI scripts**, not all mobs: the sparring partner overrides
+  `EnterEvadeMode` (zone script line ~340) to suppress evade; `npc_ogre_overseer` (line
+  ~4562) does NOT, so it uses default leash/no-path evade. Fix = add evade suppression /
+  larger leash / ranged handling to the ER combat AIs (C++, rebuild). mmaps for map 2175
+  are present (330 tiles), so it's not missing navmesh.
+- **2026-07-04 — Lindie rescue narration is broken (blank portrait + blank text, then a
+  murloc model).** After saving Lindie Springstock (149899), her portrait-narration
+  Conversation shows a blank portrait and blank dialog, then a murloc appears in the
+  portrait slot. = missing/incorrect **Conversation data** (conversation_template/actors/
+  line + broadcast_text). Same family as the Jaina skipped-dialog issue. **Likely
+  sniff-extractable** — SMSG_CONVERSATION is in the capture; WPP writes ConversationTemplate/
+  Actors/LineTemplates. Enable conversation output and mine both sniffs.
+
+- **2026-07-04 — Giant boar vehicle blocker (Re-sizing 56034 / Ride 55879).** Boar
+  transforms to the giant boar then disappears and can't be ridden — progression blocker.
+  Custom-scripted vehicle sequence (`npc_giant_boar_vehicle_q55879`,
+  `spell_riding_giant_boar_q55879`, `npc_re_sized_boar_q56034`) driven by
+  `SPELL_UPDATE_PHASE_SHIFT` (82238) refreshes. Symptom = boar ends up in a phase the
+  player isn't in (phase-shift not refreshed / vehicle summon in wrong phase). C++/phase
+  fix, rebuild batch. Pattern: the ER **custom vehicle + scripted-combat content** is
+  where most in-client breakage clusters (this, Cole, Gork), vs the data gaps (relations,
+  conversations) which are sniff-fixable.
+
+- **2026-07-04 — Westward camp cluster (multiple issues at the outpost).**
+  (a) **All class quests offered** to a hunter — class "End"/training quests have NO
+  `quest_template_addon` row, so `AllowableClasses` can't gate them. Fix: add
+  AllowableClasses from `QuestV2.db2`. NOTE: this migration added quest-giver relations
+  for 4 of them (59347/59349/59958/60174) which newly exposed those 4 to wrong classes —
+  AllowableClasses neutralizes that.
+  (b) ~~Both factions' NPCs at the same camp~~ **CORRECTED — likely NOT a real bug.**
+  The "wrong" NPCs (incl. undead the player had avoided) **vanished on quest-complete**;
+  once that quest phase cleared, only the correct faction's people remained. So this was
+  a **transient phase-transition state** (lingering undead-quest phase overlapping the
+  camp), not broken faction separation — the phasing DOES separate correctly once the
+  quest advances. (Also means the Horde relations added here aren't causing ongoing
+  cross-faction offers.) CONFIRMED CLOSED — all Horde NPCs (Thrall, troll Provisioner)
+  left with the undead phase; only correct-faction NPCs remain. Not a bug.
+  (c) **Merchants give no quest credit and lack repair + sell-gray — PROGRESSION BLOCKER.**
+  Provisioner NPCs missing VENDOR/REPAIR npcflags + `npc_vendor` data, so "Stocking Up on
+  Supplies" (55194/59950) can't be completed — and a later quest appears to be phase-gated
+  behind it (player got *Who Lurks in the Pit* but "the other quest" won't offer until the
+  supplies quest is done). PRECISE ROOT: multiple phased Quartermaster Richter copies; the
+  phase-active one (**156622**) has npcflag=0 / 0 items, while copies 156800 (641, 2 items)
+  and 167429 (129, 7 items) work — and **none** have the REPAIR flag (4096). 55194's
+  objectives are Type-14 criteria-tree ("buy/sell any item from Quartermaster Richter", ids
+  84860/84855) so `.quest complete` can't credit them (turn-in stays grayed at Jaina 156807,
+  who IS the correct ender).
+  **CORRECTED / DOWNGRADED (player retest):** buy/sell actually WORKS on the correct Richter
+  copy — the criteria credited and 55194 turned in fine. So NOT a hard blocker; the earlier
+  "no credit" was likely the broken phase-copy (156622) or a phase/timing artifact. The
+  "repair" is a **follow-up quest unlocked by completing Stocking Up on Supplies** — NPE
+  teaching vendoring in stages, likely working-as-intended. REMAINING (minor): the broken
+  phase-copy 156622 (no vendor flag/items) may still be reachable in some phase; verify the
+  repair follow-up + sell-gray actually function once unlocked. Not a progression blocker.
+
+- **2026-07-04 — ✅ VERIFIED: Alaria offers "Who Lurks in the Pit" (55639).** The
+  quest-relation migration (2026_07_04_00_world.sql) fixed the reported spider-cave bug
+  in-client. Sniff→relations→SQL pipeline proven end to end.
+
+- **2026-07-04 — Cave (Who Lurks in the Pit 55639) can't be completed — BLOCKER.**
+  (a) Can't right-click the **Thick Cocoon** (GO **339568**, type 10 GOOBER, lockID 3196,
+  interaction spell 313324, no script, 5 spawned) to free trapped members → objective 1
+  stuck. Likely the lock (3196) or interaction spell isn't resolving (Lock.db2 / spell
+  data). (b) The "save Ralia / defeat Hrun" end-of-cave step never triggers because
+  objectives are sequential and (a) blocks it. (c) Even if completed, 55639's ender is
+  **245394 (unspawned phased copy)** → can't turn in. So the cave can now be *offered*
+  (Alaria fix ✅) but not *completed* or *turned in* → this is the natural wall for the
+  test run. Needs: cocoon interaction fix (lock/spell/DB2) + the phased-spawn batch.
+- **2026-07-04 — Repair flag confirmed missing.** No Quartermaster Richter copy has
+  `UNIT_NPC_FLAG_REPAIR` (4096); repair icon absent entirely. Add repair flag to the
+  phase-appropriate Richter. Minor data fix.
+
 ## Verification checklist (after import)
 - Re-run both factions; confirm each quest **auto-offers** with no stall.
 - Confirm **click-to-bandage** on the First Aid wounded.
