@@ -6,9 +6,12 @@ bugs. Goal: a working end-to-end slice — ship crash → beach → inland quest
 Darkmaul Citadel — on both factions.
 
 **Remediation vehicle decided:** regenerate the missing data from a **retail
-packet sniff** (TrinityCore **Ymir** sniffer, build **68275**, same 12.0.5 patch)
-→ **WowPacketParser** → extract the Exile's-Reach slice → merge into the 67823
-world DB. Sniffing is the right tool because everything broken here is *sniffable
+packet sniff** (TrinityCore **Ymir** sniffer, **12.0.7 / build 68275**) →
+**WowPacketParser** (pinned to 68275) → extract the Exile's-Reach slice → merge
+into the 67823 world DB. Note the patch gap: retail is **12.0.7/68275**, the
+server is **12.0.5/67823** — harmless here because Exile's Reach is frozen legacy
+content (quest relations, spellclick, spawns unchanged across 12.0.5→12.0.7); the
+gap only affects systems we are not touching. Sniffing is the right tool because everything broken here is *sniffable
 data*, not bespoke logic. Missing boss scripts are the exception (C++ work the
 sniff informs but does not write).
 
@@ -79,15 +82,43 @@ Monk's Focus, A Druid's Form, A Mage's Knowledge, Hjalmar's Final Execution,
 Resurrecting the Recruits, etc. (58914–59002 / 59951–59972) — are orphaned on both
 factions. May soft-lock a given class's progression.
 
-## What the sniff fills
+## WowPacketParser status (2026-07-04)
 
-| Gap | Sniff fills it? |
+WPP master (`E:/WowPacketParser`, commit 7b744ea, already latest) **works for build
+68275** once the **full solution** is built: `dotnet build WowPacketParser.slnx -c
+Release` compiles the 22 version modules into `bin/Release/Parsers/`. WPP loads
+`Parsers/WowPacketParserModule.V12_0_0_65390.dll` (the 12.0 module with the modern
+UpdateFields handler) at runtime; building only the core `.csproj` omits it and WPP
+falls back to the legacy parser → `EndOfStreamException` on every `SMSG_UPDATE_OBJECT`
+→ empty output. With modules present: 97% parse success, real SQL.
+
+Config for our slice (`bin/Release/WowPacketParser.dll.config`): TargetedDatabase=10
+(Midnight), DumpFormat=4 (SQL Only), enabled flags creature/gameobject/areatrigger/
+playerchoice/trainer.
+
+## What a retail sniff ACTUALLY fills (revised after testing)
+
+Parsing the Alliance panda-monk ER run yielded **spawns (281 creature entries),
+waypoints (212), and phase assignments** — but **no** quest relations, spellclick,
+gossip, or templates. Reason: on modern retail, template/relation data lives in the
+**client DB2/hotfix files, not packets**, and the NPE back-half uses **phased
+scripted offering**, not classic quest-giver relations (which is exactly why our DB —
+derived the same way — lacks them too).
+
+| Gap | Sniff provides? |
 |-----|-----------------|
-| 1 quest-giver relations + phase offering | Yes — `SMSG_QUEST_GIVER_QUEST_LIST`, phase/gossip data |
-| 2 spellclick | Yes — `npc_spellclick_spells` + npcflag |
-| 3 missing gameobjects | Yes — GO spawns/templates |
-| 4 dungeon bosses | Partly — spawns + ability casts inform the scripts; the C++ boss AI must still be written by hand |
-| 5 class "End" quests | Yes — relations + phase offering |
+| 1 quest-giver relations | No (not in packets) — but sniff gives the **per-NPC phase assignment + spawn**, which directly informs the phasing-offer bug |
+| 1 phase offering logic | Partial — `SMSG_PHASE_SHIFT` shows active phases per quest step |
+| 2 spellclick | No — comes from client DB2 (`npc_spellclick_spells`) or hand-authored |
+| 3 missing gameobjects | Spawn positions yes; template rows come from DB2 |
+| 4 dungeon bosses | Spawns + ability casts inform the C++ boss AI (still hand-written) |
+| 5 class "End" quests | No relations; phase/spawn data only |
+
+**Implication:** the sniff is a useful *input* (spawn positions, the "runs up there"
+waypoint path, which phase each quest-giver is in) but is **not** a push-button
+source of the missing relation/spellclick/template rows. The ER fix will be
+substantially **hand-authored**, informed by the sniff + this audit + the existing
+Horde-side data. Full template extraction, if needed, is a separate DB2/CASC job.
 
 ## Capture checklist (make the sniff record everything)
 - **Both factions**, fresh level-1 characters, full runs.
