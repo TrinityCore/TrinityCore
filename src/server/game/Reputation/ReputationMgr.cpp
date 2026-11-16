@@ -89,6 +89,11 @@ FactionState const* ReputationMgr::GetState(FactionEntry const* factionEntry) co
     return factionEntry->CanHaveReputation() ? GetState(factionEntry->ReputationIndex) : nullptr;
 }
 
+bool ReputationMgr::CanGainReputation(FactionEntry const* factionEntry) const
+{
+    return factionEntry->CanHaveReputation() && GetFactionDataIndexForRaceAndClass(factionEntry) >= 0;
+}
+
 bool ReputationMgr::IsAtWar(uint32 faction_id) const
 {
     FactionEntry const* factionEntry = sFactionStore.LookupEntry(faction_id);

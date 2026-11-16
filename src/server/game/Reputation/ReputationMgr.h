@@ -96,6 +96,8 @@ class TC_GAME_API ReputationMgr
             return repItr != _factions.end() ? &repItr->second : nullptr;
         }
 
+        bool CanGainReputation(FactionEntry const* factionEntry) const;
+
         bool IsAtWar(uint32 faction_id) const;
         bool IsAtWar(FactionEntry const* factionEntry) const;
 
