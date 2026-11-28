@@ -5655,18 +5655,18 @@ private:
     uint32 _passiveSpellId;
 };
 
-static std::vector<uint32> PlateSpecializationSpellsWarrior = { 86101, 86110, 86526, 86535 };
-static std::vector<uint32> PlateSpecializationSpellsPaladin = { 86102, 86103, 86525, 86539 };
-static std::vector<uint32> PlateSpecializationSpellsDeathKnight = { 86524, 86113, 86537, 86536 };
-static std::vector<uint32> MailSpecializationSpellsHunter = { 86528, 86538 };
-static std::vector<uint32> MailSpecializationSpellsShaman = { 86099, 86100, 86108, 86529 };
-static std::vector<uint32> LeatherSpecializationSpellsDruid = { 86093, 86096, 86097, 86104, 86530 };
-static std::vector<uint32> LeatherSpecializationSpellsRogue = { 86092, 86531 };
+static std::array<uint32, 4> const PlateSpecializationSpellsWarrior = { 86101, 86110, 86526, 86535 };
+static std::array<uint32, 4> const PlateSpecializationSpellsPaladin = { 86102, 86103, 86525, 86539 };
+static std::array<uint32, 4> const PlateSpecializationSpellsDeathKnight = { 86524, 86113, 86537, 86536 };
+static std::array<uint32, 2> const MailSpecializationSpellsHunter = { 86528, 86538 };
+static std::array<uint32, 4> const MailSpecializationSpellsShaman = { 86099, 86100, 86108, 86529 };
+static std::array<uint32, 5> const LeatherSpecializationSpellsDruid = { 86093, 86096, 86097, 86104, 86530 };
+static std::array<uint32, 2> const LeatherSpecializationSpellsRogue = { 86092, 86531 };
 
 class spell_gen_armor_specialization : public SpellScript
 {
 public:
-    spell_gen_armor_specialization(std::vector<uint32> passiveSpellIds) : SpellScript(), _passiveSpellIds(std::move(passiveSpellIds))
+    spell_gen_armor_specialization(std::span<uint32 const> passiveSpellIds) : SpellScript(), _passiveSpellIds(passiveSpellIds)
     {
     }
 
@@ -5697,7 +5697,7 @@ public:
         OnEffectHitTarget += SpellEffectFn(spell_gen_armor_specialization::HandleDummyEffect, EFFECT_0, SPELL_EFFECT_DUMMY);
     }
 private:
-    std::vector<uint32> _passiveSpellIds;
+    std::span<uint32 const> _passiveSpellIds;
 };
 
 void AddSC_generic_spell_scripts()
