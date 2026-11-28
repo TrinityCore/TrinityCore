@@ -120,6 +120,9 @@ DELETE FROM `spell_script_names` WHERE `ScriptName` IN
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (1219699, 'spell_karesh_phase_dive'),
 (1259207, 'spell_karesh_phase_dive'),
+-- Клиентский Item.csv/ItemEffect.csv: 242371 "Кипучая зи'буча" → 1231999 → 1214374.
+-- 1214374 содержит ауру 260 misc 2339|7, поэтому использует тот же phase-diving скрипт.
+(1214374, 'spell_karesh_phase_dive'),
 (471549, 'spell_karesh_lantern_phase'),
 (1213883, 'spell_karesh_mail_overflow_action'),
 (1240110, 'spell_karesh_malekta_aura');
@@ -143,5 +146,5 @@ INSERT INTO `item_script_names` (`Id`, `ScriptName`) VALUES
 -- SELECT COUNT(*) FROM gossip_menu WHERE MenuID=57023; -- 1
 -- SELECT COUNT(*) FROM gossip_menu_option WHERE MenuID=57023; -- 17
 -- SELECT COUNT(*) FROM gossip_menu_option_locale WHERE MenuID=57023 AND Locale='ruRU'; -- 17
--- SELECT COUNT(*) FROM spell_script_names WHERE ScriptName IN ('spell_karesh_phase_dive','spell_karesh_lantern_phase','spell_karesh_mail_overflow_action','spell_karesh_malekta_aura'); -- 5
+-- SELECT COUNT(*) FROM spell_script_names WHERE ScriptName IN ('spell_karesh_phase_dive','spell_karesh_lantern_phase','spell_karesh_mail_overflow_action','spell_karesh_malekta_aura'); -- 6
 -- SELECT COUNT(*) FROM item_script_names WHERE ScriptName IN ('item_karesh_warrant_lure','item_karesh_coffer_step'); -- 4
