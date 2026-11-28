@@ -179,7 +179,7 @@
 
 ## 11. Правки ядра `src/server/game/**`
 
-Правки разрешены пользователем 2026-11-28: всё необходимое реализуем в `src/server/game/**`, не ограничиваясь `Custom/**` + SQL. Каждую правку фиксируем здесь и проверяем сборкой.
+Правки разрешены пользователем 2026-11-28: всё необходимое реализуем в ядре, включая `src/server/game/**` и необходимые стартовые файлы `src/server/worldserver/**`, не ограничиваясь `Custom/**` + SQL. Каждую правку фиксируем здесь и проверяем сборкой.
 
 - [x] Определить все необходимые изменения в ядре для механик разделов 2–10.
 - [x] Реализовать их в `src/server/game/**`; файл и тип изменения записать в таблице ниже.
@@ -191,6 +191,8 @@
 | `src/server/game/Handlers/MovementHandler.cpp` | Добавлен `#include "ScriptMgr.h"` и вызов `sScriptMgr->OnPlayerJump(plrMover)` в обработчике `CMSG_MOVE_JUMP` | Нужен для подсчёта прыжков Malek'ta (`1240110`) | Полная сборка и загрузка сервера без ошибок по этому файлу |
 | `src/server/game/Scripting/ScriptMgr.h` | Добавлены `virtual void PlayerScript::OnPlayerJump(Player*)` и `void ScriptMgr::OnPlayerJump(Player*)` | Объявление нового хука | Полная сборка `BUILD_EXIT=0` |
 | `src/server/game/Scripting/ScriptMgr.cpp` | Добавлены пустая реализация `PlayerScript::OnPlayerJump` и рассылка `ScriptMgr::OnPlayerJump` через `FOREACH_SCRIPT` | Реализация хука; без пустой базовой реализации получался `LNK2001` во всех PlayerScript | Полная сборка `BUILD_EXIT=0`, линковка `worldserver.exe` успешна |
+| `src/server/worldserver/Main.cpp` | Значения `GitRevision::GetFullVersion()`/`GetHash()` экранируются через `WorldDatabase.EscapeString()` перед `UPDATE version SET core_version..., core_revision...` | После merge в ветку `K'aresh` полная версия содержит апостроф (`K'aresh branch`), из-за чего незаэкранированный SQL давал `ER_PARSE_ERROR` и `ABORT()` при старте; это не контент K'aresh, а совместимость имени ветки | Полная сборка и повторный старт до `ready...`, `DBErrors.log` без новой ошибки `core_revision` |
+| `src/server/game/World/World.cpp` | Значение `GitRevision::GetFullVersion()` экранируется через `LoginDatabase.EscapeString()` перед `INSERT INTO uptime ... revision` | Та же причина: строка версии с апострофом ломала INSERT в `login.uptime` | Полная сборка и повторный старт до `ready...`, `DBErrors.log` без новой ошибки `revision` |
 
 ## 12. SQL и локализация
 
@@ -232,8 +234,9 @@
 
 - [x] Переконфигурировать CMake после добавления `src/server/scripts/Karesh/World/karesh_mechanics.cpp`: `cmake -G Ninja ..`, `Configuring done`, `Generating done`.
 - [x] Полная сборка `worldserver.exe` без ошибок: `BUILD_EXIT=0`.
-- [x] Запуск сервера до состояния `ready...`: лог `TrinityCore rev. 9664fa8d78ac+ ... ready...`.
+- [x] Запуск сервера до состояния `ready...`: лог `TrinityCore rev. 15c7c79c7cf2+ ... (K'aresh branch) ... ready...`.
 - [x] Проверить логи на ошибки загрузки наших скриптов/SQL: ошибок `non-existing TextID`, `reserved id 0`, `Serverside spell ... already loaded`, `Validate()` для K'aresh-скриптов нет.
+- [x] После перехода на ветку `K'aresh` устранить `ER_PARSE_ERROR` при записи строки ревизии с апострофом; повторный старт до `ready...`, в `DBErrors.log` новых ошибок `core_revision`/`revision` нет, значения корректно записаны в `world.version` и `auth.uptime`.
 - [ ] In-game проверить каждую механику из разделов 2–10 по отдельности: требуется клиент 12.1.5.70961 и авторизация на локальном сервере.
 
 ### План in-game проверки

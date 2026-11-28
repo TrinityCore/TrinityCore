@@ -663,7 +663,12 @@ bool StartDB()
         return false;
 
     ///- Insert version info into DB
-    WorldDatabase.PExecute("UPDATE version SET core_version = '{}', core_revision = '{}'", GitRevision::GetFullVersion(), GitRevision::GetHash());        // One-time query
+    // Полная версия может содержать апостроф в имени ветки (например, K'aresh), поэтому экранируем значения.
+    std::string coreVersion = GitRevision::GetFullVersion();
+    std::string coreHash = GitRevision::GetHash();
+    WorldDatabase.EscapeString(coreVersion);
+    WorldDatabase.EscapeString(coreHash);
+    WorldDatabase.PExecute("UPDATE version SET core_version = '{}', core_revision = '{}'", coreVersion, coreHash);        // One-time query
 
     sWorld->LoadDBVersion();
 

@@ -1959,8 +1959,11 @@ bool World::SetInitialWorldSettings()
     TC_LOG_INFO("server.loading", "Initialize game time and timers");
     GameTime::UpdateGameTimers();
 
+    // Полная версия может содержать апостроф в имени ветки (например, K'aresh), поэтому экранируем значение.
+    std::string coreVersion = GitRevision::GetFullVersion();
+    LoginDatabase.EscapeString(coreVersion);
     LoginDatabase.PExecute("INSERT INTO uptime (realmid, starttime, uptime, revision) VALUES({}, {}, 0, '{}')",
-        sRealmList->GetCurrentRealmId().Realm, uint32(GameTime::GetStartTime()), GitRevision::GetFullVersion());    // One-time query
+        sRealmList->GetCurrentRealmId().Realm, uint32(GameTime::GetStartTime()), coreVersion);    // One-time query
 
     m_timers[WUPDATE_AUCTIONS].SetInterval(MINUTE*IN_MILLISECONDS);
     m_timers[WUPDATE_AUCTIONS_PENDING].SetInterval(250);
