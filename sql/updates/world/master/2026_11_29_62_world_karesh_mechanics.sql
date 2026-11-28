@@ -46,7 +46,7 @@ INSERT INTO `creature`
 -- === Реальные фазы для уже добавленных объектов и редких NPC phase diving ===
 UPDATE `creature` SET `PhaseId`=2339 WHERE `guid` IN
 (2738000006, 2738000007, 2738000008, 2738000009, 2738000010, 2738000011, 2738000012,
- 2738000013, 2738000014, 2738000015, 2738000017, 2738000018, 2738000019);
+ 2738000013, 2738000014, 2738000015, 2738000016, 2738000017, 2738000018, 2738000019);
 
 UPDATE `gameobject` SET `PhaseId`=2339 WHERE `guid` IN
 (2738001017, 2738001018, 2738001019, 2738001020, 2738001021, 2738001022, 2738001023,
@@ -62,9 +62,9 @@ UPDATE `gameobject_template` SET `ScriptName`='go_karesh_ancient_coffer', `Verif
 UPDATE `gameobject_template` SET `ScriptName`='go_karesh_mail_overflow', `VerifiedBuild`=69497 WHERE `entry`=503837;
 
 -- === Привязка скриптов к NPC ===
-UPDATE `creature_template` SET `ScriptName`='npc_karesh_brother', `npcflag`=1 WHERE `entry` IN (234112, 234113, 234075);
-UPDATE `creature_template` SET `ScriptName`='npc_karesh_iyha', `npcflag`=1 WHERE `entry`=233881;
-UPDATE `creature_template` SET `ScriptName`='npc_karesh_phase_guardian', `npcflag`=1 WHERE `entry`=247046;
+UPDATE `creature_template` SET `ScriptName`='npc_karesh_brother', `npcflag`=1, `VerifiedBuild`=69497 WHERE `entry` IN (234112, 234113, 234075);
+UPDATE `creature_template` SET `ScriptName`='npc_karesh_iyha', `npcflag`=1, `VerifiedBuild`=69497 WHERE `entry`=233881;
+UPDATE `creature_template` SET `ScriptName`='npc_karesh_phase_guardian', `npcflag`=1, `VerifiedBuild`=69497 WHERE `entry`=247046;
 
 -- === Меню фазового кондуита (серверные ID из свободного диапазона) ===
 -- Английские названия взяты из Wowhead /way, русские — из клиентской локали AreaTable.csv
@@ -114,6 +114,69 @@ INSERT INTO `gossip_menu_option_locale` (`MenuID`, `OptionID`, `Locale`, `Option
 (57023, 15, 'ruRU', 'Фазовое странствие', NULL),
 (57023, 16, 'ruRU', 'Exit Phase Diving', NULL);
 
+-- Явная английская локаль: ядро берёт базовый enUS из OptionText, но строки храним для полноты локализации.
+DELETE FROM `gossip_menu_option_locale` WHERE `MenuID`=57023 AND `Locale`='enUS';
+INSERT INTO `gossip_menu_option_locale` (`MenuID`, `OptionID`, `Locale`, `OptionText`, `BoxText`) VALUES
+(57023, 0, 'enUS', 'Overlook Zo''Shuul', NULL),
+(57023, 1, 'enUS', 'North Sufaad', NULL),
+(57023, 2, 'enUS', 'Serrated Peaks', NULL),
+(57023, 3, 'enUS', 'Shadow Point', NULL),
+(57023, 4, 'enUS', 'Shan''adorah', NULL),
+(57023, 5, 'enUS', 'Tazavesh', NULL),
+(57023, 6, 'enUS', 'The Oasis', NULL),
+(57023, 7, 'enUS', 'Vanquisher''s Wake', NULL),
+(57023, 8, 'enUS', 'Arena', NULL),
+(57023, 9, 'enUS', 'Fracture of Laacuna North', NULL),
+(57023, 10, 'enUS', 'Untethered Space', NULL),
+(57023, 11, 'enUS', 'Lunnall River', NULL),
+(57023, 12, 'enUS', 'Naakroa', NULL),
+(57023, 13, 'enUS', 'Ruins of Yaathron', NULL),
+(57023, 14, 'enUS', 'Hosaas'' Rest', NULL),
+(57023, 15, 'enUS', 'Enter Phase Diving', NULL),
+(57023, 16, 'enUS', 'Exit Phase Diving', NULL);
+
+-- === Диалоги Ihya и братьев: тексты из hotfixes.broadcast_text (ID 277581/277588/277591/277592/277896) ===
+-- Авторитетных gossip_menu/npc_text ID в клиенте нет, поэтому menu/npc_text используют свободный диапазон.
+-- options текста "Your brother is looking for you." и "<Return Ihya's lantern.>" взяты из Warcraft Wiki;
+-- русской локали для этих options в клиенте нет, поэтому в ruRU оставлен английский текст без выдумывания перевода.
+DELETE FROM `npc_text` WHERE `ID` BETWEEN 57024 AND 57028;
+INSERT INTO `npc_text` (`ID`, `Probability0`, `BroadcastTextID0`, `VerifiedBuild`) VALUES
+(57024, 1, 277581, 69497), -- Ihya: Have you seen my brothers?
+(57025, 1, 277588, 69497), -- Sahra: They should have grown old in our shade...
+(57026, 1, 277591, 69497), -- Naji: Our children, they were water through our fingers.
+(57027, 1, 277592, 69497), -- M'alim: They return. Grown, changed, but they return.
+(57028, 1, 277896, 69497); -- Ihya: The four of us reunited...
+
+DELETE FROM `gossip_menu` WHERE `MenuID` BETWEEN 57024 AND 57028;
+INSERT INTO `gossip_menu` (`MenuID`, `TextID`, `VerifiedBuild`) VALUES
+(57024, 57024, 69497), -- Ihya, приветствие
+(57025, 57025, 69497), -- Sahra
+(57026, 57026, 69497), -- Naji
+(57027, 57027, 69497), -- M'alim
+(57028, 57028, 69497); -- Ihya, финальное меню
+
+DELETE FROM `gossip_menu_option` WHERE `MenuID` BETWEEN 57024 AND 57028;
+INSERT INTO `gossip_menu_option`
+(`MenuID`, `GossipOptionID`, `OptionID`, `OptionNpc`, `OptionText`, `OptionBroadcastTextID`, `Language`, `Flags`, `ActionMenuID`, `ActionPoiID`, `BoxCoded`, `BoxMoney`, `VerifiedBuild`) VALUES
+(57025, 139821, 0, 0, 'Your brother is looking for you.', 0, 0, 0, 0, 0, 0, 0, 69497),
+(57026, 139822, 0, 0, 'Your brother is looking for you.', 0, 0, 0, 0, 0, 0, 0, 69497),
+(57027, 139823, 0, 0, 'Your brother is looking for you.', 0, 0, 0, 0, 0, 0, 0, 69497),
+(57028, 139824, 0, 0, '<Return Ihya''s lantern.>', 0, 0, 0, 0, 0, 0, 0, 69497);
+
+DELETE FROM `gossip_menu_option_locale` WHERE `MenuID` BETWEEN 57024 AND 57028 AND `Locale`='ruRU';
+INSERT INTO `gossip_menu_option_locale` (`MenuID`, `OptionID`, `Locale`, `OptionText`, `BoxText`) VALUES
+(57025, 0, 'ruRU', 'Your brother is looking for you.', NULL),
+(57026, 0, 'ruRU', 'Your brother is looking for you.', NULL),
+(57027, 0, 'ruRU', 'Your brother is looking for you.', NULL),
+(57028, 0, 'ruRU', '<Return Ihya''s lantern.>', NULL);
+
+DELETE FROM `gossip_menu_option_locale` WHERE `MenuID` BETWEEN 57024 AND 57028 AND `Locale`='enUS';
+INSERT INTO `gossip_menu_option_locale` (`MenuID`, `OptionID`, `Locale`, `OptionText`, `BoxText`) VALUES
+(57025, 0, 'enUS', 'Your brother is looking for you.', NULL),
+(57026, 0, 'enUS', 'Your brother is looking for you.', NULL),
+(57027, 0, 'enUS', 'Your brother is looking for you.', NULL),
+(57028, 0, 'enUS', '<Return Ihya''s lantern.>', NULL);
+
 -- === SpellScript и ItemScript ===
 DELETE FROM `spell_script_names` WHERE `ScriptName` IN
 ('spell_karesh_phase_dive', 'spell_karesh_lantern_phase', 'spell_karesh_mail_overflow_action', 'spell_karesh_malekta_aura');
@@ -134,11 +197,40 @@ INSERT INTO `item_script_names` (`Id`, `ScriptName`) VALUES
 (233794, 'item_karesh_coffer_step'),
 (233799, 'item_karesh_coffer_step');
 
+-- === Недельная награда Phase Diving: квест 91093 "More Than Just a Phase" ===
+-- Источники: Wowhead guide 30314 / Warcraft Wiki; faction 2658 "K'areshi Trust" и
+-- currency 3303 "Untethered Coin" подтверждены клиентскими Faction.csv/CurrencyTypes.csv.
+-- В QuestFactionReward.csv нет значения 300, поэтому точные 300 репутации заданы
+-- через RewardFactionOverride1=30000 (серверная форма override/100, без бонусов).
+UPDATE `quest_template` SET
+  `RewardFactionID1`=2658,
+  `RewardFactionValue1`=0,
+  `RewardFactionOverride1`=30000,
+  `RewardCurrencyID1`=3303,
+  `RewardCurrencyQty1`=7,
+  `VerifiedBuild`=69497
+WHERE `ID`=91093;
+
+-- Стартер/финишер недельного задания из гайда: Shad'anis и Constable Zo'ardaz.
+DELETE FROM `creature_queststarter` WHERE `quest`=91093;
+INSERT INTO `creature_queststarter` (`id`, `quest`, `VerifiedBuild`) VALUES
+(241624, 91093, 69497),
+(238255, 91093, 69497);
+
+DELETE FROM `creature_questender` WHERE `quest`=91093;
+INSERT INTO `creature_questender` (`id`, `quest`, `VerifiedBuild`) VALUES
+(241624, 91093, 69497),
+(238255, 91093, 69497);
+
+-- Для выдачи/сдачи квеста NPC нужен флаг QUESTGIVER; остальные флаги сохраняем.
+UPDATE `creature_template` SET `npcflag`=`npcflag` | 2, `VerifiedBuild`=69497
+WHERE `entry` IN (241624, 238255);
+
 -- VERIFY ожидаемые результаты:
 -- SELECT COUNT(*) FROM gameobject WHERE guid BETWEEN 2738002001 AND 2738002021; -- 21
 -- SELECT COUNT(*) FROM creature WHERE guid BETWEEN 2738000020 AND 2738000023; -- 4
 -- SELECT COUNT(*) FROM gameobject WHERE guid=2738001004; -- 0
--- SELECT COUNT(*) FROM creature WHERE PhaseId=2339 AND guid BETWEEN 2738000001 AND 2738000019; -- 13
+-- SELECT COUNT(*) FROM creature WHERE PhaseId=2339 AND guid BETWEEN 2738000001 AND 2738000019; -- 14
 -- SELECT COUNT(*) FROM gameobject WHERE PhaseId=2339 AND guid BETWEEN 2738001001 AND 2738001038; -- 17
 -- SELECT COUNT(*) FROM gameobject_template WHERE ScriptName IN ('go_karesh_phase_conduit','go_karesh_flickering_lantern','go_karesh_elemental_brazier','go_karesh_ancient_coffer','go_karesh_mail_overflow'); -- 8
 -- SELECT COUNT(*) FROM gameobject_template WHERE entry IN (503267,516991,527623,544149) AND Data19=57023; -- 4
@@ -146,5 +238,15 @@ INSERT INTO `item_script_names` (`Id`, `ScriptName`) VALUES
 -- SELECT COUNT(*) FROM gossip_menu WHERE MenuID=57023; -- 1
 -- SELECT COUNT(*) FROM gossip_menu_option WHERE MenuID=57023; -- 17
 -- SELECT COUNT(*) FROM gossip_menu_option_locale WHERE MenuID=57023 AND Locale='ruRU'; -- 17
+-- SELECT COUNT(*) FROM gossip_menu_option_locale WHERE MenuID=57023 AND Locale='enUS'; -- 17
+-- SELECT COUNT(*) FROM npc_text WHERE ID BETWEEN 57024 AND 57028; -- 5
+-- SELECT COUNT(*) FROM gossip_menu WHERE MenuID BETWEEN 57024 AND 57028; -- 5
+-- SELECT COUNT(*) FROM gossip_menu_option WHERE MenuID BETWEEN 57024 AND 57028; -- 4
+-- SELECT COUNT(*) FROM gossip_menu_option_locale WHERE MenuID BETWEEN 57024 AND 57028 AND Locale='ruRU'; -- 4
+-- SELECT COUNT(*) FROM gossip_menu_option_locale WHERE MenuID BETWEEN 57024 AND 57028 AND Locale='enUS'; -- 4
 -- SELECT COUNT(*) FROM spell_script_names WHERE ScriptName IN ('spell_karesh_phase_dive','spell_karesh_lantern_phase','spell_karesh_mail_overflow_action','spell_karesh_malekta_aura'); -- 6
 -- SELECT COUNT(*) FROM item_script_names WHERE ScriptName IN ('item_karesh_warrant_lure','item_karesh_coffer_step'); -- 4
+-- SELECT COUNT(*) FROM quest_template WHERE ID=91093 AND RewardFactionID1=2658 AND RewardFactionOverride1=30000 AND RewardCurrencyID1=3303 AND RewardCurrencyQty1=7; -- 1
+-- SELECT COUNT(*) FROM creature_queststarter WHERE quest=91093 AND id IN (241624,238255); -- 2
+-- SELECT COUNT(*) FROM creature_questender WHERE quest=91093 AND id IN (241624,238255); -- 2
+-- SELECT COUNT(*) FROM creature_template WHERE entry IN (241624,238255) AND (`npcflag` & 2)<>0; -- 2

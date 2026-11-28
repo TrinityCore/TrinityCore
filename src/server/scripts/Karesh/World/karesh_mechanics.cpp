@@ -55,6 +55,11 @@ constexpr uint32 SPELL_UPDATE_INTERACTIONS = 408061;
 constexpr uint32 SPELL_ELEMENTAL_UNION = 1240402;
 
 constexpr uint32 GO_PHASE_CONDUIT_MENU = 57023;
+constexpr uint32 MENU_IHYA_GREETING = 57024;
+constexpr uint32 MENU_SAHRA = 57025;
+constexpr uint32 MENU_NAJI = 57026;
+constexpr uint32 MENU_MALIM = 57027;
+constexpr uint32 MENU_IHYA_FINAL = 57028;
 
 constexpr uint32 NPC_IHYA = 233881;
 constexpr uint32 NPC_NAJI = 234112;
@@ -143,6 +148,13 @@ void ClearPlayerProgress(Player* player)
     MailProgress.erase(key);
     CofferProgress.erase(key);
     JumpProgress.erase(key);
+}
+
+void SendKareshGossip(Player* player, WorldObject* source, uint32 menuId)
+{
+    player->PlayerTalkClass->ClearMenus();
+    player->PrepareGossipMenu(source, menuId, true);
+    player->SendPreparedGossip(source);
 }
 } // namespace KareshMechanics
 
@@ -371,18 +383,46 @@ public:
 
     void UpdateAI(uint32 /*diff*/) override { }
 
-    bool OnGossipHello(Player* player) override
+    uint8 GetProgressBit() const
     {
-        uint8 bit = 0;
         switch (me->GetEntry())
         {
-            case NPC_NAJI:  bit = 0x01; break;
-            case NPC_MALIM: bit = 0x02; break;
-            case NPC_SAHRA: bit = 0x04; break;
-            default: return true;
+            case NPC_NAJI:  return 0x01;
+            case NPC_MALIM: return 0x02;
+            case NPC_SAHRA: return 0x04;
+            default:        return 0;
         }
+    }
+
+    uint32 GetGossipMenuId() const
+    {
+        switch (me->GetEntry())
+        {
+            case NPC_NAJI:  return MENU_NAJI;
+            case NPC_MALIM: return MENU_MALIM;
+            case NPC_SAHRA: return MENU_SAHRA;
+            default:        return 0;
+        }
+    }
+
+    bool OnGossipHello(Player* player) override
+    {
+        uint32 const menuId = GetGossipMenuId();
+        if (!menuId)
+            return true;
+
+        SendKareshGossip(player, me, menuId);
+        return true;
+    }
+
+    bool OnGossipSelect(Player* player, uint32 /*menuId*/, uint32 gossipListId) override
+    {
+        uint8 const bit = GetProgressBit();
+        if (!bit || gossipListId != 0)
+            return false;
 
         IhyaProgress[player->GetGUID().GetCounter()] |= bit;
+        player->PlayerTalkClass->SendCloseGossip();
         return true;
     }
 };
@@ -396,16 +436,32 @@ public:
 
     bool OnGossipHello(Player* player) override
     {
+        uint8 const progress = IhyaProgress[player->GetGUID().GetCounter()];
+
+        if ((progress & 0x07) == 0x07 && !(progress & 0x08))
+            SendKareshGossip(player, me, MENU_IHYA_FINAL);
+        else
+            SendKareshGossip(player, me, MENU_IHYA_GREETING);
+
+        return true;
+    }
+
+    bool OnGossipSelect(Player* player, uint32 menuId, uint32 gossipListId) override
+    {
+        if (menuId != MENU_IHYA_FINAL || gossipListId != 0)
+            return false;
+
         uint8& progress = IhyaProgress[player->GetGUID().GetCounter()];
+        if ((progress & 0x07) == 0x07 && !(progress & 0x08))
+        {
+            if (!player->FindNearestGameObject(GO_GIFT_OF_BROTHERS, 30.0f, true))
+                player->SummonGameObject(GO_GIFT_OF_BROTHERS, IhyaPos, QuaternionData::fromOrientation(0.f), Seconds(300));
 
-        if ((progress & 0x07) != 0x07 || (progress & 0x08))
-            return true;
+            player->RemoveAura(SPELL_FLICKERING_LANTERN);
+            progress |= 0x08;
+        }
 
-        if (!player->FindNearestGameObject(GO_GIFT_OF_BROTHERS, 30.0f, true))
-            player->SummonGameObject(GO_GIFT_OF_BROTHERS, IhyaPos, QuaternionData::fromOrientation(0.f), Seconds(300));
-
-        player->RemoveAura(SPELL_FLICKERING_LANTERN);
-        progress |= 0x08;
+        player->PlayerTalkClass->SendCloseGossip();
         return true;
     }
 };
