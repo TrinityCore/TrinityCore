@@ -8197,6 +8197,54 @@ void Player::RemovedInsignia(Player* looterPlr)
     looterPlr->SendLoot(*bones->m_loot);
 }
 
+static constexpr std::array<uint32, 3> PlateSpecializationSpellsWarrior = { 86101, 86110, 86535 };
+static constexpr std::array<uint32, 3> PlateSpecializationSpellsPaladin = { 86102, 86103, 86539 };
+static constexpr std::array<uint32, 3> PlateSpecializationSpellsDeathKnight = { 86113, 86537, 86536 };
+static constexpr std::array<uint32, 1> MailSpecializationSpellsHunter = { 86538 };
+static constexpr std::array<uint32, 3> MailSpecializationSpellsShaman = { 86099, 86100, 86108 };
+static constexpr std::array<uint32, 4> LeatherSpecializationSpellsDruid = { 86093, 86096, 86097, 86104 };
+static constexpr std::array<uint32, 1> LeatherSpecializationSpellsRogue = { 86092 };
+
+static constexpr std::array<std::span<uint32 const>, MAX_CLASSES> ArmorSpecializationSpells =
+{
+    std::span<uint32 const>(),
+    PlateSpecializationSpellsWarrior,       // Warrior
+    PlateSpecializationSpellsPaladin,       // Paladin
+    MailSpecializationSpellsHunter,         // Hunter
+    LeatherSpecializationSpellsRogue,       // Rogue
+    std::span<uint32 const>(),              // Priest
+    PlateSpecializationSpellsDeathKnight,   // Death Knight
+    MailSpecializationSpellsShaman,         // Shaman
+    std::span<uint32 const>(),              // Mage
+    std::span<uint32 const>(),              // Warlock
+    std::span<uint32 const>(),
+    LeatherSpecializationSpellsDruid,       // Druid
+    std::span<uint32 const>(),
+    std::span<uint32 const>(),
+    std::span<uint32 const>()
+};
+
+void Player::UpdateArmorSpecialization()
+{
+    if (!HasLearnedArmorSpecialization())
+        return;
+
+    ConditionSourceInfo condInfo = ConditionSourceInfo(this, this);
+    for (uint32 passiveSpellId : ArmorSpecializationSpells[GetClass()])
+    {
+        // Check if the current specialization and shapeshift form are still valid. Handled via condition scripts
+        if (!sConditionMgr->IsObjectMeetingNotGroupedConditions(CONDITION_SOURCE_TYPE_SPELL, passiveSpellId, condInfo))
+        {
+            if (Aura* aura = GetAura(passiveSpellId))
+                aura->Remove();
+            continue;
+        }
+
+        if (!HasAura(passiveSpellId) && HasItemFitToSpellRequirements(sSpellMgr->AssertSpellInfo(passiveSpellId, DIFFICULTY_NONE)))
+            AddAura(passiveSpellId, this);
+    }
+}
+
 void Player::SendLootRelease(ObjectGuid guid) const
 {
     WorldPackets::Loot::LootReleaseResponse packet;
@@ -10929,6 +10977,7 @@ Item* Player::EquipItem(uint16 pos, Item* pItem, bool update)
     UpdateCriteria(CriteriaType::EquipItemInSlot, slot, pItem->GetEntry());
 
     UpdateAverageItemLevelEquipped();
+    UpdateArmorSpecialization();
 
     return pItem;
 }
@@ -17591,6 +17640,8 @@ bool Player::LoadFromDB(ObjectGuid guid, CharacterDatabaseQueryHolder const& hol
     m_questObjectiveCriteriaMgr->CheckAllQuestObjectiveCriteria(this);
 
     PushQuests();
+
+    UpdateArmorSpecialization();
 
     return true;
 }
@@ -27704,6 +27755,30 @@ bool Player::CanUseMastery() const
     return HasSpell(MasterySpells[GetClass()]);
 }
 
+std::array<uint32, MAX_CLASSES> ArmorSpecializationPassiveSpells =
+{
+    0,
+    86526,  // Warrior
+    86525,  // Paladin
+    86528,  // Hunter
+    86531,  // Rogue
+    0,  // Priest
+    86524,  // Death Knight
+    86529,  // Shaman
+    0,  // Mage
+    0,  // Warlock
+    0,
+    86530,  // Druid
+    0,
+    0,
+    0
+};
+
+bool Player::HasLearnedArmorSpecialization() const
+{
+    return HasSpell(ArmorSpecializationPassiveSpells[GetClass()]);
+}
+
 void Player::SendSupercededSpell(uint32 oldSpell, uint32 newSpell) const
 {
     WorldPackets::Spells::SupercededSpells supercededSpells;
@@ -28029,6 +28104,8 @@ void Player::SetPrimaryTalentTree(uint32 talentTabId, bool withUpdate /*= false*
 
     if (withUpdate)
         SendTalentsInfoData();
+
+    UpdateArmorSpecialization();
 }
 
 uint32 Player::GetPrimaryTalentTree() const

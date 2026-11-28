@@ -2032,6 +2032,10 @@ void AuraEffect::HandleAuraModShapeshift(AuraApplication const* aurApp, uint8 mo
             if (Item* pItem = target->ToPlayer()->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
                 target->ToPlayer()->_ApplyWeaponDamage(EQUIPMENT_SLOT_MAINHAND, pItem, nullptr, apply);
         }
+
+        // Armor specialization changes between stamina and agility bonus based on the shapeshift form
+        if (Player* playerTarget = target->ToPlayer())
+            playerTarget->UpdateArmorSpecialization();
     }
 
     // stop handling the effect if it was removed by linked event

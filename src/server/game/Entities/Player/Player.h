@@ -2049,6 +2049,7 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         void UpdateVersatilityDamageDone();
         void UpdateHealingDonePercentMod();
         bool CanUseMastery() const;
+        bool HasLearnedArmorSpecialization() const;
 
         void CalculateMinMaxDamage(WeaponAttackType attType, bool normalized, bool addTotalPct, float& minDamage, float& maxDamage) const override;
 
@@ -2094,6 +2095,8 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         void RemoveLootRoll(LootRoll* roll);
 
         void RemovedInsignia(Player* looterPlr);
+
+        void UpdateArmorSpecialization();
 
         WorldSession* GetSession() const { return m_session; }
 
