@@ -597,7 +597,7 @@ void ThreatManager::UpdateVictim()
     if (newHighest || _updateFlags.HasFlag(ThreatListClientUpdateFlags::UpdateNeeded))
     {
         SendThreatListToClients(newHighest);
-        _updateFlags = ThreatListClientUpdateFlags::None;
+        _updateFlags.RemoveFlag(ThreatListClientUpdateFlags::UpdateNeeded | ThreatListClientUpdateFlags::ForceHighestUpdate);
     }
 
     ProcessAIUpdates();
