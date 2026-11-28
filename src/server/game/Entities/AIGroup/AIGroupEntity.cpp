@@ -32,7 +32,7 @@ namespace
     AIGroupMap AIGroupMaps;
 }
 
-static void TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script)
+void AIGroup::TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script)
 {
     if (!unit)
         return;
@@ -122,7 +122,8 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
     if (AIGroup* group = GetAIGroupByMainMemberGuid(unit->GetMap(), mainMember.Guid, mainMember.Type))
     {
         group->GetScript()->SetActor(unit);
-        TriggerSpawnEvents(unit, group->GetScript());
+        if (!creature || creature->GetAIName() != "AIGroup")
+            TriggerSpawnEvents(unit, group->GetScript());
         return;
     }
 
@@ -135,7 +136,8 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
         return;
 
     group->GetScript()->SetActor(unit);
-    TriggerSpawnEvents(unit, group->GetScript());
+    if (!creature || creature->GetAIName() != "AIGroup")
+        TriggerSpawnEvents(unit, group->GetScript());
     AddAIGroup(std::move(group));
 }
 

@@ -117,6 +117,7 @@ void AIGroupCreature::JustAppeared()
     CreatureAI::JustAppeared();
 
     GetScript()->NotifyTriggers(ActionTriggers::OnSpawn);
+    AIGroup::TriggerSpawnEvents(me, GetScript());
 }
 
 void AIGroupCreature::ReceiveEmote(Player* player, uint32 textEmote)
