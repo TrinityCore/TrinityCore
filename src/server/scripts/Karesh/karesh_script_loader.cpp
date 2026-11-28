@@ -21,6 +21,9 @@
 void AddSC_boss_azhiccar();
 void AddSC_instance_ecodome_aldani();
 
+// World mechanics
+void AddSC_karesh_mechanics();
+
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
 void AddKareshScripts()
@@ -28,4 +31,7 @@ void AddKareshScripts()
     // Eco-Dome Aldani
     AddSC_boss_azhiccar();
     AddSC_instance_ecodome_aldani();
+
+    // World mechanics
+    AddSC_karesh_mechanics();
 }
