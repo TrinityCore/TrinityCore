@@ -5655,6 +5655,50 @@ private:
     uint32 _passiveSpellId;
 };
 
+static std::vector<uint32> PlateSpecializationSpellsWarrior = { 86101, 86110, 86526, 86535 };
+static std::vector<uint32> PlateSpecializationSpellsPaladin = { 86102, 86103, 86525, 86539 };
+static std::vector<uint32> PlateSpecializationSpellsDeathKnight = { 86524, 86113, 86537, 86536 };
+static std::vector<uint32> MailSpecializationSpellsHunter = { 86528, 86538 };
+static std::vector<uint32> MailSpecializationSpellsShaman = { 86099, 86100, 86108, 86529 };
+static std::vector<uint32> LeatherSpecializationSpellsDruid = { 86093, 86096, 86097, 86104, 86530 };
+static std::vector<uint32> LeatherSpecializationSpellsRogue = { 86092, 86531 };
+
+class spell_gen_armor_specialization : public SpellScript
+{
+public:
+    spell_gen_armor_specialization(std::vector<uint32> passiveSpellIds) : SpellScript(), _passiveSpellIds(std::move(passiveSpellIds))
+    {
+    }
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo(_passiveSpellIds);
+    }
+
+    void HandleDummyEffect(SpellEffIndex /*effIndex*/)
+    {
+        if (Player* player = Object::ToPlayer(GetCaster()))
+        {
+            for (uint32 passiveSpellId : _passiveSpellIds)
+            {
+                player->LearnSpell(passiveSpellId, false, 0, true);
+            }
+        }
+    }
+
+    bool Load() override
+    {
+        return GetCaster()->IsPlayer();
+    }
+
+    void Register() override
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_gen_armor_specialization::HandleDummyEffect, EFFECT_0, SPELL_EFFECT_DUMMY);
+    }
+private:
+    std::vector<uint32> _passiveSpellIds;
+};
+
 void AddSC_generic_spell_scripts()
 {
     RegisterSpellScript(spell_gen_absorb0_hitlimit1);
@@ -5856,4 +5900,11 @@ void AddSC_generic_spell_scripts()
     RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_shaman", SPELL_MASTERY_PASSIVE_SHAMAN);
     RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_warlock", SPELL_MASTERY_PASSIVE_WARLOCK);
     RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_warrior", SPELL_MASTERY_PASSIVE_WARRIOR);
+    RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_plate_specialization_death_knight", PlateSpecializationSpellsDeathKnight);
+    RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_plate_specialization_warrior", PlateSpecializationSpellsWarrior);
+    RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_plate_specialization_paladin", PlateSpecializationSpellsPaladin);
+    RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_mail_specialization_shaman", MailSpecializationSpellsShaman);
+    RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_mail_specialization_hunter", MailSpecializationSpellsHunter);
+    RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_leather_specialization_druid", LeatherSpecializationSpellsDruid);
+    RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_leather_specialization_rogue", LeatherSpecializationSpellsRogue);
 }
