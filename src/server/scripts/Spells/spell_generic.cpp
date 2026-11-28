@@ -5670,6 +5670,11 @@ public:
     {
     }
 
+    bool Load() override
+    {
+        return GetCaster()->IsPlayer();
+    }
+
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
         return ValidateSpellInfo(_passiveSpellIds);
@@ -5686,10 +5691,6 @@ public:
         }
     }
 
-    bool Load() override
-    {
-        return GetCaster()->IsPlayer();
-    }
 
     void Register() override
     {
