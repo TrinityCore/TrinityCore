@@ -16,6 +16,7 @@
  */
 
 #include "Map.h"
+#include "AIGroupEntity.h"
 #include "Battleground.h"
 #include "CellImpl.h"
 #include "ChatPackets.h"

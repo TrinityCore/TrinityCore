@@ -26,12 +26,6 @@
 #include "ByteBuffer.h"
 #include <unordered_map>
 
-namespace
-{
-    using AIGroupMap = std::unordered_multimap<ObjectGuid::LowType, std::unique_ptr<AIGroup>>;
-    AIGroupMap AIGroupMaps;
-}
-
 void AIGroup::TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script)
 {
     if (!unit)
@@ -87,7 +81,7 @@ AIGroup* AIGroup::GetAIGroupByMainMemberGuid(Map* map, ObjectGuid::LowType mainM
     if (!map)
         return nullptr;
 
-    auto const [groupBegin, groupEnd] = AIGroupMaps.equal_range(mainMemberGuid);
+    auto const [groupBegin, groupEnd] = map->AIGroupHolder.equal_range(mainMemberGuid);
     for (auto groupItr = groupBegin; groupItr != groupEnd; ++groupItr)
         if (groupItr->second->GetMap() == map && groupItr->second->GetMainMemberType() == mainMemberType)
             return groupItr->second.get();
@@ -97,7 +91,9 @@ AIGroup* AIGroup::GetAIGroupByMainMemberGuid(Map* map, ObjectGuid::LowType mainM
 
 void AIGroup::AddAIGroup(std::unique_ptr<AIGroup> group)
 {
-    AIGroupMaps.emplace(group->GetMainMemberGuid(), std::move(group));
+    Map* map = group->GetMap();
+    ObjectGuid::LowType mainMemberGuid = group->GetMainMemberGuid();
+    map->AIGroupHolder.emplace(mainMemberGuid, std::move(group));
 }
 
 void AIGroup::AddUnitToAIGroup(WorldObject* unit)
@@ -167,11 +163,12 @@ void AIGroup::RemoveUnitFromAIGroup(WorldObject* unit)
     if (!mainMember.Guid)
         mainMember = { spawnId, memberType };
 
-    auto [groupBegin, groupEnd] = AIGroupMaps.equal_range(mainMember.Guid);
+    Map* map = unit->FindMap();
+    auto [groupBegin, groupEnd] = map->AIGroupHolder.equal_range(mainMember.Guid);
     for (auto groupItr = groupBegin; groupItr != groupEnd; ++groupItr)
     {
         AIGroup* group = groupItr->second.get();
-        if (group->GetMap() != unit->FindMap() || group->GetMainMemberType() != mainMember.Type)
+        if (group->GetMap() != map || group->GetMainMemberType() != mainMember.Type)
             continue;
 
         bool hasRemainingMembers = false;
@@ -201,7 +198,7 @@ void AIGroup::RemoveUnitFromAIGroup(WorldObject* unit)
 
         if (!hasRemainingMembers)
         {
-            AIGroupMaps.erase(groupItr);
+            map->AIGroupHolder.erase(groupItr);
             return;
         }
     }
