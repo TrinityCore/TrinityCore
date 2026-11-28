@@ -5627,9 +5627,8 @@ enum MasteryPassiveSpells
 class spell_gen_mastery : public SpellScript
 {
 public:
-    spell_gen_mastery(uint32 passiveSpellId) : SpellScript()
+    spell_gen_mastery(uint32 passiveSpellId) : SpellScript(), _passiveSpellId(passiveSpellId)
     {
-        _passiveSpellId = passiveSpellId;
     }
 
     bool Load() override
