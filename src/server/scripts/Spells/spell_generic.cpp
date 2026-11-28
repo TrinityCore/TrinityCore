@@ -5600,6 +5600,63 @@ class spell_gen_will_to_survive : public SpellScript
     }
 };
 
+enum MasteryPassiveSpells
+{
+    SPELL_MASTERY_PASSIVE_MAGE          = 86473,
+    SPELL_MASTERY_PASSIVE_DRUID         = 86470,
+    SPELL_MASTERY_PASSIVE_DEATH_KNIGHT  = 86471,
+    SPELL_MASTERY_PASSIVE_HUNTER        = 86472,
+    SPELL_MASTERY_PASSIVE_PALADIN       = 86474,
+    SPELL_MASTERY_PASSIVE_PRIEST        = 86475,
+    SPELL_MASTERY_PASSIVE_ROGUE         = 86476,
+    SPELL_MASTERY_PASSIVE_SHAMAN        = 86477,
+    SPELL_MASTERY_PASSIVE_WARLOCK       = 86478,
+    SPELL_MASTERY_PASSIVE_WARRIOR       = 86479
+};
+
+// 86467 - Mastery
+// 87491 - Mastery
+// 87492 - Mastery
+// 87493 - Mastery
+// 87494 - Mastery
+// 87495 - Mastery
+// 87496 - Mastery
+// 87497 - Mastery
+// 87498 - Mastery
+// 87500 - Mastery
+class spell_gen_mastery : public SpellScript
+{
+public:
+    spell_gen_mastery(uint32 passiveSpellId) : SpellScript()
+    {
+        _passiveSpellId = passiveSpellId;
+    }
+
+    bool Load() override
+    {
+        return GetCaster()->IsPlayer();
+    }
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ _passiveSpellId });
+    }
+
+    void HandleDummyEffect(SpellEffIndex /*effIndex*/)
+    {
+        if (Player* player = Object::ToPlayer(GetCaster()))
+            player->LearnSpell(_passiveSpellId, false);
+    }
+
+    void Register() override
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_gen_mastery::HandleDummyEffect, EFFECT_0, SPELL_EFFECT_DUMMY);
+    }
+private:
+    uint32 _passiveSpellId;
+};
+
+
 void AddSC_generic_spell_scripts()
 {
     RegisterSpellScript(spell_gen_absorb0_hitlimit1);
@@ -5791,4 +5848,14 @@ void AddSC_generic_spell_scripts()
     RegisterSpellScript(spell_gen_crazy_gadgets_calculations);
     RegisterSpellScript(spell_gen_overcharged_town);
     RegisterSpellScript(spell_gen_will_to_survive);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_mage", SPELL_MASTERY_PASSIVE_MAGE);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_druid", SPELL_MASTERY_PASSIVE_DRUID);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_death_knight", SPELL_MASTERY_PASSIVE_DEATH_KNIGHT);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_hunter", SPELL_MASTERY_PASSIVE_HUNTER);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_paladin", SPELL_MASTERY_PASSIVE_PALADIN);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_priest", SPELL_MASTERY_PASSIVE_PRIEST);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_rogue", SPELL_MASTERY_PASSIVE_ROGUE);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_shaman", SPELL_MASTERY_PASSIVE_SHAMAN);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_warlock", SPELL_MASTERY_PASSIVE_WARLOCK);
+    RegisterSpellScriptWithArgs(spell_gen_mastery, "spell_gen_mastery_warrior", SPELL_MASTERY_PASSIVE_WARRIOR);
 }
