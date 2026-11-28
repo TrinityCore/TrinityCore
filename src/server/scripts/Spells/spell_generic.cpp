@@ -5656,7 +5656,6 @@ private:
     uint32 _passiveSpellId;
 };
 
-
 void AddSC_generic_spell_scripts()
 {
     RegisterSpellScript(spell_gen_absorb0_hitlimit1);
