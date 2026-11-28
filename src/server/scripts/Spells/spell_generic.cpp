@@ -5644,7 +5644,7 @@ public:
     void HandleDummyEffect(SpellEffIndex /*effIndex*/)
     {
         if (Player* player = Object::ToPlayer(GetCaster()))
-            player->LearnSpell(_passiveSpellId, false);
+            player->LearnSpell(_passiveSpellId, false, 0, false);
     }
 
     void Register() override
