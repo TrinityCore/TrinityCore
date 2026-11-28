@@ -650,7 +650,7 @@ enum AuraType : uint32
     SPELL_AURA_562                                          = 562,
     SPELL_AURA_PET_DAMAGE_MULTI                             = 563, // NYI
     SPELL_AURA_MOD_SHIELD_BLOCKVALUE                        = 564,
-    SPELL_AURA_565                                          = 565,
+    SPELL_AURA_MOD_AOE_AVOIDANCE                            = 565,
     SPELL_AURA_MELEE_ATTACK_POWER_ATTACKER_BONUS            = 566, // old SPELL_AURA_165 in 4.3.4.15595
     SPELL_AURA_567                                          = 567,
     SPELL_AURA_568                                          = 568,
@@ -661,7 +661,7 @@ enum AuraType : uint32
     SPELL_AURA_MOD_ATTACKER_RANGED_CRIT_CHANCE              = 573, // NYI
     SPELL_AURA_MOD_TARGET_ABILITY_ABSORB_SCHOOL             = 574, // NYI
     SPELL_AURA_575                                          = 575,
-    SPELL_AURA_576                                          = 576,
+    SPELL_AURA_MOD_INCREASES_SPELL_PCT_TO_HIT               = 576,
     SPELL_AURA_MOD_ATTACKER_MELEE_CRIT_DAMAGE               = 577, // NYI
     SPELL_AURA_MOD_ATTACKER_RANGED_CRIT_DAMAGE              = 578, // NYI
     SPELL_AURA_MOD_SCHOOL_CRIT_DMG_TAKEN                    = 579, // NYI

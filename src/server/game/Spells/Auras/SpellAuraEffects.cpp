@@ -634,7 +634,7 @@ NonDefaultConstructible<pAuraEffectHandler> AuraEffectHandler[TOTAL_AURAS]=
     &AuraEffect::HandleNULL,                                      //562 SPELL_AURA_562
     &AuraEffect::HandleNULL,                                      //563 SPELL_AURA_PET_DAMAGE_MULTI
     &AuraEffect::HandleShieldBlockValue,                          //564 SPELL_AURA_MOD_SHIELD_BLOCKVALUE
-    &AuraEffect::HandleNULL,                                      //565 SPELL_AURA_565
+    &AuraEffect::HandleNULL,                                      //565 SPELL_AURA_MOD_AOE_AVOIDANCE
     &AuraEffect::HandleNoImmediateEffect,                         //566 SPELL_AURA_MELEE_ATTACK_POWER_ATTACKER_BONUS implemented in Unit::MeleeDamageBonus
     &AuraEffect::HandleNULL,                                      //567 SPELL_AURA_567
     &AuraEffect::HandleNULL,                                      //568 SPELL_AURA_568
@@ -645,7 +645,7 @@ NonDefaultConstructible<pAuraEffectHandler> AuraEffectHandler[TOTAL_AURAS]=
     &AuraEffect::HandleNULL,                                      //573 SPELL_AURA_MOD_ATTACKER_RANGED_CRIT_CHANCE
     &AuraEffect::HandleNULL,                                      //574 SPELL_AURA_MOD_TARGET_ABILITY_ABSORB_SCHOOL
     &AuraEffect::HandleNULL,                                      //575 SPELL_AURA_575
-    &AuraEffect::HandleNULL,                                      //576 SPELL_AURA_576
+    &AuraEffect::HandleNULL,                                      //576 SPELL_AURA_MOD_INCREASES_SPELL_PCT_TO_HIT
     &AuraEffect::HandleNULL,                                      //577 SPELL_AURA_MOD_ATTACKER_MELEE_CRIT_DAMAGE
     &AuraEffect::HandleNULL,                                      //578 SPELL_AURA_MOD_ATTACKER_RANGED_CRIT_DAMAGE
     &AuraEffect::HandleNULL,                                      //579 SPELL_AURA_MOD_SCHOOL_CRIT_DMG_TAKEN
