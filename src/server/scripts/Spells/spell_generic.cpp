@@ -5655,13 +5655,13 @@ private:
     uint32 _passiveSpellId;
 };
 
-static std::array<uint32, 4> const PlateSpecializationSpellsWarrior = { 86101, 86110, 86526, 86535 };
-static std::array<uint32, 4> const PlateSpecializationSpellsPaladin = { 86102, 86103, 86525, 86539 };
-static std::array<uint32, 4> const PlateSpecializationSpellsDeathKnight = { 86524, 86113, 86537, 86536 };
-static std::array<uint32, 2> const MailSpecializationSpellsHunter = { 86528, 86538 };
-static std::array<uint32, 4> const MailSpecializationSpellsShaman = { 86099, 86100, 86108, 86529 };
-static std::array<uint32, 5> const LeatherSpecializationSpellsDruid = { 86093, 86096, 86097, 86104, 86530 };
-static std::array<uint32, 2> const LeatherSpecializationSpellsRogue = { 86092, 86531 };
+static constexpr std::array<uint32, 4> PlateSpecializationSpellsWarrior = { 86101, 86110, 86526, 86535 };
+static constexpr std::array<uint32, 4> PlateSpecializationSpellsPaladin = { 86102, 86103, 86525, 86539 };
+static constexpr std::array<uint32, 4> PlateSpecializationSpellsDeathKnight = { 86524, 86113, 86537, 86536 };
+static constexpr std::array<uint32, 2> MailSpecializationSpellsHunter = { 86528, 86538 };
+static constexpr std::array<uint32, 4> MailSpecializationSpellsShaman = { 86099, 86100, 86108, 86529 };
+static constexpr std::array<uint32, 5> LeatherSpecializationSpellsDruid = { 86093, 86096, 86097, 86104, 86530 };
+static constexpr std::array<uint32, 2> LeatherSpecializationSpellsRogue = { 86092, 86531 };
 
 class spell_gen_armor_specialization : public SpellScript
 {
@@ -5690,7 +5690,6 @@ public:
             }
         }
     }
-
 
     void Register() override
     {
