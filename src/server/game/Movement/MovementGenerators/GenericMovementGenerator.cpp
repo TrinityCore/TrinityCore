@@ -57,7 +57,7 @@ bool GenericMovementGenerator::Initialize(Unit* owner)
     Movement::MoveSplineInit init(owner);
     _splineInit(init);
     int32 duration = init.Launch();
-    if (_durationTracksSpline)
+    if (_durationTracksSpline && !owner->movespline->isCyclic())
         _duration.emplace(duration);
     return duration > 0;
 }
