@@ -22,6 +22,7 @@
  */
 
 #include "ScriptMgr.h"
+#include "Player.h"
 #include "SpellScript.h"
 #include "SpellInfo.h"
 #include "Unit.h"
@@ -209,6 +210,28 @@ namespace Scripts::Spells::Druid
     };
 }
 
+// 40121 - Swift Flight Form (Passive)
+class spell_dru_swift_flight_form_passive : public AuraScript
+{
+    bool Load() override
+    {
+        return GetCaster()->GetTypeId() == TYPEID_PLAYER;
+    }
+
+    void CalculateAmount(AuraEffect const* /*aurEff*/, SpellEffectValue& amount, bool & /*canBeRecalculated*/)
+    {
+        if (Unit* caster = GetCaster())
+            if (Player* player = caster->ToPlayer())
+                if (player->GetSkillValue(SKILL_RIDING) >= 375)
+                    amount = 310;
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dru_swift_flight_form_passive::CalculateAmount, EFFECT_1, SPELL_AURA_MOD_INCREASE_FLIGHT_SPEED);
+    }
+};
+
 void AddSC_druid_spell_scripts()
 {
     using namespace Scripts::Spells::Druid;
@@ -218,4 +241,5 @@ void AddSC_druid_spell_scripts()
     RegisterSpellScript(spell_dru_eclipse_solar);
     RegisterSpellScript(spell_dru_eclipse_lunar);
     RegisterSpellScript(spell_dru_eclipse_mastery_driver_passive);
+    RegisterSpellScript(spell_dru_swift_flight_form_passive);
 }
