@@ -5643,8 +5643,19 @@ public:
 
     void HandleDummyEffect(SpellEffIndex /*effIndex*/)
     {
-        if (Player* player = Object::ToPlayer(GetCaster()))
-            player->LearnSpell(_passiveSpellId, false, 0, false);
+        Player* player = Object::ToPlayer(GetCaster());
+        player->LearnSpell(_passiveSpellId, false, 0, false);
+
+        // Retroactively learn the talent mastery spells if the player has already select a specialization
+        TalentTabEntry const* talentTab = sTalentTabStore.LookupEntry(player->GetPrimaryTalentTree());
+        if (talentTab)
+        {
+            for (int32 masterySpellId : talentTab->MasterySpellID)
+            {
+                if (sSpellMgr->GetSpellInfo(masterySpellId, DIFFICULTY_NONE))
+                    player->LearnSpell(masterySpellId, true);
+            }
+        }
     }
 
     void Register() override
