@@ -22,11 +22,23 @@
  */
 
 #include "ScriptMgr.h"
+#include "SpellAuraEffects.h"
+#include "SpellInfo.h"
 #include "SpellScript.h"
 #include "Unit.h"
 
 namespace Scripts::Spells::Shaman
 {
+    enum ShamanSpells
+    {
+        SPELL_SHAMAN_LIGHTNING_BOLT                 = 403,
+        SPELL_SHAMAN_LIGHTNING_BOLT_TRIGGERED       = 45284,
+        SPELL_SHAMAN_CHAIN_LIGHTNING                = 421,
+        SPELL_SHAMAN_CHAIN_LIGHTNING_TRIGGERED      = 45297,
+        SPELL_SHAMAN_LAVA_BURST                     = 51505,
+        SPELL_SHAMAN_LAVA_BURST_TRIGGERED           = 77451,
+    };
+
     // 51505 - Lava Burst
     class spell_sha_lava_burst : public SpellScript
     {
@@ -42,10 +54,64 @@ namespace Scripts::Spells::Shaman
             OnCalcCritChance += SpellOnCalcCritChanceFn(spell_sha_lava_burst::CalcCritChance);
         }
     };
+
+    // 77222 - Elemental Overload
+    class spell_sha_elemental_overload : public AuraScript
+    {
+        PrepareAuraScript(spell_sha_elemental_overload);
+
+        bool Validate(SpellInfo const* spellInfo) override
+        {
+
+            return ValidateSpellEffect({{ spellInfo->Id, EFFECT_0}}) &&
+                ValidateSpellInfo(
+                {
+                    SPELL_SHAMAN_LIGHTNING_BOLT,
+                    SPELL_SHAMAN_LIGHTNING_BOLT_TRIGGERED,
+                    SPELL_SHAMAN_CHAIN_LIGHTNING,
+                    SPELL_SHAMAN_CHAIN_LIGHTNING_TRIGGERED,
+                    SPELL_SHAMAN_LAVA_BURST,
+                    SPELL_SHAMAN_LAVA_BURST_TRIGGERED
+                });
+        }
+
+        bool CheckProc(ProcEventInfo& eventInfo)
+        {
+            if (!eventInfo.GetSpellInfo() || !eventInfo.GetActionTarget())
+                return false;
+
+            return roll_chance(GetEffect(EFFECT_0)->GetAmount());
+        }
+
+        void HandleEffectProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+        {
+            switch (eventInfo.GetSpellInfo()->Id)
+            {
+                case SPELL_SHAMAN_LIGHTNING_BOLT:
+                    eventInfo.GetActor()->CastSpell(eventInfo.GetActionTarget(), SPELL_SHAMAN_LIGHTNING_BOLT_TRIGGERED, aurEff);
+                    break;
+                case SPELL_SHAMAN_CHAIN_LIGHTNING:
+                    eventInfo.GetActor()->CastSpell(eventInfo.GetActionTarget(), SPELL_SHAMAN_CHAIN_LIGHTNING_TRIGGERED, aurEff);
+                    break;
+                case SPELL_SHAMAN_LAVA_BURST:
+                    eventInfo.GetActor()->CastSpell(eventInfo.GetActionTarget(), SPELL_SHAMAN_LAVA_BURST_TRIGGERED, aurEff);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        void Register() override
+        {
+            DoCheckProc += AuraCheckProcFn(spell_sha_elemental_overload::CheckProc);
+            AfterEffectProc += AuraEffectProcFn(spell_sha_elemental_overload::HandleEffectProc, EFFECT_0, SPELL_AURA_DUMMY);
+        }
+    };
 }
 
 void AddSC_shaman_spell_scripts()
 {
     using namespace Scripts::Spells::Shaman;
+    RegisterSpellScript(spell_sha_elemental_overload);
     RegisterSpellScript(spell_sha_lava_burst);
 }
