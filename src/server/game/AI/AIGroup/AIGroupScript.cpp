@@ -1859,8 +1859,6 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
             if (scriptTrigger)
                 targets.push_back(scriptTrigger);
             break;
-        case AIGROUP_TARGET_UNUSED:
-            break;
         case AIGROUP_TARGET_CREATURE_GUID:
         {
             if (!baseObject)
