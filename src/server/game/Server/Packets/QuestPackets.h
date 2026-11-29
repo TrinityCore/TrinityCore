@@ -18,6 +18,7 @@
 #ifndef TRINITYCORE_QUEST_PACKETS_H
 #define TRINITYCORE_QUEST_PACKETS_H
 
+#include "NPCPackets.h"
 #include "ObjectGuid.h"
 #include "Packet.h"
 #include "QuestDef.h"
@@ -290,6 +291,20 @@ namespace WorldPackets
             void Read() override;
 
             uint8 Entry = 0;
+        };
+
+        class QuestGiverQuestListMessage final : public ServerPacket
+        {
+        public:
+            explicit QuestGiverQuestListMessage() : ServerPacket(SMSG_QUESTGIVER_QUEST_LIST, 100) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid QuestGiverGUID;
+            uint32 GreetEmoteDelay = 0;
+            uint32 GreetEmoteType = 0;
+            std::vector<NPC::ClientGossipText> QuestDataText;
+            std::string_view Greeting;
         };
 
         class QuestGiverOfferRewardMessage final : public ServerPacket
