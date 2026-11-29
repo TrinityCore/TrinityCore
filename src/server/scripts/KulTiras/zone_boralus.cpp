@@ -21,10 +21,13 @@
 #include "Conversation.h"
 #include "ConversationAI.h"
 #include "CreatureAIImpl.h"
+#include "Log.h"
 #include "MotionMaster.h"
 #include "ObjectAccessor.h"
 #include "PhasingHandler.h"
 #include "Player.h"
+#include "QuestDef.h"
+#include "Quests/MechagnomeContent.h"
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -847,8 +850,29 @@ class spell_boralus_teleport_to_tol_dagor : public AuraScript
     }
 };
 
+// Квесты цепочки 1000 "Allied Races: Mechagnome" и квест наследия 58436.
+// Награды, репутация 2391 и критерии achievement 14013 обрабатываются ядром
+// и клиентскими DB2 — скрипт только фиксирует смену статуса квеста в логах.
+class quest_mechagnome_chain : public QuestScript
+{
+public:
+    quest_mechagnome_chain() : QuestScript("quest_mechagnome_chain") { }
+
+    void OnQuestStatusChange(Player* player, Quest const* quest, QuestStatus oldStatus, QuestStatus newStatus) override
+    {
+        if (!MechagnomeContent::IsMechagnomeQuest(quest->GetQuestId()))
+            return;
+
+        TC_LOG_INFO("scripts.mechagnome", "Quest {} status {} -> {} for {} (race {})",
+            quest->GetQuestId(), uint8(oldStatus), uint8(newStatus), player->GetGUID().ToString(), player->GetRace());
+    }
+};
+
 void AddSC_zone_boralus()
 {
+    // Quests
+    new quest_mechagnome_chain();
+
     // Creature
     RegisterCreatureAI(npc_taelia_get_your_bearings);
     RegisterCreatureAI(npc_cyrus_crestfall_old_knight);
