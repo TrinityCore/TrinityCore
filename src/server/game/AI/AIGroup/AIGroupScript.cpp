@@ -1842,14 +1842,6 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
 
     AIGroupTarget target(AIGroupTargetType(action.TargetType), action.TargetParam1, action.TargetParam2, action.TargetParam3, action.TargetParam4);
 
-    auto selectHostileTarget = [this, &target](size_t position, SelectTargetMethod method)
-    {
-        if (target.HostileRandom.PowerType)
-            return me->AI()->SelectTarget(method, position, PowerUsersSelector(me, Powers(target.HostileRandom.PowerType - 1), float(target.HostileRandom.MaxDist), target.HostileRandom.PlayerOnly));
-
-        return me->AI()->SelectTarget(method, position, float(target.HostileRandom.MaxDist), target.HostileRandom.PlayerOnly);
-    };
-
     switch (target.Type)
     {
         case AIGROUP_TARGET_NONE:
@@ -1862,26 +1854,6 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
             if (me)
                 if (Unit* victim = me->GetVictim())
                     targets.push_back(victim);
-            break;
-        case AIGROUP_TARGET_HOSTILE_SECOND_AGGRO:
-            if (me)
-                if (Unit* target = selectHostileTarget(1, SelectTargetMethod::MaxThreat))
-                    targets.push_back(target);
-            break;
-        case AIGROUP_TARGET_HOSTILE_LAST_AGGRO:
-            if (me)
-                if (Unit* target = selectHostileTarget(0, SelectTargetMethod::MinThreat))
-                    targets.push_back(target);
-            break;
-        case AIGROUP_TARGET_HOSTILE_RANDOM:
-            if (me)
-                if (Unit* target = selectHostileTarget(0, SelectTargetMethod::Random))
-                    targets.push_back(target);
-            break;
-        case AIGROUP_TARGET_HOSTILE_RANDOM_NOT_TOP:
-            if (me)
-                if (Unit* target = selectHostileTarget(1, SelectTargetMethod::Random))
-                    targets.push_back(target);
             break;
         case AIGROUP_TARGET_ACTION_INVOKER:
             if (scriptTrigger)

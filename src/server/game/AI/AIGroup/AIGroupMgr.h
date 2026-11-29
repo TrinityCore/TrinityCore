@@ -1136,10 +1136,6 @@ enum AIGroupTargetType : uint8
     AIGROUP_TARGET_NONE                           = 0,    // NONE
     AIGROUP_TARGET_SELF                           = 1,    // Self
     AIGROUP_TARGET_VICTIM                         = 2,    // Our current target (ie: highest aggro)
-    AIGROUP_TARGET_HOSTILE_SECOND_AGGRO           = 3,    // Second highest aggro, maxdist, playerOnly, powerType + 1
-    AIGROUP_TARGET_HOSTILE_LAST_AGGRO             = 4,    // Dead last on aggro, maxdist, playerOnly, powerType + 1
-    AIGROUP_TARGET_HOSTILE_RANDOM                 = 5,    // Just any random target on our threat list, maxdist, playerOnly, powerType + 1
-    AIGROUP_TARGET_HOSTILE_RANDOM_NOT_TOP         = 6,    // Any random target except top threat, maxdist, playerOnly, powerType + 1
     AIGROUP_TARGET_ACTION_INVOKER                 = 7,    // Unit who caused this Event to occur
     AIGROUP_TARGET_UNUSED                         = 8,    // Unused
     AIGROUP_TARGET_CREATURE_GUID                  = 10,   // guid, entry
@@ -1177,13 +1173,6 @@ struct AIGroupTarget
 
     union
     {
-        struct
-        {
-            uint32 MaxDist;
-            bool PlayerOnly;
-            uint32 PowerType;
-        } HostileRandom;
-
         struct
         {
             uint32 DbGuid;
