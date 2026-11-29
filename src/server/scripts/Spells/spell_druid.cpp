@@ -238,7 +238,7 @@ namespace Scripts::Spells::Druid
     {
         PrepareAuraScript(spell_dru_harmony);
 
-        bool Validate(SpellInfo const* spellInfo) override
+        bool Validate(SpellInfo const* /*spellInfo*/) override
         {
             return ValidateSpellInfo({ SPELL_DRUID_HARMONY_TRIGGERED });
         }
