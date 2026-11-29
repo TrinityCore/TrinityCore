@@ -23,6 +23,7 @@
 
 #include "ScriptMgr.h"
 #include "Containers.h"
+#include "DynamicObject.h"
 #include "Player.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -43,7 +44,8 @@ enum DeathKnightSpells
     SPELL_DK_ENERGIZE_UNHOLY_RUNE               = 81169,
     SPELL_DK_DEATH_COIL_DAMAGE                  = 47632,
     SPELL_DK_DEATH_COIL_HEAL                    = 47633,
-    SPELL_DK_DEATH_GRIP_TRIGGERED               = 49560
+    SPELL_DK_DEATH_GRIP_TRIGGERED               = 49560,
+    SPELL_DK_DEATH_AND_DECAY_DAMAGE             = 52212
 };
 
 // 77606 - Dark Simulacrum
@@ -356,6 +358,34 @@ class spell_dk_death_grip_triggered : public SpellScript
         OnEffectHitTarget += SpellEffectFn(spell_dk_death_grip_triggered::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
     }
 };
+
+// 43265 - Death and Decay
+class spell_dk_death_and_decay : public AuraScript
+{
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_DK_DEATH_AND_DECAY_DAMAGE });
+    }
+
+    void CalcAmount(AuraEffect const* /*aurEff*/, SpellEffectValue& amount, bool& /*canBeRecalculated*/)
+    {
+        if (Unit* caster = GetCaster())
+            amount += caster->GetTotalAttackPowerValue(BASE_ATTACK) * 0.064f;
+    }
+
+    void HandleDamage(AuraEffect const* aurEff)
+    {
+        if (Unit* caster = GetCaster())
+            if (DynamicObject* dynObj = caster->GetDynObject(aurEff->GetId()))
+                caster->CastSpell(dynObj->GetPosition(), SPELL_DK_DEATH_AND_DECAY_DAMAGE, aurEff);
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dk_death_and_decay::CalcAmount, EFFECT_0, SPELL_AURA_DUMMY);
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_dk_death_and_decay::HandleDamage, EFFECT_1, SPELL_AURA_PERIODIC_DUMMY);
+    }
+};
 }
 
 void AddSC_deathknight_spell_scripts()
@@ -364,6 +394,7 @@ void AddSC_deathknight_spell_scripts()
     RegisterSpellScript(spell_dk_blood_plague);
     RegisterSpellScript(spell_dk_dark_simulacrum);
     RegisterSpellScript(spell_dk_dark_simulacrum_buff);
+    RegisterSpellScript(spell_dk_death_and_decay);
     RegisterSpellScript(spell_dk_death_coil);
     RegisterSpellScript(spell_dk_death_grip);
     RegisterSpellScript(spell_dk_death_grip_triggered);
