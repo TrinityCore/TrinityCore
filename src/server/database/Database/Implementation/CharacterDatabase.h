@@ -52,6 +52,9 @@ enum CharacterDatabaseStatements : uint32
     CHAR_SEL_UNDELETE_ENUM,
     CHAR_SEL_UNDELETE_ENUM_DECLINED_NAME,
     CHAR_SEL_UNDELETE_ENUM_CUSTOMIZATIONS,
+    // Союзные расы: достижения учётной записи берём из characters/character_achievement,
+    // отдельной account-wide таблицы в этой схеме нет.
+    CHAR_SEL_ACCOUNT_ACHIEVEMENTS,
     CHAR_SEL_FREE_NAME,
     CHAR_SEL_CHAR_ZONE,
     CHAR_SEL_CHAR_POSITION_XYZ,

@@ -16,6 +16,10 @@
  */
 
 #include "Define.h"
+#include "Log.h"
+#include "Player.h"
+#include "QuestDef.h"
+#include "Quests/VulperaContent.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -77,11 +81,36 @@ class spell_art_of_war_movie_aura_aura : public AuraScript
         AfterEffectRemove += AuraEffectRemoveFn(spell_art_of_war_movie_aura_aura::HandleAfterEffectRemove, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
     }
 };
+
+namespace Quests
+{
+    // Квесты цепочки 796 "Horde Allies: Vulpera", стартовые квесты и квест наследия.
+    // Награды (174066, 174069), трансмог 314069 и критерии 13206 уже обрабатываются
+    // ядром и клиентскими DB2 — скрипт ничего не выдаёт повторно. Он только фиксирует
+    // прохождение цепочки на сервере, чтобы её состояние можно было проверить в логах.
+    class quest_vulpera_chain : public QuestScript
+    {
+    public:
+        quest_vulpera_chain() : QuestScript("quest_vulpera_chain") { }
+
+        void OnQuestStatusChange(Player* player, Quest const* quest, QuestStatus oldStatus, QuestStatus newStatus) override
+        {
+            if (!VulperaContent::IsVulperaQuest(quest->GetQuestId()))
+                return;
+
+            TC_LOG_INFO("scripts.vulpera", "Quest {} status {} -> {} for {} (race {})",
+                quest->GetQuestId(), uint8(oldStatus), uint8(newStatus), player->GetGUID().ToString(), player->GetRace());
+        }
+    };
+}
 }
 
 void AddSC_orgrimmar()
 {
     using namespace Scripts::Kalimdor::Orgrimmar;
+
+    // Quests
+    new Quests::quest_vulpera_chain();
 
     // Spells
     RegisterSpellAndAuraScriptPair(spell_art_of_war_movie_aura, spell_art_of_war_movie_aura_aura);

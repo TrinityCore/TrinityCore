@@ -66,6 +66,7 @@
 #include "World.h"
 #include <boost/circular_buffer.hpp>
 #include <sstream>
+#include <unordered_set>
 
 class LoginQueryHolder : public CharacterDatabaseQueryHolder
 {
@@ -372,6 +373,7 @@ public:
     {
         CHARACTERS,
         CUSTOMIZATIONS,
+        ACCOUNT_ACHIEVEMENTS,
 
         MAX
     };
@@ -399,6 +401,10 @@ public:
         stmt = CharacterDatabase.GetPreparedStatement(statements[isDeletedCharacters ? 1 : 0][2]);
         stmt->setUInt32(0, accountId);
         result &= SetPreparedQuery(CUSTOMIZATIONS, stmt);
+
+        stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_ACCOUNT_ACHIEVEMENTS);
+        stmt->setUInt32(0, accountId);
+        result &= SetPreparedQuery(ACCOUNT_ACHIEVEMENTS, stmt);
 
         return result;
     }
@@ -476,23 +482,35 @@ void WorldSession::HandleCharEnum(CharacterDatabaseQueryHolder const& holder)
         while (result->NextRow() && charEnum.Characters.size() < MAX_CHARACTERS_PER_REALM);
     }
 
+    // Восстанавливаем проверку достижений учётной записи для союзных рас (вульперы — 13206).
+    // В схеме characters нет отдельной account-wide таблицы, поэтому достижение считается
+    // разблокированным, если оно есть у любого персонажа этой учётной записи.
+    std::unordered_set<uint32> accountAchievements;
+    if (PreparedQueryResult result = holder.GetPreparedResult(EnumCharactersQueryHolder::ACCOUNT_ACHIEVEMENTS))
+    {
+        do
+            accountAchievements.insert(result->Fetch()[0].GetUInt32());
+        while (result->NextRow());
+    }
+
+    bool ignoreAchievementRequirement = sWorld->getBoolConfig(CONFIG_CHARACTER_CREATING_DISABLE_ALLIED_RACE_ACHIEVEMENT_REQUIREMENT);
+
     for (RaceClassAvailability const& requirement : sObjectMgr->GetRaceClassRequirements())
     {
         WorldPackets::Character::EnumCharactersResult::RaceUnlock& raceUnlock = charEnum.RaceUnlockData.emplace_back();
         raceUnlock.RaceID = requirement.RaceID;
         raceUnlock.HasUnlockedLicense = GetAccountExpansion() >= requirement.UnlockRequirement.Expansion;
-        raceUnlock.HasUnlockedAchievement = requirement.UnlockRequirement.AchievementId != 0
-            && (sWorld->getBoolConfig(CONFIG_CHARACTER_CREATING_DISABLE_ALLIED_RACE_ACHIEVEMENT_REQUIREMENT)
-                /* || HasAccountAchievement(requirement.UnlockRequirement.AchievementId)*/);
+        raceUnlock.HasUnlockedAchievement = requirement.UnlockRequirement.AchievementId == 0
+            || ignoreAchievementRequirement || accountAchievements.contains(requirement.UnlockRequirement.AchievementId);
         raceUnlock.HasEntitlement = true;
 
         for (ClassAvailability const& classRequirement : requirement.Classes)
         {
             WorldPackets::Character::EnumCharactersResult::ClassUnlock& classUnlock = raceUnlock.ClassUnlocks.emplace_back();
             classUnlock.ClassID = classRequirement.ClassID;
-            //classUnlock.AchievementID = classRequirement.AchievementId;
             classUnlock.HasExpansion = GetAccountExpansion() >= classRequirement.AccountExpansionLevel && GetExpansion() >= classRequirement.ActiveExpansionLevel;
-            classUnlock.HasUnlockedAchievement = true/*classRequirement.AchievementId == 0 || HasAccountAchievement(classRequirement.AchievementId)*/;
+            // ClassAvailability не содержит AchievementId — классы achievement-гейтинга в этом ядре не имеют.
+            classUnlock.HasUnlockedAchievement = true;
             classUnlock.HasEntitlement = true;
         }
 
@@ -714,13 +732,39 @@ void WorldSession::HandleCharCreateOpcode(WorldPackets::Character::CreateCharact
         return;
     }
 
-    //if (raceExpansionRequirement->AchievementId && !)
-    //{
-    //    TC_LOG_ERROR("entities.player.cheat", "Expansion {} account:[{}] tried to Create character without achievement {} race ({})",
-    //        GetAccountExpansion(), GetAccountId(), raceExpansionRequirement->AchievementId, charCreate.CreateInfo->Race);
-    //    SendCharCreate(CHAR_CREATE_ALLIED_RACE_ACHIEVEMENT);
-    //    return;
-    //}
+    // Союзные расы (вульперы — 13206): achievement учётной записи проверяется до запуска
+    // асинхронной цепочки создания персонажа, чтобы не сдвигать её запросы.
+    // Настройка сервера может снять требование.
+    uint32 requiredAchievement = sWorld->getBoolConfig(CONFIG_CHARACTER_CREATING_DISABLE_ALLIED_RACE_ACHIEVEMENT_REQUIREMENT)
+        ? 0 : raceExpansionRequirement->AchievementId;
+    if (requiredAchievement)
+    {
+        CharacterDatabasePreparedStatement* achievementStmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_ACCOUNT_ACHIEVEMENTS);
+        achievementStmt->setUInt32(0, GetAccountId());
+        PreparedQueryResult achievementResult = CharacterDatabase.Query(achievementStmt);
+
+        bool hasAchievement = false;
+        if (achievementResult)
+        {
+            do
+            {
+                if (achievementResult->Fetch()[0].GetUInt32() == requiredAchievement)
+                {
+                    hasAchievement = true;
+                    break;
+                }
+            }
+            while (achievementResult->NextRow());
+        }
+
+        if (!hasAchievement)
+        {
+            TC_LOG_ERROR("entities.player.cheat", "Account:[{}] tried to Create character with race {} without achievement {}",
+                GetAccountId(), uint32(charCreate.CreateInfo->Race), requiredAchievement);
+            SendCharCreate(CHAR_CREATE_ALLIED_RACE_ACHIEVEMENT);
+            return;
+        }
+    }
 
     // prevent character creating Expansion class without Expansion account
     if (ClassAvailability const* raceClassExpansionRequirement = sObjectMgr->GetClassExpansionRequirement(charCreate.CreateInfo->Race, charCreate.CreateInfo->Class))
