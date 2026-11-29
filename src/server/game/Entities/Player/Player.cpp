@@ -9386,6 +9386,10 @@ InventoryResult Player::CanStoreItem_InInventorySlots(uint8 slot_begin, uint8 sl
 
     for (uint32 j = slot_begin; j < slot_end; j++)
     {
+        // Classic only: reagent bags are disabled
+        if (j == REAGENT_BAG_SLOT_START)
+            continue;
+
         // skip specific slot already processed in first called CanStoreItem_InSpecificSlot
         if (INVENTORY_SLOT_BAG_0 == skip_bag && j == skip_slot)
             continue;
