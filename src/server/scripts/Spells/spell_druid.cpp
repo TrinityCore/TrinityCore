@@ -232,6 +232,27 @@ namespace Scripts::Spells::Druid
             DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dru_swift_flight_form_passive::CalculateAmount, EFFECT_1, SPELL_AURA_MOD_INCREASE_FLIGHT_SPEED);
         }
     };
+
+    // 77495 - Harmony
+    class spell_dru_harmony : public AuraScript
+    {
+        PrepareAuraScript(spell_dru_harmony);
+
+        bool Validate(SpellInfo const* spellInfo) override
+        {
+            return ValidateSpellInfo({ SPELL_DRUID_HARMONY_TRIGGERED });
+        }
+
+        void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+        {
+            eventInfo.GetActor()->CastSpell(nullptr, SPELL_DRUID_HARMONY_TRIGGERED, CastSpellExtraArgs(aurEff).AddSpellBP0(aurEff->GetAmount()));
+        }
+
+        void Register() override
+        {
+            AfterEffectProc += AuraEffectProcFn(spell_dru_harmony::HandleProc, EFFECT_0, SPELL_AURA_ADD_PCT_MODIFIER);
+        }
+    };
 }
 
 void AddSC_druid_spell_scripts()
@@ -243,5 +264,6 @@ void AddSC_druid_spell_scripts()
     RegisterSpellScript(spell_dru_eclipse_solar);
     RegisterSpellScript(spell_dru_eclipse_lunar);
     RegisterSpellScript(spell_dru_eclipse_mastery_driver_passive);
+    RegisterSpellScript(spell_dru_harmony);
     RegisterSpellScript(spell_dru_swift_flight_form_passive);
 }
