@@ -790,6 +790,12 @@ SpellEffectValue AuraEffect::CalculateAmount(Unit* caster)
                 amount = caster->GetMap()->GetDifficultyID();
             m_canBeRecalculated = false;
             break;
+        case SPELL_AURA_MOD_SHAPESHIFT:
+            if (SpellShapeshiftFormEntry const* shapeshiftEntry = sSpellShapeshiftFormStore.LookupEntry(GetSpellEffectInfo().MiscValue))
+                if (shapeshiftEntry->MountTypeID)
+                    if (MountCapabilityEntry const* mountCapabilityEntry = caster->GetMountCapability(shapeshiftEntry->MountTypeID))
+                        amount = mountCapabilityEntry->ID;
+            break;
         default:
             break;
     }
