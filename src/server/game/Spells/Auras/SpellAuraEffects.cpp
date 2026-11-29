@@ -515,7 +515,7 @@ NonDefaultConstructible<pAuraEffectHandler> AuraEffectHandler[TOTAL_AURAS]=
     &AuraEffect::HandleNULL,                                      //443 SPELL_AURA_MOD_LEECH
     &AuraEffect::HandleUnused,                                    //444 SPELL_AURA_444
     &AuraEffect::HandleUnused,                                    //445 SPELL_AURA_445
-    &AuraEffect::HandleModAdvFlying,                              //446 SPELL_AURA_ADV_FLYING
+    &AuraEffect::HandleNULL,                                      //446 SPELL_AURA_BONUS_ACTION_BAR clientside
     &AuraEffect::HandleNoImmediateEffect,                         //447 SPELL_AURA_MOD_XP_FROM_CREATURE_TYPE implemented in KillRewarder::_RewardXP
     &AuraEffect::HandleNULL,                                      //448 SPELL_AURA_448
     &AuraEffect::HandleUnused,                                    //449 SPELL_AURA_449
@@ -3016,17 +3016,6 @@ void AuraEffect::HandleAuraCanTurnWhileFalling(AuraApplication const* aurApp, ui
     }
 
     target->SetCanTurnWhileFalling(apply);
-}
-
-void AuraEffect::HandleModAdvFlying(AuraApplication const* aurApp, uint8 mode, bool apply) const
-{
-    if (!(mode & AURA_EFFECT_HANDLE_SEND_FOR_CLIENT_MASK))
-        return;
-
-    Unit* target = aurApp->GetTarget();
-    target->SetCanDoubleJump(apply || target->HasAura(SPELL_DH_DOUBLE_JUMP));
-    target->SetCanFly(apply);
-    target->SetCanAdvFly(apply);
 }
 
 void AuraEffect::HandleIgnoreMovementForces(AuraApplication const* aurApp, uint8 mode, bool apply) const
