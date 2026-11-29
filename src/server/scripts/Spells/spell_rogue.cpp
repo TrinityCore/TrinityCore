@@ -22,6 +22,7 @@
  */
 
 #include "ScriptMgr.h"
+#include "SpellAuraEffects.h"
 #include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellScript.h"
@@ -29,6 +30,11 @@
 
 namespace Scripts::Spells::Rogue
 {
+    enum RogueSpells
+    {
+        SPELL_ROGUE_MAIN_GAUCHE_TRIGGERED = 86392
+    };
+
     // 2098 - Eviscerate
     class spell_rog_eviscerate : public SpellScript
     {
@@ -50,10 +56,46 @@ namespace Scripts::Spells::Rogue
             CalcDamage += SpellCalcDamageFn(spell_rog_eviscerate::CalculateDamage);
         }
     };
+
+    // 76806 - Main Gauche
+    class spell_rog_main_gauche : public AuraScript
+    {
+        bool Validate(SpellInfo const* spellInfo) override
+        {
+            return ValidateSpellEffect({{ spellInfo->Id, EFFECT_0}}) &&
+                ValidateSpellInfo({ SPELL_ROGUE_MAIN_GAUCHE_TRIGGERED });
+        }
+
+        bool CheckProc(ProcEventInfo& eventInfo)
+        {
+            if (!eventInfo.GetDamageInfo() || eventInfo.GetDamageInfo()->GetAttackType() != BASE_ATTACK)
+                return false;
+
+            if (!eventInfo.GetActionTarget())
+                return false;
+
+            if (eventInfo.GetSpellInfo() && eventInfo.GetSpellInfo()->Id == SPELL_ROGUE_MAIN_GAUCHE_TRIGGERED)
+                return false;
+
+            return roll_chance(GetEffect(EFFECT_0)->GetAmount());
+        }
+
+        void HandleEffectProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+        {
+            eventInfo.GetActor()->CastSpell(eventInfo.GetActionTarget(), SPELL_ROGUE_MAIN_GAUCHE_TRIGGERED, aurEff);
+        }
+
+        void Register() override
+        {
+            DoCheckProc += AuraCheckProcFn(spell_rog_main_gauche::CheckProc);
+            AfterEffectProc += AuraEffectProcFn(spell_rog_main_gauche::HandleEffectProc, EFFECT_0, SPELL_AURA_DUMMY);
+        }
+    };
 }
 
 void AddSC_rogue_spell_scripts()
 {
     using namespace Scripts::Spells::Rogue;
     RegisterSpellScript(spell_rog_eviscerate);
+    RegisterSpellScript(spell_rog_main_gauche);
 }
