@@ -23,6 +23,7 @@
 
 #include "ScriptMgr.h"
 #include "Player.h"
+#include "SpellAuraEffects.h"
 #include "SpellScript.h"
 #include "SpellInfo.h"
 #include "Unit.h"
@@ -38,7 +39,8 @@ namespace Scripts::Spells::Druid
         SPELL_DRUID_ECLIPSE_SOLAR                       = 48517,
         SPELL_DRUID_ECLIPSE_LUNAR                       = 48518,
         SPELL_DRUID_ECLIPSE_SOLAR_OVERRIDE_ACTION_BAR   = 94338,
-        SPELL_DRUID_SUNFIRE                             = 93402
+        SPELL_DRUID_SUNFIRE                             = 93402,
+        SPELL_DRUID_HARMONY_TRIGGERED                   = 100977,
     };
 
     namespace EclipseHelper
@@ -208,29 +210,29 @@ namespace Scripts::Spells::Druid
             AfterProc += AuraProcFn(spell_dru_eclipse_mastery_driver_passive::HandleEclipseRemoval);
         }
     };
+
+    // 40121 - Swift Flight Form (Passive)
+    class spell_dru_swift_flight_form_passive : public AuraScript
+    {
+        bool Load() override
+        {
+            return GetCaster()->GetTypeId() == TYPEID_PLAYER;
+        }
+
+        void CalculateAmount(AuraEffect const* /*aurEff*/, SpellEffectValue& amount, bool & /*canBeRecalculated*/)
+        {
+            if (Unit* caster = GetCaster())
+                if (Player* player = caster->ToPlayer())
+                    if (player->GetSkillValue(SKILL_RIDING) >= 375)
+                        amount = 310;
+        }
+
+        void Register() override
+        {
+            DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dru_swift_flight_form_passive::CalculateAmount, EFFECT_1, SPELL_AURA_MOD_INCREASE_FLIGHT_SPEED);
+        }
+    };
 }
-
-// 40121 - Swift Flight Form (Passive)
-class spell_dru_swift_flight_form_passive : public AuraScript
-{
-    bool Load() override
-    {
-        return GetCaster()->GetTypeId() == TYPEID_PLAYER;
-    }
-
-    void CalculateAmount(AuraEffect const* /*aurEff*/, SpellEffectValue& amount, bool & /*canBeRecalculated*/)
-    {
-        if (Unit* caster = GetCaster())
-            if (Player* player = caster->ToPlayer())
-                if (player->GetSkillValue(SKILL_RIDING) >= 375)
-                    amount = 310;
-    }
-
-    void Register() override
-    {
-        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dru_swift_flight_form_passive::CalculateAmount, EFFECT_1, SPELL_AURA_MOD_INCREASE_FLIGHT_SPEED);
-    }
-};
 
 void AddSC_druid_spell_scripts()
 {
