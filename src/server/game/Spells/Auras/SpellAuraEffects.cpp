@@ -749,6 +749,8 @@ SpellEffectValue AuraEffect::CalculateAmount(Unit* caster)
     else if (caster && caster->GetTypeId() == TYPEID_PLAYER)
         amount = int32(caster->ToPlayer()->m_activePlayerData->Mastery * GetSpellEffectInfo().BonusCoefficient);
 
+    uint32 stackAmountForBonuses = !GetSpellEffectInfo().EffectAttributes.HasFlag(SpellEffectAttributes::SuppressPointsStacking) ? GetBase()->GetStackAmount() : 1;
+
     // custom amount calculations go here
     switch (GetAuraType())
     {
@@ -795,6 +797,24 @@ SpellEffectValue AuraEffect::CalculateAmount(Unit* caster)
                 if (shapeshiftEntry->MountTypeID)
                     if (MountCapabilityEntry const* mountCapabilityEntry = caster->GetMountCapability(shapeshiftEntry->MountTypeID))
                         amount = mountCapabilityEntry->ID;
+            break;
+        case SPELL_AURA_PERIODIC_DAMAGE:
+        case SPELL_AURA_PERIODIC_LEECH:
+            if (caster)
+                amount = caster->SpellDamageBonusDone(GetBase()->GetUnitOwner(), GetSpellInfo(), amount, DOT, GetSpellEffectInfo(), stackAmountForBonuses, nullptr, this);
+            break;
+        case SPELL_AURA_PERIODIC_WEAPON_PERCENT_DAMAGE:
+        {
+            if (caster)
+            {
+                WeaponAttackType attackType = GetSpellInfo()->GetAttackType();
+                amount = caster->MeleeDamageBonusDone(GetBase()->GetUnitOwner(), amount, attackType, DOT, GetSpellInfo(), &GetSpellEffectInfo(), GetSpellEffectInfo().Mechanic, GetSpellInfo()->GetSchoolMask(), nullptr, this);
+            }
+            break;
+        }
+        case SPELL_AURA_PERIODIC_HEAL:
+            if (caster)
+                amount = caster->SpellHealingBonusDone(GetBase()->GetUnitOwner(), GetSpellInfo(), amount, DOT, GetSpellEffectInfo(), stackAmountForBonuses, nullptr, this);
             break;
         default:
             break;
@@ -5708,8 +5728,6 @@ void AuraEffect::HandlePeriodicDamageAurasTick(Unit* target, Unit* caster) const
 
     CleanDamage cleanDamage = CleanDamage(0, 0, BASE_ATTACK, MELEE_HIT_NORMAL);
 
-    uint32 stackAmountForBonuses = !GetSpellEffectInfo().EffectAttributes.HasFlag(SpellEffectAttributes::SuppressPointsStacking) ? GetBase()->GetStackAmount() : 1;
-
     // ignore negative values (can be result apply spellmods to aura damage
     uint32 damage = std::max(GetAmountAsInt(), 0);
 
@@ -5720,8 +5738,6 @@ void AuraEffect::HandlePeriodicDamageAurasTick(Unit* target, Unit* caster) const
     {
         case SPELL_AURA_PERIODIC_DAMAGE:
         {
-            if (caster)
-                damage = caster->SpellDamageBonusDone(target, GetSpellInfo(), damage, DOT, GetSpellEffectInfo(), stackAmountForBonuses, nullptr, this);
             damage = target->SpellDamageBonusTaken(caster, GetSpellInfo(), damage, DOT);
 
             if (GetSpellInfo()->SpellFamilyName == SPELLFAMILY_GENERIC)
@@ -5745,11 +5761,6 @@ void AuraEffect::HandlePeriodicDamageAurasTick(Unit* target, Unit* caster) const
             WeaponAttackType attackType = GetSpellInfo()->GetAttackType();
 
             damage = CalculatePct(caster->CalculateDamage(attackType, false, true), GetAmount());
-
-            // Add melee damage bonuses (also check for negative)
-            if (caster)
-                damage = caster->MeleeDamageBonusDone(target, damage, attackType, DOT, GetSpellInfo(), &GetSpellEffectInfo(), GetSpellEffectInfo().Mechanic, GetSpellInfo()->GetSchoolMask(), nullptr, this);
-
             damage = target->MeleeDamageBonusTaken(caster, damage, attackType, DOT, GetSpellInfo());
             break;
         }
@@ -5841,8 +5852,6 @@ void AuraEffect::HandlePeriodicHealthLeechAuraTick(Unit* target, Unit* caster) c
     // ignore negative values (can be result apply spellmods to aura damage
     uint32 damage = std::max(GetAmountAsInt(), 0);
 
-    if (caster)
-        damage = caster->SpellDamageBonusDone(target, GetSpellInfo(), damage, DOT, GetSpellEffectInfo(), stackAmountForBonuses, nullptr, this);
     damage = target->SpellDamageBonusTaken(caster, GetSpellInfo(), damage, DOT);
 
     bool crit = roll_chance(GetCritChanceFor(caster, target));
@@ -5963,15 +5972,11 @@ void AuraEffect::HandlePeriodicHealAurasTick(Unit* target, Unit* caster) const
     if (GetBase()->IsPermanent() && target->IsFullHealth())
         return;
 
-    uint32 stackAmountForBonuses = !GetSpellEffectInfo().EffectAttributes.HasFlag(SpellEffectAttributes::SuppressPointsStacking) ? GetBase()->GetStackAmount() : 1;
-
     // ignore negative values (can be result apply spellmods to aura damage
     uint32 damage = std::max(GetAmountAsInt(), 0);
 
     if (GetAuraType() == SPELL_AURA_OBS_MOD_HEALTH)
         damage = uint32(target->CountPctFromMaxHealth(damage));
-    else if (caster)
-        damage = caster->SpellHealingBonusDone(target, GetSpellInfo(), damage, DOT, GetSpellEffectInfo(), stackAmountForBonuses, nullptr, this);
 
     damage = target->SpellHealingBonusTaken(caster, GetSpellInfo(), damage, DOT);
 
