@@ -1148,7 +1148,6 @@ enum AIGroupTargetType : uint8
     AIGROUP_TARGET_CLOSEST_CREATURE               = 19,   // CreatureEntry(0any), maxDist, dead?
     AIGROUP_TARGET_CLOSEST_GAMEOBJECT             = 20,   // entry(0any), maxDist
     AIGROUP_TARGET_CLOSEST_PLAYER                 = 21,   // maxDist
-    AIGROUP_TARGET_ACTION_INVOKER_VEHICLE         = 22,   // Unit's vehicle who caused this Event to occur
     AIGROUP_TARGET_OWNER_OR_SUMMONER              = 23,   // Unit's owner or summoner, Use Owner/Charmer of this unit
     AIGROUP_TARGET_THREAT_LIST                    = 24,   // All units on creature's threat list, maxdist
     AIGROUP_TARGET_CLOSEST_ENEMY                  = 25,   // maxDist, playerOnly

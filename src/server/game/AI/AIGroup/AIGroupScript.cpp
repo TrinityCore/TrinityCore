@@ -1964,10 +1964,6 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 if (Player* player = baseObject->SelectNearestPlayer(float(target.PlayerDistance.Dist)))
                     targets.push_back(player);
             break;
-        case AIGROUP_TARGET_ACTION_INVOKER_VEHICLE:
-            if (scriptTrigger && scriptTrigger->ToUnit() && scriptTrigger->ToUnit()->GetVehicle() && scriptTrigger->ToUnit()->GetVehicle()->GetBase())
-                targets.push_back(scriptTrigger->ToUnit()->GetVehicle()->GetBase());
-            break;
         case AIGROUP_TARGET_OWNER_OR_SUMMONER:
         {
             if (me)
