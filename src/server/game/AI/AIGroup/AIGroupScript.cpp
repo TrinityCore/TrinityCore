@@ -1883,7 +1883,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 if (me && me->GetGUID() == unit->GetGUID())
                     continue;
 
-                if (!target.UnitDistance.Creature || unit->ToCreature()->GetEntry() == target.UnitDistance.Creature)
+                if (unit->ToCreature()->GetEntry() == target.UnitDistance.Creature)
                     targets.push_back(unit);
 
             }
@@ -1914,7 +1914,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 if (go && go->GetGUID() == unit->GetGUID())
                     continue;
 
-                if (!target.GameObjectDistance.Entry || unit->ToGameObject()->GetEntry() == target.GameObjectDistance.Entry)
+                if (unit->ToGameObject()->GetEntry() == target.GameObjectDistance.Entry)
                     targets.push_back(unit);
             }
             break;
