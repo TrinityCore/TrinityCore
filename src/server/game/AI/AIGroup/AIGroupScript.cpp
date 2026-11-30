@@ -1688,7 +1688,8 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
         activeActionSet->ActionStarted = true;
         activeActionSet->ActionTimer = GetActionDuration(action);
         uint32 activeActionSetId = activeActionSet->Id;
-        bool actionFinished = ExecuteAction(action, activeActionSet->InvokerGuid);
+        ObjectGuid invokerGuid = activeActionSet->InvokerGuid;
+        bool actionFinished = ExecuteAction(action, invokerGuid);
         activeActionSet = std::find_if(mActionSets.begin(), mActionSets.end(), [activeActionSetId](AIGroupActiveActionSet const& actionSet)
         {
             return actionSet.Id == activeActionSetId;
