@@ -447,7 +447,6 @@ void PlayerMenu::SendQuestGiverQuestListMessage(Object* questgiver)
             text.Meta = quest->IsMeta();
 
             text.QuestTitle = quest->GetLogTitle();
-            LocaleConstant localeConstant = _session->GetSessionDbLocaleIndex();
             if (localeConstant != LOCALE_enUS)
                 if (QuestTemplateLocale const* questTemplateLocale = sObjectMgr->GetQuestLocale(questID))
                     ObjectMgr::GetLocaleString(questTemplateLocale->LogTitle, localeConstant, text.QuestTitle);
