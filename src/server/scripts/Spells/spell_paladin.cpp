@@ -37,7 +37,8 @@ namespace Scripts::Spells::Paladin
         SPELL_PAL_JUDGEMENT_DAMAGE              = 54158,
         SPELL_PAL_SEAL_OF_RIGHTEOUSNESS_DAMAGE  = 25742,
         SPELL_PAL_SEAL_OF_TRUTH_DAMAGE          = 42463,
-        SPELL_PAL_ILLUMINATED_HEALING_SHIELD    = 86273
+        SPELL_PAL_ILLUMINATED_HEALING_SHIELD    = 86273,
+        SPELL_PAL_HAND_OF_LIGHT_DAMAGE          = 96172
     };
 
     // 20154 - Seal of Righteousness
@@ -293,11 +294,42 @@ namespace Scripts::Spells::Paladin
             AfterEffectProc += AuraEffectProcFn(spell_pal_illuminated_healing::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
         }
     };
+
+    // 76672 - Hand of Light
+    class spell_pal_hand_of_light : public AuraScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo({ SPELL_PAL_HAND_OF_LIGHT_DAMAGE });
+        }
+
+        bool CheckProc(AuraEffect const* /*aurEff*/, ProcEventInfo& eventInfo)
+        {
+            return eventInfo.GetDamageInfo() && eventInfo.GetActionTarget();
+        }
+
+        void HandleProc(AuraEffect* aurEff, ProcEventInfo& eventInfo)
+        {
+            PreventDefaultAction();
+            SpellEffectValue damage = CalculatePct(eventInfo.GetDamageInfo()->GetDamage(), aurEff->GetAmount());
+            if (damage <= 0.0)
+                return;
+
+            eventInfo.GetActor()->CastSpell(eventInfo.GetActionTarget(), SPELL_PAL_HAND_OF_LIGHT_DAMAGE, CastSpellExtraArgs(aurEff).AddSpellBP0(damage));
+        }
+
+        void Register() override
+        {
+            DoCheckEffectProc += AuraCheckEffectProcFn(spell_pal_hand_of_light::CheckProc, EFFECT_0, SPELL_AURA_PROC_TRIGGER_SPELL);
+            AfterEffectProc += AuraEffectProcFn(spell_pal_hand_of_light::HandleProc, EFFECT_0, SPELL_AURA_PROC_TRIGGER_SPELL);
+        }
+    };
 }
 
 void AddSC_paladin_spell_scripts()
 {
     using namespace Scripts::Spells::Paladin;
+    RegisterSpellScript(spell_pal_hand_of_light);
     RegisterSpellScript(spell_pal_illuminated_healing);
     RegisterSpellScript(spell_pal_judgement);
     RegisterSpellScript(spell_pal_judgement_of_righteousness);
