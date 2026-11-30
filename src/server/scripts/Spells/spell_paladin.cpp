@@ -38,7 +38,9 @@ namespace Scripts::Spells::Paladin
         SPELL_PAL_SEAL_OF_RIGHTEOUSNESS_DAMAGE  = 25742,
         SPELL_PAL_SEAL_OF_TRUTH_DAMAGE          = 42463,
         SPELL_PAL_ILLUMINATED_HEALING_SHIELD    = 86273,
-        SPELL_PAL_HAND_OF_LIGHT_DAMAGE          = 96172
+        SPELL_PAL_HAND_OF_LIGHT_DAMAGE          = 96172,
+        SPELL_PAL_HOLY_SHOCK_DAMAGE             = 25912,
+        SPELL_PAL_HOLY_SHOCK_HEAL               = 25914
     };
 
     // 20154 - Seal of Righteousness
@@ -323,12 +325,63 @@ namespace Scripts::Spells::Paladin
             AfterEffectProc += AuraEffectProcFn(spell_pal_hand_of_light::HandleProc, EFFECT_0, SPELL_AURA_PROC_TRIGGER_SPELL);
         }
     };
+
+    // 20473 - Holy Shock
+    class spell_pal_holy_shock : public SpellScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo({SPELL_PAL_HOLY_SHOCK_DAMAGE, SPELL_PAL_HOLY_SHOCK_HEAL});
+        }
+
+        SpellCastResult CheckCast()
+        {
+            Unit* caster = GetCaster();
+            Unit* target = GetExplTargetUnit();
+            if (!target)
+                return SPELL_FAILED_BAD_TARGETS;
+
+            if (caster->IsValidAttackTarget(target, sSpellMgr->AssertSpellInfo(SPELL_PAL_HOLY_SHOCK_DAMAGE, DIFFICULTY_NONE)))
+            {
+                if (!caster->isInFront(target))
+                    return SPELL_FAILED_UNIT_NOT_INFRONT;
+
+                return SPELL_CAST_OK;
+            }
+
+            if (caster->IsValidAssistTarget(target, sSpellMgr->AssertSpellInfo(SPELL_PAL_HOLY_SHOCK_HEAL, DIFFICULTY_NONE)))
+            {
+                _healTarget = true;
+                return SPELL_CAST_OK;
+            }
+
+            return SPELL_FAILED_BAD_TARGETS;
+        }
+
+        void HandleDummy(SpellEffIndex /*effIndex*/)
+        {
+            if (_healTarget)
+                GetCaster()->CastSpell(GetHitUnit(), SPELL_PAL_HOLY_SHOCK_HEAL, CastSpellExtraArgs(GetSpell()));
+            else
+                GetCaster()->CastSpell(GetHitUnit(), SPELL_PAL_HOLY_SHOCK_DAMAGE, CastSpellExtraArgs(GetSpell()));
+        }
+
+        void Register() override
+        {
+            OnCheckCast += SpellCheckCastFn(spell_pal_holy_shock::CheckCast);
+            OnEffectHitTarget += SpellEffectFn(spell_pal_holy_shock::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+        }
+
+    private:
+        bool _healTarget = false;
+    };
 }
 
 void AddSC_paladin_spell_scripts()
 {
     using namespace Scripts::Spells::Paladin;
     RegisterSpellScript(spell_pal_hand_of_light);
+    RegisterSpellScript(spell_pal_holy_shock);
     RegisterSpellScript(spell_pal_illuminated_healing);
     RegisterSpellScript(spell_pal_judgement);
     RegisterSpellScript(spell_pal_judgement_of_righteousness);
