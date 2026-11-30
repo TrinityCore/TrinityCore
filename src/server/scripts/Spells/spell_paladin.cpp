@@ -310,7 +310,6 @@ namespace Scripts::Spells::Paladin
 
         void HandleProc(AuraEffect* aurEff, ProcEventInfo& eventInfo)
         {
-            PreventDefaultAction();
             SpellEffectValue damage = CalculatePct(eventInfo.GetDamageInfo()->GetDamage(), aurEff->GetAmount());
             if (damage <= 0.0)
                 return;
