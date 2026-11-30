@@ -2138,7 +2138,7 @@ void World::SetInitialWorldSettings()
 
     TC_LOG_INFO("server.loading", "Loading Action Sets...");
     sAIGroupMgr->LoadActionSetsFromDB();
-    sAIGroupMgr->LoadActionSetsNamesFromDB();
+    sAIGroupMgr->LoadActionSetsPropertiesFromDB();
     sAIGroupMgr->LoadRandomActionSetsFromDB();
 
     TC_LOG_INFO("server.loading", "Loading Spawn Event Lists...");
@@ -2146,7 +2146,7 @@ void World::SetInitialWorldSettings()
 
     TC_LOG_INFO("server.loading", "Loading Action Triggers...");
     sAIGroupMgr->LoadActionTriggersFromDB();
-    sAIGroupMgr->LoadActionTriggersNamesFromDB();
+    sAIGroupMgr->LoadActionTriggersPropertiesFromDB();
 
     TC_LOG_INFO("server.loading", "Loading Object Triggers...");
     sAIGroupMgr->LoadObjectTriggersFromDB();

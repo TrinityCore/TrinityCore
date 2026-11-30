@@ -303,7 +303,7 @@ void AIGroupMgr::LoadActionSetsFromDB()
     TC_LOG_INFO("server.loading", ">> Loaded {} action sets in {} ms", count, GetMSTimeDiffToNow(oldMSTime));
 }
 
-void AIGroupMgr::LoadActionSetsNamesFromDB()
+void AIGroupMgr::LoadActionSetsPropertiesFromDB()
 {
     uint32 oldMSTime = getMSTime();
 
@@ -314,7 +314,7 @@ void AIGroupMgr::LoadActionSetsNamesFromDB()
 
     if (!result)
     {
-        TC_LOG_INFO("server.loading", ">> Loaded 0 action set names. DB table `action_set_name` is empty!");
+        TC_LOG_INFO("server.loading", ">> Loaded 0 action set names. DB table `action_set_properties` is empty!");
         return;
     }
 
@@ -333,19 +333,19 @@ void AIGroupMgr::LoadActionSetsNamesFromDB()
 
         if (_actionSetMap.find(set.Id) == _actionSetMap.end())
         {
-            TC_LOG_ERROR("sql.sql", "Table `action_set_name` (Id: {}) has no corresponding entry in `action_set`, skipped.", set.Id);
+            TC_LOG_ERROR("sql.sql", "Table `action_set_properties` (Id: {}) has no corresponding entry in `action_set`, skipped.", set.Id);
             continue;
         }
 
         if (set.Flags & ~uint32(ActionSetFlags::ActionSetFlagsAll))
         {
-            TC_LOG_ERROR("sql.sql", "Table `action_set_name` (Id: {}) has invalid Flags ({}).",
+            TC_LOG_ERROR("sql.sql", "Table `action_set_properties` (Id: {}) has invalid Flags ({}).",
                 set.Id, set.Flags);
         }
 
         if (set.Priority >= uint8(ActionSetPriorityType::Max))
         {
-            TC_LOG_ERROR("sql.sql", "Table `action_set_name` (Id: {}) has invalid Priority ({}), skipped.",
+            TC_LOG_ERROR("sql.sql", "Table `action_set_properties` (Id: {}) has invalid Priority ({}), skipped.",
                 set.Id, set.Priority);
             continue;
         }
@@ -585,7 +585,7 @@ void AIGroupMgr::LoadActionTriggersFromDB()
     TC_LOG_INFO("server.loading", ">> Loaded {} action triggers in {} ms", count, GetMSTimeDiffToNow(oldMSTime));
 }
 
-void AIGroupMgr::LoadActionTriggersNamesFromDB()
+void AIGroupMgr::LoadActionTriggersPropertiesFromDB()
 {
     uint32 oldMSTime = getMSTime();
 
@@ -594,7 +594,7 @@ void AIGroupMgr::LoadActionTriggersNamesFromDB()
 
     if (!result)
     {
-        TC_LOG_INFO("server.loading", ">> Loaded 0 action trigger names. DB table `action_triggers_name` is empty!");
+        TC_LOG_INFO("server.loading", ">> Loaded 0 action trigger names. DB table `action_triggers_properties` is empty!");
         return;
     }
 
@@ -609,7 +609,7 @@ void AIGroupMgr::LoadActionTriggersNamesFromDB()
 
         if (_triggersMap.find(Id) == _triggersMap.end())
         {
-            TC_LOG_ERROR("sql.sql", "Table `action_triggers_name` (Id: {}) has no corresponding entry in `action_triggers`, skipped.", Id);
+            TC_LOG_ERROR("sql.sql", "Table `action_triggers_properties` (Id: {}) has no corresponding entry in `action_triggers`, skipped.", Id);
             continue;
         }
 

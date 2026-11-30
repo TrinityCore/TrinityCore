@@ -6,8 +6,8 @@ ALTER TABLE `creature_template` ADD COLUMN `TriggersId` int unsigned NOT NULL DE
 
 ALTER TABLE `gameobject_template` ADD COLUMN `TriggersId` int unsigned NOT NULL DEFAULT '0' AFTER `StringId`;
 
-DROP TABLE IF EXISTS `action_triggers_name`;
-CREATE TABLE `action_triggers_name` (
+DROP TABLE IF EXISTS `action_triggers_properties`;
+CREATE TABLE `action_triggers_properties` (
   `Id` int unsigned NOT NULL,
   `Name` char(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   PRIMARY KEY (`Id`)
@@ -30,8 +30,8 @@ CREATE TABLE `action_triggers` (
   PRIMARY KEY (`Id`,`Index`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `action_set_name`;
-CREATE TABLE `action_set_name` (
+DROP TABLE IF EXISTS `action_set_properties`;
+CREATE TABLE `action_set_properties` (
   `Id` int unsigned NOT NULL,
   `Flags` int unsigned NOT NULL DEFAULT '0',
   `Priority` tinyint unsigned NOT NULL DEFAULT '0',
@@ -112,8 +112,8 @@ CREATE TABLE `named_point` (
   PRIMARY KEY (`Id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `object_triggers_name`;
-CREATE TABLE `object_triggers_name` (
+DROP TABLE IF EXISTS `object_triggers_properties`;
+CREATE TABLE `object_triggers_properties` (
   `Id` int unsigned NOT NULL,
   `Name` char(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   PRIMARY KEY (`Id`)

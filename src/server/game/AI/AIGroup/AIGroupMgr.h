@@ -1525,10 +1525,10 @@ class TC_GAME_API AIGroupMgr
         void LoadAIGroupMembersFromDB();
         void LoadSpawnEventListsFromDB();
         void LoadActionSetsFromDB();
-        void LoadActionSetsNamesFromDB();
+        void LoadActionSetsPropertiesFromDB();
         void LoadRandomActionSetsFromDB();
         void LoadActionTriggersFromDB();
-        void LoadActionTriggersNamesFromDB();
+        void LoadActionTriggersPropertiesFromDB();
         void LoadObjectTriggersFromDB();
 
         enum TargetTypeMask : uint8
