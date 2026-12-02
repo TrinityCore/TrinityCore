@@ -885,10 +885,6 @@ void Creature::Update(uint32 diff)
         default:
             break;
     }
-
-    if (m_spawnId)
-        if (AIGroup* group = AIGroup::GetAIGroupByMainMemberGuid(GetMap(), m_spawnId, AIGroupMemberType::Creature))
-            group->Update(diff);
 }
 
 void Creature::Regenerate(Powers power)

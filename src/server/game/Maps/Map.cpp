@@ -874,6 +874,15 @@ void Map::Update(uint32 t_diff)
         obj->Update(t_diff);
     }
 
+    std::vector<std::pair<ObjectGuid::LowType, AIGroupMemberType>> aiGroupsToUpdate;
+    aiGroupsToUpdate.reserve(AIGroupHolder.size());
+    for (auto const& [mainMemberGuid, group] : AIGroupHolder)
+        aiGroupsToUpdate.emplace_back(mainMemberGuid, group->GetMainMemberType());
+
+    for (auto const& [mainMemberGuid, mainMemberType] : aiGroupsToUpdate)
+        if (AIGroup* group = AIGroup::GetAIGroupByMainMemberGuid(this, mainMemberGuid, mainMemberType))
+            group->Update(t_diff);
+
     SendObjectUpdates();
 
     ///- Process necessary scripts
