@@ -4078,6 +4078,11 @@ Optional<SpellPowerCost> SpellInfo::CalcPowerCost(SpellPowerEntry const* power, 
     if (!optionalCost)
     {
         powerCost = power->ManaCost;
+
+        // Holy Power is consuming all of its power but requires at least one Holy Power
+        if (power->PowerType == POWER_HOLY_POWER)
+            powerCost = std::max(powerCost, unitCaster->GetPower(POWER_HOLY_POWER));
+
         // PCT cost from total amount
         if (power->PowerCostPct)
         {
