@@ -21,6 +21,8 @@
  * Scriptnames of files in this file should be prefixed with "spell_pal_".
  */
 
+#include "Creature.h"
+#include "ObjectAccessor.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -40,7 +42,8 @@ namespace Scripts::Spells::Paladin
         SPELL_PAL_ILLUMINATED_HEALING_SHIELD    = 86273,
         SPELL_PAL_HAND_OF_LIGHT_DAMAGE          = 96172,
         SPELL_PAL_HOLY_SHOCK_DAMAGE             = 25912,
-        SPELL_PAL_HOLY_SHOCK_HEAL               = 25914
+        SPELL_PAL_HOLY_SHOCK_HEAL               = 25914,
+        SPELL_PAL_CONSECRATION_DAMAGE           = 81297
     };
 
     // 20154 - Seal of Righteousness
@@ -375,11 +378,32 @@ namespace Scripts::Spells::Paladin
     private:
         bool _healTarget = false;
     };
+
+    // 26573 - Consecration
+    class spell_pal_consecration : public AuraScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo({SPELL_PAL_CONSECRATION_DAMAGE});
+        }
+
+        void HandlePeriod(AuraEffect const* aurEff)
+        {
+            if (Creature const* dummy = ObjectAccessor::GetCreature(*GetTarget(), GetTarget()->m_SummonSlot[SUMMON_SLOT_TOTEM]))
+                GetTarget()->CastSpell(dummy->GetPosition(), SPELL_PAL_CONSECRATION_DAMAGE, aurEff);
+        }
+
+        void Register() override
+        {
+            OnEffectPeriodic += AuraEffectPeriodicFn(spell_pal_consecration::HandlePeriod, EFFECT_0, SPELL_AURA_PERIODIC_DUMMY);
+        }
+    };
 }
 
 void AddSC_paladin_spell_scripts()
 {
     using namespace Scripts::Spells::Paladin;
+    RegisterSpellScript(spell_pal_consecration);
     RegisterSpellScript(spell_pal_hand_of_light);
     RegisterSpellScript(spell_pal_holy_shock);
     RegisterSpellScript(spell_pal_illuminated_healing);
