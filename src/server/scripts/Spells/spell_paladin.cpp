@@ -398,6 +398,25 @@ namespace Scripts::Spells::Paladin
             OnEffectPeriodic += AuraEffectPeriodicFn(spell_pal_consecration::HandlePeriod, EFFECT_0, SPELL_AURA_PERIODIC_DUMMY);
         }
     };
+
+    // Zero Power Cost means the spell has been empowered by Templar's Verdict
+    static constexpr std::array<SpellEffectValue, 4> TemplarsVerdictBaseValue = { 235, 30, 90, 235 };
+
+    // 85256 - Templar's Verdict
+    class spell_pal_templars_verdict : public SpellScript
+    {
+        void CalcuateWeaponDamagePercentage(SpellEffIndex /*effIndex*/)
+        {
+            Optional<int32> powerCost = GetSpell()->GetPowerTypeCostAmount(POWER_HOLY_POWER);
+            if (powerCost)
+                GetSpell()->SetSpellValue({ SPELLVALUE_BASE_POINT0, TemplarsVerdictBaseValue[*powerCost] });
+        }
+
+        void Register() override
+        {
+            OnEffectLaunchTarget += SpellEffectFn(spell_pal_templars_verdict::CalcuateWeaponDamagePercentage, EFFECT_0, SPELL_EFFECT_WEAPON_PERCENT_DAMAGE);
+        }
+    };
 }
 
 void AddSC_paladin_spell_scripts()
@@ -415,4 +434,5 @@ void AddSC_paladin_spell_scripts()
     RegisterSpellScript(spell_pal_seal_of_justice);
     RegisterSpellScript(spell_pal_seal_of_righteousness);
     RegisterSpellScript(spell_pal_seal_of_truth);
+    RegisterSpellScript(spell_pal_templars_verdict);
 }
