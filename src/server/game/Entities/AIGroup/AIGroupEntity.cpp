@@ -45,6 +45,9 @@ void AIGroup::TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script)
     if (!spawnEvents)
         return;
 
+    if (AIGroup* group = creature ? GetAIGroup(creature) : GetAIGroup(gameObject))
+        script = group->GetScript();
+
     for (SpawnEventListHolder const& event : *spawnEvents)
         if (event.EventType == EventTypes::Spawn && roll_chance_i(event.Chance))
             script->PerformActionSet(event.ActionSetId, unit->GetGUID());
@@ -117,7 +120,6 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
 
     if (AIGroup* group = GetAIGroupByMainMemberGuid(unit->GetMap(), mainMember.Guid, mainMember.Type))
     {
-        group->GetScript()->SetActor(unit);
         if (!creature || creature->GetAIName() != "AIGroup")
             TriggerSpawnEvents(unit, group->GetScript());
         return;
@@ -131,7 +133,6 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
     if (!group->Create(unit))
         return;
 
-    group->GetScript()->SetActor(unit);
     if (!creature || creature->GetAIName() != "AIGroup")
         TriggerSpawnEvents(unit, group->GetScript());
     AddAIGroup(std::move(group));
@@ -221,7 +222,6 @@ bool AIGroup::Create(WorldObject* mainMember)
     _mainMemberType = creature ? AIGroupMemberType::Creature : AIGroupMemberType::GameObject;
     SetMap(mainMember->GetMap());
     _currentActionSet = 0;
-    _script.SetActor(mainMember);
     _script.OnInitialize(this);
     return true;
 }
@@ -235,10 +235,7 @@ void AIGroup::Update(uint32 diff)
         static_cast<WorldObject*>(GetMap()->GetCreatureBySpawnId(_mainMemberGuid)) :
         static_cast<WorldObject*>(GetMap()->GetGameObjectBySpawnId(_mainMemberGuid));
     if (mainMember)
-    {
-        _script.SetActor(mainMember);
         _script.OnUpdate(diff);
-    }
 }
 
 void AIGroup::SetCurrentActionSet(uint32 actionSetId)

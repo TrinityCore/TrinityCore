@@ -34,12 +34,6 @@ AIGroup* AIGroupCreature::GetGroup() const
 
 AIGroupScript* AIGroupCreature::GetScript()
 {
-    if (AIGroup* group = GetGroup())
-    {
-        group->GetScript()->SetActor(me);
-        return group->GetScript();
-    }
-
     if (!_scriptInitialized)
     {
         _script.OnInitialize(me);
@@ -51,12 +45,6 @@ AIGroupScript* AIGroupCreature::GetScript()
 
 void AIGroupCreature::InitializeAI()
 {
-    if (AIGroup* group = GetGroup())
-    {
-        group->GetScript()->SetActor(me);
-        return;
-    }
-
     GetScript();
 }
 
@@ -72,10 +60,7 @@ void AIGroupCreature::MovementInform(uint32 type, uint32 id)
 
 void AIGroupCreature::UpdateAI(uint32 diff)
 {
-    if (AIGroup* group = GetGroup())
-        group->GetScript()->SetActor(me);
-    else
-        GetScript()->OnUpdate(diff);
+    GetScript()->OnUpdate(diff);
 
     if (!UpdateVictim())
         return;
@@ -98,6 +83,9 @@ void AIGroupCreature::EnterEvadeMode(EvadeReason why)
 
 void AIGroupCreature::JustDied(Unit* killer)
 {
+    if (AIGroup* group = GetGroup())
+        group->GetScript()->TerminateActionSets();
+
     GetScript()->TerminateActionSets();
     GetScript()->NotifyTriggers(ActionTriggers::OnDeath, killer);
 }
@@ -194,12 +182,6 @@ AIGroupGameObject::AIGroupGameObject(GameObject* go) : GameObjectAI(go) { }
 
 AIGroupScript* AIGroupGameObject::GetScript()
 {
-    if (AIGroup* group = GetGroup())
-    {
-        group->GetScript()->SetActor(me);
-        return group->GetScript();
-    }
-
     return &_script;
 }
 
@@ -210,21 +192,12 @@ AIGroup* AIGroupGameObject::GetGroup() const
 
 void AIGroupGameObject::InitializeAI()
 {
-    if (AIGroup* group = GetGroup())
-    {
-        group->GetScript()->SetActor(me);
-        return;
-    }
-
     _script.OnInitialize(me);
 }
 
 void AIGroupGameObject::UpdateAI(uint32 diff)
 {
-    if (AIGroup* group = GetGroup())
-        group->GetScript()->SetActor(me);
-    else
-        GetScript()->OnUpdate(diff);
+    GetScript()->OnUpdate(diff);
 }
 
 void AIGroupGameObject::OnActionTriggered(GameObjectActions action, WorldObject* user, uint32 actionParam1, uint32 actionParam2)

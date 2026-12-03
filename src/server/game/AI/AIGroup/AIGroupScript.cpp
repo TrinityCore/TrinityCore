@@ -79,9 +79,6 @@ void AIGroupScript::OnInitialize(AIGroup* group)
     }
 
     m_group = group;
-
-    // Load copy of script
-    GetScript();
 }
 
 void AIGroupScript::SetActor(WorldObject* object)

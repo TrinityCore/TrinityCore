@@ -24,6 +24,7 @@ EndScriptData */
 
 #include "ScriptMgr.h"
 #include "AIGroupMgr.h"
+#include "AIGroupEntity.h"
 #include "Chat.h"
 #include "CreatureAI.h"
 #include "CreatureGroups.h"
@@ -509,7 +510,11 @@ public:
         handler->PSendSysMessage(LANG_NPCINFO_POSITION, target->GetPositionX(), target->GetPositionY(), target->GetPositionZ());
         handler->PSendSysMessage(LANG_OBJECTINFO_AIINFO, target->GetAIName().c_str(), target->GetScriptName().c_str());
         handler->PSendSysMessage(LANG_ACTION_TRIGGERS_NAME, sAIGroupMgr->GetTriggersName(target->GetCurrentTriggersId()).c_str());
-        handler->PSendSysMessage(LANG_ACTION_SET_NAME, sAIGroupMgr->GetActionSetName(target->GetCurrentRunningActionSet()).c_str());
+        uint32 currentActionSet = target->GetCurrentRunningActionSet();
+        if (!currentActionSet)
+            if (AIGroup* group = AIGroup::GetAIGroup(target))
+                currentActionSet = group->GetCurrentActionSet();
+        handler->PSendSysMessage(LANG_ACTION_SET_NAME, sAIGroupMgr->GetActionSetName(currentActionSet).c_str());
         handler->PSendSysMessage(LANG_AIGROUP_UNIT, uint8(sAIGroupMgr->GetAIGroupUnit(target->GetSpawnId(), AIGroupMemberType::Creature)));
         handler->PSendSysMessage(LANG_OBJECTINFO_STRINGIDS, STRING_VIEW_FMT_ARG(target->GetStringId(StringIdType::Template)),
             STRING_VIEW_FMT_ARG(target->GetStringId(StringIdType::Spawn)), STRING_VIEW_FMT_ARG(target->GetStringId(StringIdType::Script)));
