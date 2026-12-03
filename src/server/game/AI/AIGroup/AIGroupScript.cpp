@@ -1603,7 +1603,7 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
                                 return !creature->IsInCombat();
                             case PauseReason::CombatStop:
                                 // This will not work for summoned creatures, see CreatureAI::EnterEvadeMode. UNIT_STATE_EVADE is not applied, so IsInEvadeMode returns false
-                                return creature->IsInCombat() || creature->IsInEvadeMode();
+                                return creature->IsInCombat() || creature->IsEngaged() || creature->IsInEvadeMode();
                             case PauseReason::FinishCast:
                                 return creature->HasUnitState(UNIT_STATE_CASTING);
                             default:
