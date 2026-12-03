@@ -950,4 +950,33 @@ WorldPacket const* ForceSpawnTrackingUpdate::Write()
 
     return &_worldPacket;
 }
+
+void QueryQuestItemUsability::Read()
+{
+    _worldPacket >> TargetGUID;
+    uint32 count;
+    _worldPacket >> count;
+    if (count > MAX_QUEST_ITEM_USABILITY_ITEMS)
+        OnInvalidArraySize(count, MAX_QUEST_ITEM_USABILITY_ITEMS);
+
+    ItemGUIDs.resize(count);
+    for (ObjectGuid& itemGuid : ItemGUIDs)
+        _worldPacket >> itemGuid;
+}
+
+WorldPacket const* QuestItemUsabilityResponse::Write()
+{
+    _worldPacket << TargetGUID;
+    _worldPacket << Size<uint32>(ItemsData);
+    _worldPacket << Size<uint32>(ItemsData);
+
+    for (auto const& [itemGuid, usable] : ItemsData)
+        _worldPacket << itemGuid;
+
+    for (auto const& [itemGuid, usable] : ItemsData)
+        _worldPacket << Bits<1>(usable);
+
+    _worldPacket.FlushBits();
+    return &_worldPacket;
+}
 }
