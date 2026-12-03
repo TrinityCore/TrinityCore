@@ -32,6 +32,16 @@ void AddSC_instance_aberrus_the_shadowed_crucible();
 void AddSC_aberrus_the_shadowed_crucible();
 void AddSC_boss_kazzara_the_hellforged();
 
+// Halls of Infusion
+void AddSC_instance_halls_of_infusion();
+void AddSC_hoi_diagnostics();
+void AddSC_boss_watcher_irideus();
+void AddSC_boss_gulping_goliath();
+void AddSC_boss_khajin_the_unyielding();
+void AddSC_boss_primal_tsunami();
+void AddSC_npc_hoi_ice_boulder();
+void AddSC_npc_hoi_nullification_device();
+
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
 void AddDragonIslesScripts()
@@ -51,4 +61,14 @@ void AddDragonIslesScripts()
     AddSC_instance_aberrus_the_shadowed_crucible();
     AddSC_aberrus_the_shadowed_crucible();
     AddSC_boss_kazzara_the_hellforged();
+
+    // Halls of Infusion
+    AddSC_instance_halls_of_infusion();
+    AddSC_hoi_diagnostics();
+    AddSC_boss_watcher_irideus();
+    AddSC_boss_gulping_goliath();
+    AddSC_boss_khajin_the_unyielding();
+    AddSC_boss_primal_tsunami();
+    AddSC_npc_hoi_ice_boulder();
+    AddSC_npc_hoi_nullification_device();
 }
