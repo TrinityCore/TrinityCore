@@ -115,7 +115,6 @@ class TC_GAME_API AIGroupCreature : public CreatureAI
     private:
         AIGroup* GetGroup() const;
         AIGroupScript _script;
-        bool _scriptInitialized = false;
 };
 
 class TC_GAME_API AIGroupGameObject : public GameObjectAI

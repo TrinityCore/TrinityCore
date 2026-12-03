@@ -34,18 +34,12 @@ AIGroup* AIGroupCreature::GetGroup() const
 
 AIGroupScript* AIGroupCreature::GetScript()
 {
-    if (!_scriptInitialized)
-    {
-        _script.OnInitialize(me);
-        _scriptInitialized = true;
-    }
-
     return &_script;
 }
 
 void AIGroupCreature::InitializeAI()
 {
-    GetScript();
+    _script.OnInitialize(me);
 }
 
 void AIGroupCreature::OnActionTriggersChange(uint32 /*triggersId*/)
