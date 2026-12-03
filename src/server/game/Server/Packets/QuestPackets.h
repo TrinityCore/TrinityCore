@@ -26,6 +26,7 @@
 #include "QuestDef.h"
 #include "RaceMask.h"
 #include <array>
+#include <utility>
 
 namespace WorldPackets
 {
@@ -888,6 +889,32 @@ namespace WorldPackets
             WorldPacket const* Write() override;
 
             int32 QuestID = 0;
+        };
+        // Bounds the hover query independently of client-supplied array sizes.
+        constexpr uint32 MAX_QUEST_ITEM_USABILITY_ITEMS = 128;
+
+        class QueryQuestItemUsability final : public ClientPacket
+        {
+        public:
+            explicit QueryQuestItemUsability(WorldPacket&& packet)
+                : ClientPacket(CMSG_QUERY_QUEST_ITEM_USABILITY, std::move(packet)) { }
+
+            void Read() override;
+
+            ObjectGuid TargetGUID;
+            std::vector<ObjectGuid> ItemGUIDs;
+        };
+
+        class QuestItemUsabilityResponse final : public ServerPacket
+        {
+        public:
+            explicit QuestItemUsabilityResponse()
+                : ServerPacket(SMSG_QUEST_ITEM_USABILITY_RESPONSE, 24) { }
+
+            WorldPacket const* Write() override;
+
+            ObjectGuid TargetGUID;
+            std::vector<std::pair<ObjectGuid, bool>> ItemsData;
         };
     }
 }
