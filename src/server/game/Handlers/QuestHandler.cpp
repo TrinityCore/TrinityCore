@@ -31,6 +31,7 @@
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "Log.h"
+#include "Map.h"
 #include "Memory.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
