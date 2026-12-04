@@ -55,6 +55,7 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <mutex>
 #include <string_view>
 #include <vector>
 
@@ -8506,6 +8507,313 @@ Creature* HarpyStaticActor(Player* player, std::string_view role, uint32 entry)
     return actor;
 }
 
+// Quest55882, capture6607bf34...f953d45: Henry, Kee-La and Meredy have
+// separate smooth personal replacements and eight short departure commands.
+// Only the observed departure is reproduced; no full escort to camp is inferred.
+constexpr uint32 MessageToBaseQuest = 55882;
+constexpr uint32 MessageToBaseHenry = 156859;
+constexpr uint32 MessageToBaseMode = 3;
+constexpr uint32 MessageToBaseActorQuery = 5588201;
+constexpr uint32 MessageToBaseGreetingEvent = 2;
+constexpr uint32 MessageToBaseFinishEvent = 3;
+
+struct MessageToBaseActor
+{
+    uint32 Entry;
+    std::string_view Role;
+    Position Start;
+    uint32 Lifetime;
+};
+
+std::array<MessageToBaseActor, 3> const MessageToBaseActors = {{
+    { 156859, "exiles_reach_harpy_mission_156859", { 392.494781494f, -2440.421875000f, 125.578575134f, 5.319563389f }, 11277 }, // Henry Garrick
+    { 156860, "exiles_reach_harpy_mission_156860", { 390.868072510f, -2443.600830078f, 125.147674561f, 0.448410809f }, 11716 }, // Kee-La
+    { 156882, "exiles_reach_harpy_report_to_base_156882", { 393.218750000f, -2442.930664062f, 125.996780396f, 2.787691593f }, 11277 }, // Meredy Huntswell
+}};
+
+bool MessageToBaseActorEntry(uint32 entry)
+{
+    return std::ranges::any_of(MessageToBaseActors, [entry](MessageToBaseActor const& actor) { return actor.Entry == entry; });
+}
+
+uint32 MessageToBaseLifetime(uint32 entry)
+{
+    for (MessageToBaseActor const& actor : MessageToBaseActors)
+        if (actor.Entry == entry)
+            return actor.Lifetime;
+    return 0;
+}
+
+struct MessageToBaseAttempt
+{
+    uint64 Id = 0;
+    std::array<ObjectGuid, 3> Clones;
+    bool ArrivalSpoken = false;
+};
+
+std::mutex MessageToBaseMutex;
+std::map<ObjectGuid, MessageToBaseAttempt> MessageToBaseAttempts;
+uint64 MessageToBaseNextAttempt = 0;
+
+bool MessageToBaseQuestTaken(Player const* player)
+{
+    if (!player || player->GetTeam() != ALLIANCE || player->IsQuestRewarded(MessageToBaseQuest))
+        return false;
+    QuestStatus status = player->GetQuestStatus(MessageToBaseQuest);
+    return status == QUEST_STATUS_INCOMPLETE || status == QUEST_STATUS_COMPLETE;
+}
+
+bool MessageToBaseActive(Player const* player)
+{
+    return MessageToBaseQuestTaken(player) && player->IsInWorld()
+        && player->IsAlive() && player->GetMapId() == 2175;
+}
+
+bool MessageToBasePrerequisites(Player const* player)
+{
+    return player && player->IsQuestRewarded(55763) && player->IsQuestRewarded(55764)
+        && player->IsQuestRewarded(55881);
+}
+
+uint64 MessageToBaseReserve(ObjectGuid owner)
+{
+    std::lock_guard<std::mutex> lock(MessageToBaseMutex);
+    if (MessageToBaseAttempts.count(owner))
+        return 0;
+    uint64 attempt = ++MessageToBaseNextAttempt;
+    MessageToBaseAttempts.emplace(owner, MessageToBaseAttempt{ attempt, {} });
+    return attempt;
+}
+
+bool MessageToBaseBind(ObjectGuid owner, uint64 attempt, std::array<Creature*, 3> const& clones)
+{
+    std::lock_guard<std::mutex> lock(MessageToBaseMutex);
+    auto itr = MessageToBaseAttempts.find(owner);
+    if (itr == MessageToBaseAttempts.end() || itr->second.Id != attempt)
+        return false;
+    for (uint32 i = 0; i < clones.size(); ++i)
+        itr->second.Clones[i] = clones[i]->GetGUID();
+    return true;
+}
+
+void MessageToBaseCancelReservation(ObjectGuid owner, uint64 attempt)
+{
+    std::lock_guard<std::mutex> lock(MessageToBaseMutex);
+    auto itr = MessageToBaseAttempts.find(owner);
+    if (itr != MessageToBaseAttempts.end() && itr->second.Id == attempt)
+        MessageToBaseAttempts.erase(itr);
+}
+
+bool MessageToBaseOwns(ObjectGuid owner, ObjectGuid clone)
+{
+    std::lock_guard<std::mutex> lock(MessageToBaseMutex);
+    auto itr = MessageToBaseAttempts.find(owner);
+    return itr != MessageToBaseAttempts.end() && std::ranges::find(itr->second.Clones, clone) != itr->second.Clones.end();
+}
+
+void MessageToBaseDetach(ObjectGuid owner, ObjectGuid clone)
+{
+    std::lock_guard<std::mutex> lock(MessageToBaseMutex);
+    auto itr = MessageToBaseAttempts.find(owner);
+    if (itr == MessageToBaseAttempts.end())
+        return;
+    for (ObjectGuid& actor : itr->second.Clones)
+        if (actor == clone)
+            // Retain the spent attempt: duplicate callbacks must not replay it.
+            actor.Clear();
+}
+
+void MessageToBaseCleanup(Player* player, bool keepAttempt = false)
+{
+    std::array<ObjectGuid, 3> cloneGuids{};
+    {
+        std::lock_guard<std::mutex> lock(MessageToBaseMutex);
+        auto itr = MessageToBaseAttempts.find(player->GetGUID());
+        if (itr == MessageToBaseAttempts.end())
+            return;
+        cloneGuids = itr->second.Clones;
+        if (keepAttempt)
+            itr->second.Clones = {};
+        else
+            MessageToBaseAttempts.erase(itr);
+    }
+    if (!player->IsInWorld())
+        return;
+    for (ObjectGuid const& cloneGuid : cloneGuids)
+        if (!cloneGuid.IsEmpty())
+            if (Creature* clone = ObjectAccessor::GetCreature(*player, cloneGuid))
+                if (MessageToBaseActorEntry(clone->GetEntry()) && clone->IsPrivateObject()
+                    && clone->GetPrivateObjectOwner() == player->GetGUID()
+                    && clone->AI() && clone->AI()->GetData(MessageToBaseActorQuery))
+                    clone->DespawnOrUnsummon();
+}
+
+// Capture91 #10143 personal CREATE is the common time origin (49916ms).
+// Spline commands overlap; completion and the server cause of removal are not inferred.
+std::vector<HarpyRescueRouteSegment> const ReportToBaseHenryRoute = {
+    { 6862, 3300, { // packet 10495
+        { 392.494781494f, -2440.421875000f, 125.578575134f },
+        { 392.388977051f, -2440.157226562f, 125.523559570f },
+        { 391.388977051f, -2438.407226562f, 124.773559570f },
+        { 390.388977051f, -2436.907226562f, 124.273559570f },
+        { 388.138977051f, -2433.407226562f, 122.773559570f },
+        { 387.388977051f, -2431.657226562f, 122.023559570f },
+        { 386.388977051f, -2430.407226562f, 121.523559570f },
+        { 386.138977051f, -2428.657226562f, 121.523559570f },
+        { 385.888977051f, -2427.657226562f, 121.023559570f },
+        { 385.638977051f, -2426.657226562f, 120.523559570f },
+        { 385.138977051f, -2424.657226562f, 119.773559570f },
+        { 384.888977051f, -2423.657226562f, 119.523559570f },
+        { 384.638977051f, -2422.657226562f, 119.273559570f },
+        { 384.388977051f, -2421.907226562f, 118.773559570f },
+        { 384.138977051f, -2420.907226562f, 118.523559570f },
+        { 383.638977051f, -2418.907226562f, 118.273559570f },
+        { 383.283203125f, -2417.892578125f, 117.468544006f },
+    } },
+    { 9267, 2687, { // packet 10537
+        { 384.825439453f, -2424.526855469f, 119.393936157f },
+        { 384.619323730f, -2423.368652344f, 119.336318970f },
+        { 384.369323730f, -2422.618652344f, 119.086318970f },
+        { 384.119323730f, -2421.618652344f, 118.586318970f },
+        { 383.869323730f, -2420.618652344f, 118.336318970f },
+        { 383.619323730f, -2418.618652344f, 118.086318970f },
+        { 383.369323730f, -2417.618652344f, 117.586318970f },
+        { 382.619323730f, -2415.868652344f, 117.086318970f },
+        { 382.119323730f, -2414.868652344f, 116.586318970f },
+        { 381.619323730f, -2414.118652344f, 116.586318970f },
+        { 381.369323730f, -2413.368652344f, 116.586318970f },
+        { 381.119323730f, -2412.368652344f, 116.086318970f },
+        { 380.869323730f, -2411.368652344f, 115.836318970f },
+        { 380.369323730f, -2410.618652344f, 115.586318970f },
+        { 379.619323730f, -2408.618652344f, 115.086318970f },
+        { 379.119323730f, -2407.868652344f, 114.586318970f },
+        { 378.369323730f, -2405.868652344f, 114.336318970f },
+        { 377.913208008f, -2405.210205078f, 113.778694153f },
+    } },
+};
+
+std::vector<HarpyRescueRouteSegment> const ReportToBaseKeeLaRoute = {
+    { 6048, 2478, { // packet 10488
+        { 390.868072510f, -2443.600830078f, 125.147674561f },
+        { 389.630218506f, -2441.833496094f, 124.253761292f },
+        { 388.130218506f, -2440.333496094f, 123.753761292f },
+        { 386.880218506f, -2438.833496094f, 123.003761292f },
+        { 386.130218506f, -2438.083496094f, 122.503761292f },
+        { 384.880218506f, -2436.583496094f, 122.253761292f },
+        { 384.380218506f, -2436.083496094f, 121.753761292f },
+        { 383.880218506f, -2435.333496094f, 121.503761292f },
+        { 383.130218506f, -2434.583496094f, 121.503761292f },
+        { 382.380218506f, -2433.833496094f, 121.003761292f },
+        { 381.880218506f, -2433.083496094f, 120.753761292f },
+        { 380.380218506f, -2431.583496094f, 120.503761292f },
+        { 379.130218506f, -2430.083496094f, 119.753761292f },
+        { 378.392364502f, -2429.565917969f, 119.359848022f },
+    } },
+    { 7231, 2983, { // packet 10503
+        { 384.900909424f, -2436.880615234f, 121.828407288f },
+        { 384.142303467f, -2435.890869141f, 121.374404907f },
+        { 383.642303467f, -2435.140869141f, 121.374404907f },
+        { 382.892303467f, -2434.390869141f, 121.124404907f },
+        { 382.142303467f, -2433.640869141f, 120.874404907f },
+        { 381.642303467f, -2432.890869141f, 120.624404907f },
+        { 380.142303467f, -2431.390869141f, 120.124404907f },
+        { 379.142303467f, -2429.890869141f, 119.624404907f },
+        { 378.642303467f, -2429.390869141f, 119.624404907f },
+        { 378.392303467f, -2428.390869141f, 119.374404907f },
+        { 377.642303467f, -2426.640869141f, 119.124404907f },
+        { 377.142303467f, -2424.890869141f, 118.624404907f },
+        { 376.642303467f, -2422.890869141f, 118.124404907f },
+        { 375.892303467f, -2420.890869141f, 117.874404907f },
+        { 375.392303467f, -2419.140869141f, 117.374404907f },
+        { 374.642303467f, -2417.140869141f, 116.874404907f },
+        { 374.383697510f, -2416.901123047f, 116.420410156f },
+    } },
+    { 8463, 3895, { // packet 10521
+        { 378.758514404f, -2429.966552734f, 119.377998352f },
+        { 378.420043945f, -2429.249023438f, 119.485488892f },
+        { 378.170043945f, -2428.249023438f, 119.235488892f },
+        { 377.420043945f, -2426.499023438f, 118.735488892f },
+        { 376.920043945f, -2424.499023438f, 118.485488892f },
+        { 376.170043945f, -2422.749023438f, 117.735488892f },
+        { 375.670043945f, -2420.749023438f, 117.735488892f },
+        { 375.170043945f, -2418.749023438f, 117.235488892f },
+        { 374.420043945f, -2416.999023438f, 116.735488892f },
+        { 374.420043945f, -2416.749023438f, 116.485488892f },
+        { 374.420043945f, -2415.749023438f, 116.485488892f },
+        { 373.920043945f, -2413.999023438f, 115.985488892f },
+        { 373.420043945f, -2411.999023438f, 115.735488892f },
+        { 373.170043945f, -2410.999023438f, 115.735488892f },
+        { 372.920043945f, -2410.249023438f, 115.485488892f },
+        { 372.170043945f, -2408.249023438f, 114.735488892f },
+        { 371.920043945f, -2407.249023438f, 114.735488892f },
+        { 371.420043945f, -2405.249023438f, 114.235488892f },
+        { 370.920043945f, -2403.499023438f, 113.735488892f },
+        { 370.081604004f, -2401.031250000f, 112.592979431f },
+    } },
+};
+
+std::vector<HarpyRescueRouteSegment> const ReportToBaseMeredyRoute = {
+    { 6048, 2250, { // packet 10489
+        { 393.218750000f, -2442.930664062f, 125.996780396f },
+        { 392.629333496f, -2441.955078125f, 125.537246704f },
+        { 391.379333496f, -2440.455078125f, 125.037246704f },
+        { 390.129333496f, -2438.705078125f, 124.287246704f },
+        { 389.379333496f, -2437.955078125f, 123.787246704f },
+        { 388.129333496f, -2436.455078125f, 123.037246704f },
+        { 387.629333496f, -2435.955078125f, 122.787246704f },
+        { 386.379333496f, -2434.455078125f, 122.037246704f },
+        { 385.129333496f, -2432.955078125f, 121.787246704f },
+        { 384.629333496f, -2432.205078125f, 121.037246704f },
+        { 383.379333496f, -2430.705078125f, 120.787246704f },
+        { 382.539947510f, -2429.979248047f, 120.077713013f },
+    } },
+    { 7231, 2849, { // packet 10504
+        { 387.601562500f, -2436.125488281f, 122.439491272f },
+        { 386.337219238f, -2434.231201172f, 121.968864441f },
+        { 384.837219238f, -2432.731201172f, 121.468864441f },
+        { 384.337219238f, -2431.981201172f, 120.968864441f },
+        { 383.087219238f, -2430.231201172f, 120.468864441f },
+        { 382.837219238f, -2429.731201172f, 120.218864441f },
+        { 382.587219238f, -2428.731201172f, 119.718864441f },
+        { 382.087219238f, -2427.731201172f, 119.468864441f },
+        { 381.587219238f, -2426.231201172f, 119.218864441f },
+        { 381.087219238f, -2425.231201172f, 118.968864441f },
+        { 380.837219238f, -2424.231201172f, 118.718864441f },
+        { 380.587219238f, -2423.231201172f, 118.718864441f },
+        { 380.087219238f, -2422.481201172f, 118.218864441f },
+        { 379.837219238f, -2421.481201172f, 117.968864441f },
+        { 379.587219238f, -2420.481201172f, 117.718864441f },
+        { 379.337219238f, -2419.481201172f, 117.468864441f },
+        { 378.587219238f, -2417.731201172f, 116.968864441f },
+        { 378.072906494f, -2416.836914062f, 116.498237610f },
+    } },
+    { 8463, 3530, { // packet 10522
+        { 382.164154053f, -2428.876464844f, 119.567749023f },
+        { 382.018707275f, -2427.867919922f, 119.529510498f },
+        { 381.268707275f, -2425.867919922f, 119.029510498f },
+        { 381.018707275f, -2424.867919922f, 118.779510498f },
+        { 380.518707275f, -2424.117919922f, 118.529510498f },
+        { 380.268707275f, -2423.117919922f, 118.279510498f },
+        { 380.018707275f, -2422.117919922f, 118.029510498f },
+        { 379.518707275f, -2421.117919922f, 117.779510498f },
+        { 379.268707275f, -2420.367919922f, 117.529510498f },
+        { 379.018707275f, -2419.367919922f, 117.279510498f },
+        { 378.268707275f, -2417.367919922f, 116.779510498f },
+        { 378.018707275f, -2416.617919922f, 116.779510498f },
+        { 378.018707275f, -2415.867919922f, 116.529510498f },
+        { 377.518707275f, -2413.867919922f, 116.279510498f },
+        { 377.268707275f, -2413.117919922f, 116.029510498f },
+        { 376.768707275f, -2412.117919922f, 115.779510498f },
+        { 376.518707275f, -2411.117919922f, 115.279510498f },
+        { 376.268707275f, -2410.117919922f, 115.029510498f },
+        { 376.018707275f, -2409.117919922f, 114.779510498f },
+        { 375.518707275f, -2407.367919922f, 114.279510498f },
+        { 374.768707275f, -2405.367919922f, 114.279510498f },
+        { 374.518707275f, -2404.367919922f, 114.029510498f },
+        { 373.873260498f, -2402.859375000f, 112.991271973f },
+    } },
+};
+
 struct npc_harpy_departing_questgiver : public ScriptedAI
 {
     explicit npc_harpy_departing_questgiver(Creature* creature) : ScriptedAI(creature) { }
@@ -8518,8 +8826,75 @@ struct npc_harpy_departing_questgiver : public ScriptedAI
         me->SetReactState(REACT_PASSIVE);
         me->GetMotionMaster()->Clear();
     }
+    void OnQuestAccept(Player* player, Quest const* quest) override
+    {
+        if (!quest || quest->GetQuestId() != MessageToBaseQuest || me->GetEntry() != MessageToBaseHenry
+            || !me->HasNpcFlag(UNIT_NPC_FLAG_QUESTGIVER) || !MessageToBaseActive(player)
+            || !MessageToBasePrerequisites(player)
+            || player->GetMap() != me->GetMap()
+            || (me->IsPrivateObject() && me->GetPrivateObjectOwner() != player->GetGUID()))
+            return;
+        uint64 attempt = MessageToBaseReserve(player->GetGUID());
+        if (!attempt)
+            return;
+        std::array<Creature*, 3> originals{}, clones{};
+        for (uint32 i = 0; i < MessageToBaseActors.size(); ++i)
+            if (!(originals[i] = HarpyStaticActor(player, MessageToBaseActors[i].Role, MessageToBaseActors[i].Entry)))
+            {
+                MessageToBaseCancelReservation(player->GetGUID(), attempt);
+                return;
+            }
+        auto abort = [&]()
+        {
+            for (Creature* clone : clones)
+                if (clone)
+                    clone->DespawnOrUnsummon();
+            MessageToBaseCancelReservation(player->GetGUID(), attempt);
+        };
+        for (uint32 i = 0; i < MessageToBaseActors.size(); ++i)
+        {
+            clones[i] = originals[i]->SummonPersonalClone(MessageToBaseActors[i].Start, TEMPSUMMON_TIMED_DESPAWN, 15s, 0, 0, player);
+            if (!clones[i] || !clones[i]->AI())
+            {
+                abort();
+                return;
+            }
+        }
+        if (!MessageToBaseBind(player->GetGUID(), attempt, clones))
+        {
+            abort();
+            return;
+        }
+        for (Creature* clone : clones)
+        {
+            clone->AI()->SetData(HarpyDepartureMode, MessageToBaseMode);
+            if (!clone->AI()->GetData(MessageToBaseActorQuery))
+            {
+                abort();
+                return;
+            }
+        }
+    }
     void SetData(uint32 id, uint32 value) override
     {
+        if (id == HarpyDepartureMode && value == MessageToBaseMode)
+        {
+            if (_started || !me->IsPrivateObject() || !MessageToBaseActorEntry(me->GetEntry()) || _owner.IsEmpty()
+                || !MessageToBaseOwns(_owner, me->GetGUID()))
+                return;
+            _started = true;
+            _messageToBase = true;
+            me->SetUnitFlag(UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_IMMUNE_TO_NPC);
+            if (me->GetEntry() == MessageToBaseHenry)
+                _events.ScheduleEvent(MessageToBaseGreetingEvent, 2s);
+            auto const& route = Route();
+            for (uint32 i = 0; i < route.size(); ++i)
+                _events.ScheduleEvent(100 + i, Milliseconds(route[i].Offset));
+            // A bounded private departure is the implementation choice here;
+            // the capture's visibility removal does not prove its server cause.
+            _events.ScheduleEvent(MessageToBaseFinishEvent, Milliseconds(MessageToBaseLifetime(me->GetEntry())));
+            return;
+        }
         if (id != HarpyDepartureMode || _started)
             return;
         _started = true;
@@ -8536,10 +8911,21 @@ struct npc_harpy_departing_questgiver : public ScriptedAI
     }
     uint32 GetData(uint32 id) const override
     {
-        return id == HarpyDepartureMode && _started ? (_intro ? 1 : 2) : 0;
+        if (id == MessageToBaseActorQuery)
+            return _messageToBase;
+        return id == HarpyDepartureMode && _started ? (_messageToBase ? MessageToBaseMode : (_intro ? 1 : 2)) : 0;
     }
     std::vector<HarpyRescueRouteSegment> const& Route() const
     {
+        if (_messageToBase)
+        {
+            switch (me->GetEntry())
+            {
+                case 156859: return ReportToBaseHenryRoute;
+                case 156860: return ReportToBaseKeeLaRoute;
+                default: return ReportToBaseMeredyRoute;
+            }
+        }
         switch (me->GetEntry())
         {
             case 167290: return _intro ? HarpyHordeIntroRoute : HarpyHordeMission0Route;
@@ -8552,6 +8938,28 @@ struct npc_harpy_departing_questgiver : public ScriptedAI
     }
     void UpdateAI(uint32 diff) override
     {
+        if (_messageToBase)
+        {
+            Player* owner = ObjectAccessor::FindConnectedPlayer(_owner);
+            if (!MessageToBaseActive(owner) || owner->GetMap() != me->GetMap()
+                || !MessageToBaseOwns(_owner, me->GetGUID()))
+            {
+                StopMessageToBase();
+                return;
+            }
+            _events.Update(diff);
+            while (uint32 event = _events.ExecuteEvent())
+                if (event == MessageToBaseFinishEvent)
+                {
+                    StopMessageToBase();
+                    return;
+                }
+                else if (event == MessageToBaseGreetingEvent)
+                    Talk(0, owner);
+                else if (event >= 100 && event - 100 < Route().size())
+                    HarpyLaunchRoute(me, Route()[event - 100]);
+            return;
+        }
         if (!me->IsPrivateObject())
             return;
         Player* owner = ObjectAccessor::FindConnectedPlayer(_owner);
@@ -8570,10 +8978,110 @@ struct npc_harpy_departing_questgiver : public ScriptedAI
                 HarpyLaunchRoute(me, Route()[event - 100]);
     }
 private:
+    void StopMessageToBase()
+    {
+        _events.Reset();
+        MessageToBaseDetach(_owner, me->GetGUID());
+        me->DespawnOrUnsummon();
+    }
     ObjectGuid _owner;
     EventMap _events;
     bool _intro = false;
     bool _started = false;
+    bool _messageToBase = false;
+};
+
+constexpr uint32 MessageToBaseArrivalConversation = 12117;
+constexpr uint32 MessageToBaseCampHenry = 156887;
+constexpr uint32 MessageToBaseCampCaptain = 245394;
+constexpr std::string_view MessageToBaseCampHenryRole = "exiles_reach_harpy_camp_henry_156887";
+constexpr std::string_view MessageToBaseCampCaptainRole = "exiles_reach_harpy_report_captain_245394";
+
+uint64 MessageToBaseBeginArrival(ObjectGuid owner)
+{
+    std::lock_guard<std::mutex> lock(MessageToBaseMutex);
+    auto [itr, inserted] = MessageToBaseAttempts.try_emplace(owner, MessageToBaseAttempt{});
+    if (inserted)
+        itr->second.Id = ++MessageToBaseNextAttempt;
+    if (itr->second.ArrivalSpoken)
+        return 0;
+    itr->second.ArrivalSpoken = true;
+    return itr->second.Id;
+}
+
+void MessageToBaseRetryArrival(ObjectGuid owner, uint64 attempt)
+{
+    std::lock_guard<std::mutex> lock(MessageToBaseMutex);
+    auto itr = MessageToBaseAttempts.find(owner);
+    if (itr != MessageToBaseAttempts.end() && itr->second.Id == attempt)
+        itr->second.ArrivalSpoken = false;
+}
+
+// Capture91 #10871:12117 has lines29528/29529, BT178875/178876,
+// actor71491/index0=camp Henry156887 and actor71490/index1=Captain245394.
+// The exact Retail trigger is not established. Owner-specific proximity is
+// the server policy; native Conversation owns locale timing and name tokens.
+struct npc_message_to_base_arrival : public ScriptedAI
+{
+    explicit npc_message_to_base_arrival(Creature* creature) : ScriptedAI(creature) { }
+
+    void MoveInLineOfSight(Unit* who) override
+    {
+        Player* owner = who ? who->ToPlayer() : nullptr;
+        if (!MessageToBaseActive(owner) || !MessageToBasePrerequisites(owner)
+            || owner->GetMap() != me->GetMap() || !me->IsWithinDistInMap(owner, 10.0f)
+            || me->GetEntry() != MessageToBaseCampHenry || me->IsPrivateObject()
+            || HarpyStaticActor(owner, MessageToBaseCampHenryRole, MessageToBaseCampHenry) != me)
+            return;
+
+        Creature* captain = HarpyStaticActor(owner, MessageToBaseCampCaptainRole, MessageToBaseCampCaptain);
+        if (!captain)
+            return;
+        uint64 attempt = MessageToBaseBeginArrival(owner->GetGUID());
+        if (!attempt)
+            return;
+        if (Conversation* conversation = Conversation::CreateConversation(MessageToBaseArrivalConversation,
+            owner, owner->GetPosition(), owner->GetGUID(), nullptr, false))
+        {
+            conversation->AddActor(71491, 0, me->GetGUID());
+            conversation->AddActor(71490, 1, captain->GetGUID());
+            if (conversation->Start())
+                return;
+            delete conversation;
+        }
+        MessageToBaseRetryArrival(owner->GetGUID(), attempt);
+    }
+};
+
+class player_message_to_base_cleanup : public PlayerScript
+{
+public:
+    player_message_to_base_cleanup() : PlayerScript("player_message_to_base_cleanup") { }
+    void OnQuestStatusChange(Player* player, uint32 questId) override
+    {
+        if (questId == MessageToBaseQuest && !MessageToBaseQuestTaken(player))
+            MessageToBaseCleanup(player);
+    }
+    // Retain the pending/spoken arrival receipt for this active quest across
+    // relog; clone cleanup remains immediate and never restarts the departure.
+    void OnLogout(Player* player) override { MessageToBaseCleanup(player, true); }
+    void OnMapChanged(Player* player) override
+    {
+        if (player->GetMapId() != 2175)
+            MessageToBaseCleanup(player, true);
+    }
+    void OnLogin(Player* player, bool) override
+    {
+        if (MessageToBaseQuestTaken(player))
+        {
+            MessageToBaseCleanup(player, true);
+            // Preserve a pending/spoken arrival on this server, but never
+            // restart the departure for an already accepted quest.
+            MessageToBaseReserve(player->GetGUID());
+        }
+        else
+            MessageToBaseCleanup(player);
+    }
 };
 
 bool HarpyIntroActive(Player const* player);
@@ -8835,6 +9343,8 @@ void AddSC_zone_exiles_reach()
     new quest_rescue_meredy();
     new quest_harpy_culling();
     new player_harpy_roost_recovery();
+    new player_message_to_base_cleanup();
+    RegisterCreatureAI(npc_message_to_base_arrival);
 
     // Ship
     RegisterSpellScript(spell_attention_exiles_reach_tutorial);

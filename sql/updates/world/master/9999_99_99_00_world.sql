@@ -534,3 +534,92 @@ INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`even
 SELECT 156986,0,@SAIID,6,100,1,1,1,1,'Harpy Roost - captured death speech; proposed callback chance'
 WHERE EXISTS (SELECT 1 FROM `creature_template` WHERE `entry`=156986 AND `AIName`='SmartAI' AND `ScriptName`='')
  AND NOT EXISTS (SELECT 1 FROM `smart_scripts` WHERE `entryorguid`=156986 AND `source_type`=0 AND `event_type`=6 AND `action_type`=1 AND `action_param1`=1);
+
+-- Message to Base (55882): Alliance group departure after Harpy Roost.
+-- Requires the Harpy Roost implementation and its rescued Meredy phase13328.
+-- Retail build71263, capture SHA2566607bf3419655f5e5e74f714c9be94bd67f73aa380a74ad30a95538efb953d45.
+
+INSERT IGNORE INTO `creature_queststarter` (`id`,`quest`,`VerifiedBuild`) VALUES (156859,55882,71263);
+INSERT IGNORE INTO `creature_questender` (`id`,`quest`,`VerifiedBuild`) VALUES (245394,55882,71263);
+
+-- Require all three completed Harpy Roost quests on every existing OR branch.
+INSERT IGNORE INTO `conditions` (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,`SourceId`,`ElseGroup`,`ConditionTypeOrReference`,`ConditionTarget`,`ConditionValue1`,`ConditionValue2`,`ConditionValue3`,`NegativeCondition`,`Comment`)
+SELECT 19,0,55882,0,`g`.`ElseGroup`,47,0,55763,64,0,0,'Message to Base requires quest 55763 rewarded'
+FROM (SELECT DISTINCT `ElseGroup` FROM `conditions` WHERE `SourceTypeOrReferenceId`=19 AND `SourceGroup`=0 AND `SourceEntry`=55882 AND `SourceId`=0
+ UNION SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM `conditions` WHERE `SourceTypeOrReferenceId`=19 AND `SourceGroup`=0 AND `SourceEntry`=55882 AND `SourceId`=0)) AS `g`;
+INSERT IGNORE INTO `conditions` (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,`SourceId`,`ElseGroup`,`ConditionTypeOrReference`,`ConditionTarget`,`ConditionValue1`,`ConditionValue2`,`ConditionValue3`,`NegativeCondition`,`Comment`)
+SELECT 19,0,55882,0,`g`.`ElseGroup`,47,0,55764,64,0,0,'Message to Base requires quest 55764 rewarded'
+FROM (SELECT DISTINCT `ElseGroup` FROM `conditions` WHERE `SourceTypeOrReferenceId`=19 AND `SourceGroup`=0 AND `SourceEntry`=55882 AND `SourceId`=0
+ UNION SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM `conditions` WHERE `SourceTypeOrReferenceId`=19 AND `SourceGroup`=0 AND `SourceEntry`=55882 AND `SourceId`=0)) AS `g`;
+INSERT IGNORE INTO `conditions` (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,`SourceId`,`ElseGroup`,`ConditionTypeOrReference`,`ConditionTarget`,`ConditionValue1`,`ConditionValue2`,`ConditionValue3`,`NegativeCondition`,`Comment`)
+SELECT 19,0,55882,0,`g`.`ElseGroup`,47,0,55881,64,0,0,'Message to Base requires quest 55881 rewarded'
+FROM (SELECT DISTINCT `ElseGroup` FROM `conditions` WHERE `SourceTypeOrReferenceId`=19 AND `SourceGroup`=0 AND `SourceEntry`=55882 AND `SourceId`=0
+ UNION SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM `conditions` WHERE `SourceTypeOrReferenceId`=19 AND `SourceGroup`=0 AND `SourceEntry`=55882 AND `SourceId`=0)) AS `g`;
+
+-- The rescued Meredy has a role independent of its database-assigned GUID.
+UPDATE `creature` SET `StringId`='exiles_reach_harpy_report_to_base_156882'
+WHERE `id`=156882 AND `map`=2175 AND `PhaseId`=13328
+ AND ABS(`position_x`-393.21875)<0.1 AND ABS(`position_y`+2442.9306640625)<0.1
+ AND ABS(`position_z`-125.91344451904297)<0.1
+ AND (`StringId` IS NULL OR `StringId` IN ('','exiles_reach_harpy_report_to_base_156882'));
+UPDATE `creature_template` SET `ScriptName`='npc_harpy_departing_questgiver'
+WHERE `entry`=156882 AND `AIName`='' AND `ScriptName` IN ('','npc_harpy_departing_questgiver');
+
+-- Preserve the existing Alliance/rescue conditions. Hide the static original
+-- after 55882 is taken; the C++ departure actors are private to their owner.
+INSERT IGNORE INTO `conditions` (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,`SourceId`,`ElseGroup`,`ConditionTypeOrReference`,`ConditionTarget`,`ConditionValue1`,`ConditionValue2`,`ConditionValue3`,`NegativeCondition`,`Comment`)
+SELECT 26,13328,10424,0,`g`.`ElseGroup`,47,0,55882,1,0,0,'Rescued Meredy is visible only before Message to Base is taken'
+FROM (SELECT DISTINCT `ElseGroup` FROM `conditions` WHERE `SourceTypeOrReferenceId`=26 AND `SourceGroup`=13328 AND `SourceEntry`=10424 AND `SourceId`=0
+ UNION SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM `conditions` WHERE `SourceTypeOrReferenceId`=26 AND `SourceGroup`=13328 AND `SourceEntry`=10424 AND `SourceId`=0)) AS `g`
+WHERE EXISTS (SELECT 1 FROM `phase_area` WHERE `AreaId`=10424 AND `PhaseId`=13328) AND EXISTS (SELECT 1 FROM `creature` WHERE `id`=156882 AND `map`=2175 AND `PhaseId`=13328 AND `StringId`='exiles_reach_harpy_report_to_base_156882') AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `map`=2175 AND `PhaseId`=13328 AND `id`<>156882) AND NOT EXISTS (SELECT 1 FROM `gameobject` WHERE `map`=2175 AND `PhaseId`=13328);
+
+-- Group0 must be empty or already contain this same greeting; never replace
+-- another dialogue group or choose an arbitrary free group behind the script.
+INSERT INTO `creature_text`
+(`CreatureID`,`GroupID`,`ID`,`Text`,`Type`,`Language`,`Probability`,`Emote`,`Duration`,`Sound`,`SoundPlayType`,`BroadcastTextId`,`TextRange`,`comment`)
+SELECT 156859,0,0,'The captain will be thrilled! Let''s get back to camp and deliver the good news.',12,0,100,0,0,153036,0,178864,0,'Henry Garrick - Message to Base'
+WHERE NOT EXISTS (SELECT 1 FROM `creature_text` WHERE `CreatureID`=156859 AND `GroupID`=0
+ AND NOT (`ID`=0 AND `BroadcastTextId`=178864))
+ON DUPLICATE KEY UPDATE `Text`=VALUES(`Text`),`Type`=VALUES(`Type`),`Language`=VALUES(`Language`),
+ `Probability`=VALUES(`Probability`),`Emote`=VALUES(`Emote`),`Duration`=VALUES(`Duration`),
+ `Sound`=VALUES(`Sound`),`SoundPlayType`=VALUES(`SoundPlayType`),`BroadcastTextId`=VALUES(`BroadcastTextId`),
+ `TextRange`=VALUES(`TextRange`),`comment`=VALUES(`comment`);
+
+-- Report at the Alliance camp after arrival, before turning in55882.
+-- Capture#10777 creates Henry156887 and Captain245394;#10871 creates12117.
+-- Runtime actor71491/index0=Henry, actor71490/index1=Captain; no spawn-GUID binding.
+UPDATE `creature` SET `StringId`='exiles_reach_harpy_camp_henry_156887'
+WHERE `id`=156887 AND `map`=2175 AND `PhaseId`=13318
+ AND ABS(`position_x`-187.3802032470703)<0.1 AND ABS(`position_y`+2286.43408203125)<0.1
+ AND ABS(`position_z`-81.80043029785156)<0.1
+ AND (`StringId` IS NULL OR `StringId` IN ('','exiles_reach_harpy_camp_henry_156887'));
+-- The native template/model exists, but its camp spawn and quest-giver flags
+-- are missing in the target TDB. Captured CREATE#10777 has faction35/npcFlags2.
+UPDATE `creature_template` SET `faction`=35 WHERE `entry`=245394 AND `faction`=0;
+UPDATE `creature_template` SET `npcflag`=`npcflag`|2 WHERE `entry`=245394;
+SET @CGUID := (SELECT COALESCE(MAX(`guid`),0)+1 FROM `creature`);
+SET @CaptainAtReportCamp := EXISTS (SELECT 1 FROM `creature` WHERE `id`=245394 AND `map`=2175
+ AND `PhaseId`=13832 AND ABS(`position_x`-179.73611450195312)<0.1
+ AND ABS(`position_y`+2285.69970703125)<0.1 AND ABS(`position_z`-81.93175506591797)<0.1);
+INSERT INTO `creature` (`guid`,`id`,`map`,`zoneId`,`areaId`,`spawnDifficulties`,`phaseUseFlags`,`PhaseId`,`PhaseGroup`,
+ `terrainSwapMap`,`modelid`,`equipment_id`,`position_x`,`position_y`,`position_z`,`orientation`,
+ `spawntimesecs`,`wander_distance`,`currentwaypoint`,`MovementType`,`StringId`,`VerifiedBuild`)
+SELECT @CGUID,245394,2175,10424,0,'0',0,13832,0,-1,0,0,
+ 179.73611450195312,-2285.69970703125,81.93175506591797,0.9936105012893677,
+ 120,0,0,0,'exiles_reach_harpy_report_captain_245394',71263
+WHERE NOT @CaptainAtReportCamp;
+UPDATE `creature` SET `StringId`='exiles_reach_harpy_report_captain_245394'
+WHERE `id`=245394 AND `map`=2175 AND `PhaseId`=13832
+ AND ABS(`position_x`-179.73611450195312)<0.1 AND ABS(`position_y`+2285.69970703125)<0.1
+ AND ABS(`position_z`-81.93175506591797)<0.1
+ AND (`StringId` IS NULL OR `StringId` IN ('','exiles_reach_harpy_report_captain_245394'));
+UPDATE `creature_template` SET `ScriptName`='npc_message_to_base_arrival'
+WHERE `entry`=156887 AND `AIName`='' AND `ScriptName` IN ('','npc_message_to_base_arrival');
+INSERT INTO `conversation_template` (`Id`,`FirstLineId`,`TextureKitId`,`Flags`,`ScriptName`,`VerifiedBuild`) VALUES
+(12117,29528,0,0,'',71263)
+ON DUPLICATE KEY UPDATE `FirstLineId`=VALUES(`FirstLineId`),`TextureKitId`=VALUES(`TextureKitId`),
+ `Flags`=VALUES(`Flags`),`VerifiedBuild`=VALUES(`VerifiedBuild`);
+INSERT INTO `conversation_line_template` (`Id`,`UiCameraID`,`ActorIdx`,`Flags`,`ChatType`,`VerifiedBuild`) VALUES
+(29528,0,0,0,0,71263),(29529,0,1,0,0,71263)
+ON DUPLICATE KEY UPDATE `UiCameraID`=VALUES(`UiCameraID`),`ActorIdx`=VALUES(`ActorIdx`),
+ `Flags`=VALUES(`Flags`),`ChatType`=VALUES(`ChatType`),`VerifiedBuild`=VALUES(`VerifiedBuild`);
