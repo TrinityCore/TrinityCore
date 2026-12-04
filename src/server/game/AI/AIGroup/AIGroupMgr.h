@@ -48,7 +48,7 @@ enum AI_GROUP_ACTION
     AI_GROUP_PATROL_LINE                            = 9,     // NYI // Patrol back and forth along a path
     AI_GROUP_PATROL_CIRCLE                          = 10,    // NYI // Patrol in a circular path
     AI_GROUP_GUARD_GUID                             = 11,    // NYI // Guard a unit
-    AI_GROUP_GUARD_AREA                             = 12,    // NYI // Guard an area (not yet implemented)
+    AI_GROUP_GUARD_AREA                             = 12,    // Guard an area (not yet implemented)
     AI_GROUP_SET_FORMATION                          = 13,    // NYI // Set a specific formation and spread
     AI_GROUP_UNIT_CHANGE_MODE_OBSOLETE              = 14,    // Obsolete // Change mode on unit(s) in the group (obsolete)
     AI_GROUP_UNIT_SAY                               = 15,    // Unit(s) say something
@@ -1421,6 +1421,7 @@ class TC_GAME_API AIGroupMgr
         static bool IsPointOrStringIdFilled(ActionSetActionHolder const& action);
         static bool IsPathFieldFilled(ActionSetActionHolder const& action);
         static bool IsNonOptionalTimeAFilled(ActionSetActionHolder const& action);
+        static bool IsStringIdFieldFilled(ActionSetActionHolder const& action);
 
         static bool IsIntegerDouble(double value) { return std::floor(value) == value; }
 

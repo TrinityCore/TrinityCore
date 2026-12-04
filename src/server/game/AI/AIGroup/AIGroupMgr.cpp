@@ -1054,7 +1054,12 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
             /// @todo Extra2 field
-            /// @todo Extra4 field
+            if (action.Extra4 < 1 || action.Extra4 > 10 /* How much? */ || !IsIntegerDouble(action.Extra4))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid receivers {} (must be between 0 and 10), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra4);
+                return false;
+            }
             break;
         case AI_GROUP_OBJECT_CHAT_EMOTE:
             if (!IsBroadcastTextValid(action, action.Extra2))
@@ -1093,6 +1098,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_UNIT_STRINGID:
+            if (!IsStringIdFieldFilled(action))
+                return false;
             /// @todo Extra2 field
             break;
         case AI_GROUP_UNIT_STRINGID_RESET:
@@ -1669,6 +1676,10 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             }
             break;
+        case AI_GROUP_ABORT_ACTION_SET_NO_STRINGID:
+            if (!IsStringIdFieldFilled(action))
+                return false;
+            break;
         case AI_GROUP_ABORT_ACTION_SET_COMBAT_CONDITION_TRUE:
             /// @todo Extra2 field
             break;
@@ -1733,6 +1744,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_OBJECT_STRINGID:
+            if (!IsStringIdFieldFilled(action))
+                return false;
             if (!IsBooleanValid(action, action.Extra2))
                 return false;
             break;
@@ -1746,6 +1759,10 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             break;
         case AI_GROUP_UNIT_DEFAULT_MOUNT:
             if (!IsCreatureValid(action, action.Extra2))
+                return false;
+            break;
+        case AI_GROUP_ABORT_ACTION_SET_FOUND_STRINGID:
+            if (!IsStringIdFieldFilled(action))
                 return false;
             break;
         case AI_GROUP_UNIT_CLEAR_BOSS_EMOTES_ZONE:
@@ -1805,7 +1822,13 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_UNIT_DESPAWN_STRINGID:
+            if (!IsStringIdFieldFilled(action))
+                return false;
             if (!IsSearchRadiusValid(action, action.Extra0))
+                return false;
+            break;
+        case AI_GROUP_UNIT_SET_SAFE_LOCATION:
+            if (!IsStringIdFieldFilled(action))
                 return false;
             break;
         case AI_GROUP_UNIT_TREAT_UNIT_AS_RAID_UNIT:
@@ -2612,6 +2635,18 @@ bool AIGroupMgr::IsNonOptionalTimeAFilled(ActionSetActionHolder const& action)
     if (!action.TimeA)
     {
         TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) requires TimeA, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsStringIdFieldFilled(ActionSetActionHolder const& action)
+{
+    if (action.StringId.empty())
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) requires StringId, skipped.",
             action.Id, action.Index, GetActionName(action.Type), action.Type);
         return false;
     }
