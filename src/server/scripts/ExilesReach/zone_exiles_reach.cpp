@@ -7101,12 +7101,14 @@ bool RejectCampTrap(Player* owner, Creature* trap)
     bool insideCamp = TrapInsideCamp(trap);
     if (!insideCamp && TrapInsideObjectiveArea(trap))
         return false;
-    // Refund only the overridden placement ability. Preserve GCD, charges and unrelated spells.
-    owner->GetSpellHistory()->ResetCooldown(TrapPlacementSpell, true);
-    //13706 explicitly asks for more distance from camp; do not use that line for a far outside point.
+    // Only the Retail camp warning refunds this tutorial ability. An outside-area
+    // rejection keeps its normal cooldown; GCD, charges and unrelated spells are untouched.
     if (insideCamp)
+    {
+        owner->GetSpellHistory()->ResetCooldown(TrapPlacementSpell, true);
         if (Creature* trainer = PublicTrapTrainer(owner))
             PlayBound(owner, trainer, TrapRejectionConversation, 74936);
+    }
     trap->DespawnOrUnsummon();
     return true;
 }
