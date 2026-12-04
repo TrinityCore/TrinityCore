@@ -53,6 +53,20 @@ enum IrideusPhaseTwo
     BARRIER_STACKS = 3
 };
 
+enum IrideusTexts
+{
+    TEXT_AGGRO            = 0, // More trespassers? I will not allow you through!
+    TEXT_ORDER_OVERWHELM  = 1, // Order will overwhelm you.
+    TEXT_OVERLOAD_EMOTE   = 2, // begins casting Power Overload
+    TEXT_NOT_PASS         = 3, // I will not let you through!
+    TEXT_BARRIER_EMOTE    = 4, // erects an Ablative Barrier
+    TEXT_PHASE_TWO        = 5, // My sacrifice will keep these halls safe!
+    TEXT_KILLED_PLAYER    = 6, // A small victory, I will eliminate you!
+    TEXT_INTRO            = 7, // I will scour these halls of all intruders.
+    TEXT_KILLED_PLAYER_2  = 8, // Your end was necessary.
+    TEXT_DEATH            = 9  // Tyr... Forgive me... I could not... stop... them...
+};
+
 struct boss_watcher_irideus : public BossAI
 {
     boss_watcher_irideus(Creature* creature) : BossAI(creature, DATA_WATCHER_IRIDEUS) { }
@@ -60,6 +74,8 @@ struct boss_watcher_irideus : public BossAI
     void JustEngagedWith(Unit* who) override
     {
         BossAI::JustEngagedWith(who);
+        Talk(TEXT_INTRO);
+        Talk(TEXT_AGGRO);
         events.ScheduleEvent(EVENT_TITANIC_FIST, 8s);
         events.ScheduleEvent(EVENT_STATIC_SURGE, 16s);
         events.ScheduleEvent(EVENT_STATIC_ACCUMULATION, 5s);
@@ -95,6 +111,7 @@ struct boss_watcher_irideus : public BossAI
                     events.Repeat(18s);
                     break;
                 case EVENT_THUNDEROUS_SQUALL:
+                    Talk(TEXT_NOT_PASS);
                     DoCastSelf(SPELL_THUNDEROUS_SQUALL);
                     events.Repeat(26s);
                     break;
@@ -103,6 +120,7 @@ struct boss_watcher_irideus : public BossAI
                     events.Repeat(18s);
                     break;
                 case EVENT_OVERLOAD:
+                    Talk(TEXT_OVERLOAD_EMOTE);
                     DoCastSelf(SPELL_OVERLOAD);
                     events.Repeat(22s);
                     break;
@@ -123,6 +141,17 @@ struct boss_watcher_irideus : public BossAI
         me->DoMeleeAttackIfReady();
     }
 
+    void KilledUnit(Unit* who) override
+    {
+        if (who->IsPlayer())
+            Talk(TEXT_KILLED_PLAYER);
+    }
+
+    void JustDied(Unit* /*killer*/) override
+    {
+        Talk(TEXT_DEATH);
+    }
+
     void DamageTaken(Unit* /*attacker*/, uint32& /*damage*/, DamageEffectType /*damageType*/, SpellInfo const* /*spellInfo*/) override
     {
         if (_phaseTwo || me->HealthBelowPct(PHASE_TWO_HEALTH_PCT))
@@ -138,6 +167,9 @@ private:
             return;
 
         _phaseTwo = true;
+
+        Talk(TEXT_PHASE_TWO);
+        Talk(TEXT_BARRIER_EMOTE);
 
         events.CancelEvent(EVENT_SPARK_VOLLEY);
         events.CancelEvent(EVENT_OVERLOAD);

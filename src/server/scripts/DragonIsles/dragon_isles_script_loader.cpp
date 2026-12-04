@@ -41,6 +41,7 @@ void AddSC_boss_khajin_the_unyielding();
 void AddSC_boss_primal_tsunami();
 void AddSC_npc_hoi_ice_boulder();
 void AddSC_npc_hoi_nullification_device();
+void AddSC_trash_halls_of_infusion();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -71,4 +72,5 @@ void AddDragonIslesScripts()
     AddSC_boss_primal_tsunami();
     AddSC_npc_hoi_ice_boulder();
     AddSC_npc_hoi_nullification_device();
+    AddSC_trash_halls_of_infusion();
 }

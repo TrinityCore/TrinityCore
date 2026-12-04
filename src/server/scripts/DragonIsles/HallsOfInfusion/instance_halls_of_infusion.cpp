@@ -16,6 +16,7 @@
  */
 
 #include "InstanceScript.h"
+#include "Player.h"
 #include "ScriptMgr.h"
 #include "halls_of_infusion.h"
 
@@ -48,6 +49,17 @@ class instance_halls_of_infusion : public InstanceMapScript
                 SetBossNumber(EncounterCount);
                 LoadObjectData(creatureData, {});
                 LoadDungeonEncounterData(encounters);
+            }
+
+            void OnPlayerEnter(Player* player) override
+            {
+                // Если игрок входит в инстанс мёртвым — воскрешаем его
+                // на точке входа в Чертоги (а не оставляем на кладбище/призраком).
+                if (player->isDead())
+                {
+                    player->ResurrectPlayer(0.5f, false);
+                    player->TeleportTo(2527, -0.18f, 227.47f, 20.82f, 3.8f);
+                }
             }
         };
 
