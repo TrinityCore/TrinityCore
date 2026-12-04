@@ -79,6 +79,10 @@ class TC_GAME_API GameObjectAI
         // Called when a player opens a gossip dialog with the gameobject.
         virtual bool OnGossipHello(Player* /*player*/) { return false; }
 
+        // Called before native GOOBER quest credit for each eligible solo/group recipient.
+        // Returning false skips only this player's credit, without cancelling the native use.
+        virtual bool OnQuestObjectiveCredit(Player* /*player*/) { return true; }
+
         // Called when a player selects a gossip item in the gameobject's gossip menu.
         virtual bool OnGossipSelect(Player* /*player*/, uint32 /*menuId*/, uint32 /*gossipListId*/) { return false; }
 
