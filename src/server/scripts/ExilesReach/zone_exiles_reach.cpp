@@ -7073,7 +7073,6 @@ private:
 };
 } // namespace
 
-
 // Who Lurks in the Pit: Retail 71263 Alliance and Horde captures.
 // GOOBER already grants the cocoon objective and casts its DB2 summon spell.
 
@@ -8103,8 +8102,6 @@ private:
     EventMap _events;
 };
 
-
-
 struct npc_pit_return_companion : public ScriptedAI
 {
     npc_pit_return_companion(Creature* creature, ObjectGuid owner, uint32 role)
@@ -8255,7 +8252,6 @@ void PitReturnToCamp(Player* player)
         conversation->Start();
     }
 }
-
 
 // The native teleport effect sends a near-teleport request before its ride
 // credit runs. Player coordinates change only after CMSG_MOVE_TELEPORT_ACK;
@@ -8653,7 +8649,6 @@ private:
     uint32 _sacrificeTimeout = 0;
 };
 }
-
 
 void AddSC_zone_exiles_reach()
 {
