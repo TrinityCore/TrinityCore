@@ -193,3 +193,14 @@ INSERT IGNORE INTO `conditions` (`SourceTypeOrReferenceId`,`SourceGroup`,`Source
 SELECT 29,0,35830,0,`g`.`ElseGroup`,6,0,67,0,0,0,'Horde alternate line excluded from Alliance hunter conversation'
 FROM (SELECT DISTINCT `ElseGroup` FROM `conditions` WHERE `SourceTypeOrReferenceId`=29 AND `SourceGroup`=0 AND `SourceEntry`=35830 AND `SourceId`=0
  UNION SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM `conditions` WHERE `SourceTypeOrReferenceId`=29 AND `SourceGroup`=0 AND `SourceEntry`=35830 AND `SourceId`=0)) AS `g`;
+
+-- Capture93 rejection:13706 ->34158 /BT191038, public Austin74936 at index0.
+-- ConversationLine34158 has Next0; use native localized text/audio and duration.
+INSERT INTO `conversation_template` (`Id`,`FirstLineId`,`TextureKitId`,`Flags`,`ScriptName`,`VerifiedBuild`) VALUES
+(13706,34158,0,0,'',71263)
+ON DUPLICATE KEY UPDATE `FirstLineId`=VALUES(`FirstLineId`),`TextureKitId`=VALUES(`TextureKitId`),
+ `Flags`=VALUES(`Flags`),`VerifiedBuild`=VALUES(`VerifiedBuild`);
+INSERT INTO `conversation_line_template` (`Id`,`UiCameraID`,`ActorIdx`,`Flags`,`ChatType`,`VerifiedBuild`) VALUES
+(34158,0,0,0,0,71263)
+ON DUPLICATE KEY UPDATE `UiCameraID`=VALUES(`UiCameraID`),`ActorIdx`=VALUES(`ActorIdx`),
+ `Flags`=VALUES(`Flags`),`ChatType`=VALUES(`ChatType`),`VerifiedBuild`=VALUES(`VerifiedBuild`);

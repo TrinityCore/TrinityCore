@@ -6984,6 +6984,52 @@ Milliseconds PlayBound(Player* owner, Creature* actor, uint32 conversationId, in
     return 0ms;
 }
 
+// Capture93 rejects six camp placements and accepts six outside placements. No native
+// forbidden-area boundary was recovered. This 22-yard circle is the explicit server policy,
+// centered on the captured camp Captain position; it matches every captured destination.
+// The coordinate needs no dependency on another quest's Captain spawn or StringId migration.
+constexpr Position TrapCampCenter = { 179.736114502f, -2285.699707031f, 81.931755066f, 0.0f };
+constexpr float TrapCampRadius = 22.0f;
+constexpr uint32 TrapPlacementSpell = 321164;
+constexpr uint32 TrapRejectionConversation = 13706;
+
+bool TrapInsideCamp(Creature const* trap)
+{
+    float dx = trap->GetPositionX() - TrapCampCenter.GetPositionX();
+    float dy = trap->GetPositionY() - TrapCampCenter.GetPositionY();
+    return dx * dx + dy * dy <= TrapCampRadius * TrapCampRadius;
+}
+
+Creature* PublicTrapTrainer(Player* owner)
+{
+    std::list<Creature*> creatures;
+    owner->GetCreatureListWithEntryInGrid(creatures, 161666, 120.0f);
+    Creature* trainer = nullptr;
+    for (Creature* creature : creatures)
+    {
+        if (!creature->IsInWorld() || !creature->IsAlive() || creature->IsPrivateObject()
+            || !creature->GetCharmerOrOwnerGUID().IsEmpty() || !creature->GetCreatureData()
+            || creature->GetMap() != owner->GetMap() || !creature->InSamePhase(owner))
+            continue;
+        if (trainer)
+            return nullptr;
+        trainer = creature;
+    }
+    return trainer;
+}
+
+bool RejectCampTrap(Player* owner, Creature* trap)
+{
+    if (!Eligible(owner) || !Owned(trap, owner) || !TrapInsideCamp(trap))
+        return false;
+    // Refund only the overridden placement ability. Preserve GCD, charges and unrelated spells.
+    owner->GetSpellHistory()->ResetCooldown(TrapPlacementSpell, true);
+    if (Creature* trainer = PublicTrapTrainer(owner))
+        PlayBound(owner, trainer, TrapRejectionConversation, 74936);
+    trap->DespawnOrUnsummon();
+    return true;
+}
+
 Position InspectPosition(Creature* trap, Creature* actor)
 {
     float angle = trap->GetAbsoluteAngle(actor);
@@ -7000,6 +7046,8 @@ struct npc_hunter_trap_q59356 : ScriptedAI
     {
         Player* owner = summoner->ToPlayer();
         if (!HunterHunt::Eligible(owner)) { me->DespawnOrUnsummon(); return; }
+        if (HunterHunt::RejectCampTrap(owner, me))
+            return;
         _owner = owner->GetGUID();
         me->SetReactState(REACT_PASSIVE);
         me->DespawnOrUnsummon(60s);
@@ -7591,6 +7639,8 @@ struct npc_austin_huxworth_art_of_taming : ScriptedAI
             _practiceBeasts[player->GetGUID()] = pet->GetGUID();
             // Neutral yellow, attackable by1515; scope this to the private practice creature.
             pet->SetFaction(7);
+            // The private practice beast can be weakened for taming, but not killed.
+            pet->SetUnkillable(true);
             pet->SetReactState(REACT_PASSIVE);
             Position const landing = { 181.259994f, -2283.979980f, 81.848396f, 5.978723f };
             pet->GetMotionMaster()->MoveJump(1, landing, 886ms);
