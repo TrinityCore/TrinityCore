@@ -1848,11 +1848,6 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
             if (baseObject)
                 targets.push_back(baseObject);
             break;
-        case AIGROUP_TARGET_VICTIM:
-            if (me)
-                if (Unit* victim = me->GetVictim())
-                    targets.push_back(victim);
-            break;
         case AIGROUP_TARGET_ACTION_INVOKER:
             if (scriptTrigger)
                 targets.push_back(scriptTrigger);

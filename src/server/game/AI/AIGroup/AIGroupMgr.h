@@ -1135,7 +1135,6 @@ enum AIGroupTargetType : uint8
 {
     AIGROUP_TARGET_NONE                           = 0,    // NONE
     AIGROUP_TARGET_SELF                           = 1,    // Self
-    AIGROUP_TARGET_VICTIM                         = 2,    // Our current target (ie: highest aggro)
     AIGROUP_TARGET_ACTION_INVOKER                 = 7,    // Unit who caused this Event to occur
     AIGROUP_TARGET_CREATURE_GUID                  = 10,   // guid, entry
     AIGROUP_TARGET_CREATURE_DISTANCE              = 11,   // CreatureEntry, maxDist
