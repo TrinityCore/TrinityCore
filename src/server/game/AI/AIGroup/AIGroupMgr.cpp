@@ -2457,6 +2457,13 @@ bool AIGroupMgr::IsSearchRadiusValid(ActionSetActionHolder const& action, double
         return false;
     }
 
+    if (radius && action.StringId.empty())
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses search radius {} but has no StringId field filled, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, radius);
+        return false;
+    }
+
     return true;
 }
 
