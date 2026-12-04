@@ -705,5 +705,4 @@ void AddSC_boss_morchok()
     RegisterSpellScript(spell_morchok_resonating_crystal_damage);
     RegisterSpellScript(spell_morchok_stomp);
     RegisterSpellScript(spell_morchok_target_selection);
-    
 }
