@@ -62,6 +62,7 @@ void AddSC_instance_well_of_eternity();
 void AddSC_instance_dire_maul();
 // Dragon Soul
 void AddSC_instance_dragon_soul();
+void AddSC_boss_morchok();
 // Ragefire Chasm
 void AddSC_boss_adarogg();
 void AddSC_boss_dark_shaman_koranthal();
@@ -210,6 +211,7 @@ void AddKalimdorScripts()
     AddSC_instance_dire_maul();
     // Dragon Soul
     AddSC_instance_dragon_soul();
+    AddSC_boss_morchok();
     // Ragefire Chasm
     AddSC_boss_adarogg();
     AddSC_boss_dark_shaman_koranthal();
