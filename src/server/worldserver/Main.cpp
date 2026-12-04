@@ -49,6 +49,7 @@
 #include "TCSoap.h"
 #include "TerrainMgr.h"
 #include "ThreadPool.h"
+#include "WarbandGroupMgr.h"
 #include "World.h"
 #include "WorldSocketMgr.h"
 #include "Util.h"
@@ -410,6 +411,7 @@ int main(int argc, char** argv)
         sWorld->UpdateSessions(1);                             // real players unload required UpdateSessions call
 
         mgr->StopNetwork();
+        WarbandGroupMgr::Flush();
 
         ///- Clean database before leaving
         ClearOnlineAccounts(realmId);
