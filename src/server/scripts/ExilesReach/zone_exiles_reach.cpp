@@ -6919,6 +6919,26 @@ CreatureAI* WansaRuinsSelector(Creature* creature)
 namespace
 {
 // Alliance hunter camp tutorials. Build71263 capture identities are recorded separately.
+namespace ExilesReachHunter
+{
+// Race entries are the existing introductory ship pets, not new creature templates.
+uint32 PetEntry(Player const* player)
+{
+    switch (player->GetRace())
+    {
+        case RACE_HUMAN: return 167345;
+        case RACE_DWARF: return 167375;
+        case RACE_NIGHTELF: return 167347;
+        case RACE_GNOME: return 167337;
+        case RACE_DRAENEI: return 167342;
+        case RACE_WORGEN: return 167352;
+        case RACE_PANDAREN_ALLIANCE: return 167348;
+        default: return 0;
+    }
+}
+
+}
+
 namespace HunterHunt
 {
 constexpr uint32 Quest = 59356;
@@ -7000,6 +7020,62 @@ bool TrapInsideCamp(Creature const* trap)
     return dx * dx + dy * dy <= TrapCampRadius * TrapCampRadius;
 }
 
+// Use the same cached objective polygon that QuestPOIQueryResponse sends to the client.
+// Captures91#14375 and93#39029 contain59356/objective396417/object164990 with12 points.
+// Restricting placement to this marked area is server policy requested for this tutorial;
+// Retail capture93 also contains one successful trap outside the marked polygon.
+QuestPOIBlobData const* TrapObjectiveArea()
+{
+    QuestPOIData const* poi = sObjectMgr->GetQuestPOIData(Quest);
+    if (!poi || poi->QuestID != int32(Quest))
+        return nullptr;
+    QuestPOIBlobData const* area = nullptr;
+    for (QuestPOIBlobData const& blob : poi->Blobs)
+    {
+        if (blob.ObjectiveIndex != 0 || blob.QuestObjectiveID != 396417 || blob.QuestObjectID != int32(Stalker)
+            || blob.MapID != 2175 || blob.UiMapID != 1409 || !(blob.Flags & 2)
+            || blob.PlayerConditionID || blob.NavigationPlayerConditionID || blob.Points.size() < 3)
+            continue;
+        if (area)
+            return nullptr;
+        area = &blob;
+    }
+    return area;
+}
+
+bool TrapInsideObjectiveArea(Creature const* trap)
+{
+    QuestPOIBlobData const* area = TrapObjectiveArea();
+    if (!area || trap->GetMapId() != uint32(area->MapID))
+        return false;
+    double x = trap->GetPositionX();
+    double y = trap->GetPositionY();
+    if (!std::isfinite(x) || !std::isfinite(y))
+        return false;
+
+    double twiceArea = 0.0;
+    for (std::size_t i = 0, j = area->Points.size() - 1; i < area->Points.size(); j = i++)
+        twiceArea += double(area->Points[j].X) * area->Points[i].Y - double(area->Points[i].X) * area->Points[j].Y;
+    if (twiceArea == 0.0)
+        return false;
+
+    bool inside = false;
+    for (std::size_t i = 0, j = area->Points.size() - 1; i < area->Points.size(); j = i++)
+    {
+        QuestPOIBlobPoint const& a = area->Points[j];
+        QuestPOIBlobPoint const& b = area->Points[i];
+        double cross = (x - a.X) * (double(b.Y) - a.Y) - (y - a.Y) * (double(b.X) - a.X);
+        // Closed boundary: both an exact edge hit and a vertex hit are within the marked area.
+        if (cross == 0.0 && x >= std::min(a.X, b.X) && x <= std::max(a.X, b.X)
+            && y >= std::min(a.Y, b.Y) && y <= std::max(a.Y, b.Y))
+            return true;
+        if ((a.Y > y) != (b.Y > y)
+            && x < (double(b.X) - a.X) * (y - a.Y) / (double(b.Y) - a.Y) + a.X)
+            inside = !inside;
+    }
+    return inside;
+}
+
 Creature* PublicTrapTrainer(Player* owner)
 {
     std::list<Creature*> creatures;
@@ -7020,12 +7096,17 @@ Creature* PublicTrapTrainer(Player* owner)
 
 bool RejectCampTrap(Player* owner, Creature* trap)
 {
-    if (!Eligible(owner) || !Owned(trap, owner) || !TrapInsideCamp(trap))
+    if (!Eligible(owner) || !Owned(trap, owner))
+        return false;
+    bool insideCamp = TrapInsideCamp(trap);
+    if (!insideCamp && TrapInsideObjectiveArea(trap))
         return false;
     // Refund only the overridden placement ability. Preserve GCD, charges and unrelated spells.
     owner->GetSpellHistory()->ResetCooldown(TrapPlacementSpell, true);
-    if (Creature* trainer = PublicTrapTrainer(owner))
-        PlayBound(owner, trainer, TrapRejectionConversation, 74936);
+    //13706 explicitly asks for more distance from camp; do not use that line for a far outside point.
+    if (insideCamp)
+        if (Creature* trainer = PublicTrapTrainer(owner))
+            PlayBound(owner, trainer, TrapRejectionConversation, 74936);
     trap->DespawnOrUnsummon();
     return true;
 }
@@ -7275,11 +7356,23 @@ class spell_hunter_hunt_linked_phase_q59356 : public AuraScript
 struct npc_hunter_stalker_q59356 : ScriptedAI
 {
     npc_hunter_stalker_q59356(Creature* creature) : ScriptedAI(creature) { }
+    void InitializeAI() override
+    {
+        ScriptedAI::InitializeAI();
+        TempSummon* summon = me->ToTempSummon();
+        Player* owner = summon ? ObjectAccessor::GetPlayer(*me, summon->GetSummonerGUID()) : nullptr;
+        if (HunterHunt::Eligible(owner) && HunterHunt::Owned(me, owner))
+            ApplyRacialAppearance(owner);
+    }
     void IsSummonedBy(WorldObject* summoner) override
     {
-        Player* owner = summoner->ToPlayer();
+        Player* owner = summoner ? summoner->ToPlayer() : nullptr;
         Creature* trap = HunterHunt::Eligible(owner) ? HunterHunt::FindOwned(owner, HunterHunt::Trap) : nullptr;
-        if (!trap) { me->DespawnOrUnsummon(); return; }
+        TempSummon* summon = me->ToTempSummon();
+        if (!trap || !summon || !HunterHunt::Owned(me, owner)) { me->DespawnOrUnsummon(); return; }
+        // Capture91/93 keeps GUID entry164990, but a dwarf sees entry167375
+        // and display/native display707. Preserve this hunt actor's AI and stats.
+        if (!ApplyRacialAppearance(owner)) { me->DespawnOrUnsummon(); return; }
         _owner = owner->GetGUID();
         _trap = trap->GetGUID();
         me->SetReactState(REACT_PASSIVE);
@@ -7343,6 +7436,17 @@ struct npc_hunter_stalker_q59356 : ScriptedAI
         }
     }
 private:
+    bool ApplyRacialAppearance(Player const* owner)
+    {
+        uint32 racialEntry = ExilesReachHunter::PetEntry(owner);
+        if (!racialEntry)
+            return true;
+        TempSummon* summon = me->ToTempSummon();
+        if (!summon || !summon->SetVisibleCreatureTemplate(racialEntry))
+            return false;
+        me->SetDisplayId(*summon->GetDisplayIdVisibleToSummoner(), true);
+        return true;
+    }
     ObjectGuid _owner, _trap;
     Position _escape;
     EventMap _events;
@@ -7415,22 +7519,6 @@ constexpr uint32 MenuId = 24886;
 constexpr uint32 SummonMarker = 325857;
 constexpr uint32 CallConversation = 14334;
 constexpr uint32 StableConversation = 14333;
-
-// Race entries are the existing introductory ship pets, not new creature templates.
-uint32 PetEntry(Player const* player)
-{
-    switch (player->GetRace())
-    {
-        case RACE_HUMAN: return 167345;
-        case RACE_DWARF: return 167375;
-        case RACE_NIGHTELF: return 167347;
-        case RACE_GNOME: return 167337;
-        case RACE_DRAENEI: return 167342;
-        case RACE_WORGEN: return 167352;
-        case RACE_PANDAREN_ALLIANCE: return 167348;
-        default: return 0;
-    }
-}
 
 bool IsActive(Player const* player)
 {
@@ -7545,7 +7633,7 @@ public:
     {
         Player* owner = ObjectAccessor::GetPlayer(*_pet, _owner);
         if (!owner || !IsActive(owner) || !HasAbsentPet(owner)
-            || _pet->GetPrivateObjectOwner() != _owner || _pet->GetEntry() != PetEntry(owner))
+            || _pet->GetPrivateObjectOwner() != _owner || _pet->GetEntry() != ExilesReachHunter::PetEntry(owner))
         {
             _pet->DespawnOrUnsummon();
             return true;
@@ -7626,7 +7714,7 @@ struct npc_austin_huxworth_art_of_taming : ScriptedAI
             || !ArtOfTaming::HasAbsentPet(player) || player->HasUnitState(UNIT_STATE_CASTING))
             return true;
 
-        uint32 entry = ArtOfTaming::PetEntry(player);
+        uint32 entry = ExilesReachHunter::PetEntry(player);
         if (!entry)
             return true;
 
