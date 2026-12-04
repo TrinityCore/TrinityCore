@@ -7743,9 +7743,8 @@ struct npc_harpy_rescue_companion : public ScriptedAI
     void IsSummonedBy(WorldObject*) override
     {
         _owner = me->GetPrivateObjectOwner();
-        // Local policy: keep story companions alive for their scripted return.
-        // Retail death protection is not established by the available captures.
-        // Ordinary damage, threat, healing and melee movement stay active.
+        // Capture93 shows Henry and Kee-La surviving repeated hits at 1 HP.
+        // Keep native damage, threat, healing and melee movement active.
         me->SetUnkillable(true);
         // Captured combat factions are hostile to the encounter enemies.
         // Neutral faction35 permits a victim but leaves native threat offline.
