@@ -253,6 +253,17 @@ INSERT INTO `creature_text_locale` (`CreatureID`,`GroupID`,`ID`,`Locale`,`Text`)
 SELECT `CreatureID`,`ID`+1,0,`Locale`,`Text`
 FROM `creature_text_locale` WHERE `CreatureID` IN (160964,167244) AND `GroupID`=0 AND `ID` BETWEEN 0 AND 3;
 
+-- The Alliance "I thought I was done for" line has a feminine ruRU variant.
+DELETE FROM `creature_text_locale` WHERE `CreatureID`=160964 AND `GroupID`=5 AND `ID`=0;
+DELETE FROM `creature_text` WHERE `CreatureID`=160964 AND `GroupID`=5 AND `ID`=0;
+INSERT INTO `creature_text` (`CreatureID`,`GroupID`,`ID`,`Text`,`Type`,`Language`,`Probability`,`Emote`,`Duration`,`Sound`,`SoundPlayType`,`BroadcastTextId`,`TextRange`,`comment`)
+SELECT `CreatureID`,5,`ID`,`Text`,`Type`,`Language`,`Probability`,`Emote`,`Duration`,`Sound`,`SoundPlayType`,`BroadcastTextId`,`TextRange`,
+       'Who Lurks in the Pit - feminine rescue line'
+FROM `creature_text` WHERE `CreatureID`=160964 AND `GroupID`=2 AND `ID`=0;
+INSERT INTO `creature_text_locale` (`CreatureID`,`GroupID`,`ID`,`Locale`,`Text`)
+SELECT `CreatureID`,5,`ID`,`Locale`,CASE WHEN `Locale`='ruRU' THEN REPLACE(`Text`,'Я думал,','Я думала,') ELSE `Text` END
+FROM `creature_text_locale` WHERE `CreatureID`=160964 AND `GroupID`=2 AND `ID`=0;
+
 -- Background ambience is transient. Restoring its scene aura during login
 -- queues a scene before the character is ready; native area/quest casts stay.
 INSERT INTO `spell_custom_attr` (`entry`,`attributes`) VALUES (312605,16777216)

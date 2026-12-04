@@ -8064,7 +8064,11 @@ struct npc_pit_rescued_expedition_member : public ScriptedAI
             {
                 _speechPlayed = true;
                 if (uint8 group = PitFreedTextGroup(me->GetEntry() == 167244, _rescueOrdinal))
+                {
+                    if (group == 2 && me->GetEntry() == 160964 && me->GetGender() == GENDER_FEMALE)
+                        group = 5; // The Alliance rescue line has a feminine ruRU variant.
                     Talk(group, owner);
+                }
             }
             else if (event == 2)
             {
