@@ -5100,6 +5100,21 @@ struct WarbandSceneEntry
     EnumFlag<WarbandSceneFlags> GetFlags() const { return static_cast<WarbandSceneFlags>(Flags); }
 };
 
+struct WarbandScenePlacementEntry
+{
+    DBCPosition3D Position;
+    uint32 ID;
+    uint32 WarbandSceneID;
+    int32 SlotType;
+    float Rotation;
+    float Scale;
+    uint32 Unknown1100_1;
+    uint32 Unknown1100_2;
+    int32 Unknown1200_1;
+    int32 SlotID;
+    int32 Unknown1200_2;
+};
+
 struct WMOAreaTableEntry
 {
     LocalizedString AreaName;

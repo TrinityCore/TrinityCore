@@ -484,6 +484,67 @@ LOCK TABLES `battlenet_account_transmog_outfits` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `battlenet_account_warband_groups`
+--
+
+DROP TABLE IF EXISTS `battlenet_account_warband_groups`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `battlenet_account_warband_groups` (
+  `battlenetAccountId` int unsigned NOT NULL,
+  `groupId` bigint unsigned NOT NULL,
+  `snapshotIndex` tinyint unsigned NOT NULL DEFAULT '0',
+  `orderIndex` tinyint unsigned NOT NULL DEFAULT '0',
+  `warbandSceneId` int unsigned NOT NULL DEFAULT '0',
+  `flags` int unsigned NOT NULL DEFAULT '0',
+  `contentSetId` int NOT NULL DEFAULT '0',
+  `name` varchar(511) NOT NULL DEFAULT '',
+  PRIMARY KEY (`battlenetAccountId`,`groupId`),
+  CONSTRAINT `fk_battlenet_account_warband_groups` FOREIGN KEY (`battlenetAccountId`) REFERENCES `battlenet_accounts` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `battlenet_account_warband_groups`
+--
+
+LOCK TABLES `battlenet_account_warband_groups` WRITE;
+/*!40000 ALTER TABLE `battlenet_account_warband_groups` DISABLE KEYS */;
+/*!40000 ALTER TABLE `battlenet_account_warband_groups` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `battlenet_account_warband_group_members`
+--
+
+DROP TABLE IF EXISTS `battlenet_account_warband_group_members`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `battlenet_account_warband_group_members` (
+  `battlenetAccountId` int unsigned NOT NULL,
+  `groupId` bigint unsigned NOT NULL,
+  `warbandScenePlacementId` int unsigned NOT NULL,
+  `memberIndex` int unsigned NOT NULL DEFAULT '0',
+  `type` int NOT NULL DEFAULT '0',
+  `contentSetId` int NOT NULL DEFAULT '0',
+  `characterGuidHigh` bigint unsigned NOT NULL,
+  `characterGuidLow` bigint unsigned NOT NULL,
+  `gameAccountId` int unsigned NOT NULL,
+  PRIMARY KEY (`battlenetAccountId`,`groupId`,`warbandScenePlacementId`),
+  CONSTRAINT `fk_battlenet_account_warband_group_members` FOREIGN KEY (`battlenetAccountId`,`groupId`) REFERENCES `battlenet_account_warband_groups` (`battlenetAccountId`,`groupId`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `battlenet_account_warband_group_members`
+--
+
+LOCK TABLES `battlenet_account_warband_group_members` WRITE;
+/*!40000 ALTER TABLE `battlenet_account_warband_group_members` DISABLE KEYS */;
+/*!40000 ALTER TABLE `battlenet_account_warband_group_members` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `battlenet_account_warband_scenes`
 --
 
@@ -4508,7 +4569,8 @@ INSERT INTO `updates` VALUES
 ('2026_10_23_00_auth.sql','28B016A9D6BFE6FB33E1C70566FEA5F9D5311CBC','RELEASED','2026-10-23 00:39:22',0),
 ('2026_10_31_00_auth.sql','0D2D099C0F039B6D6874AA98DE1A2A429F112DC4','RELEASED','2026-10-31 09:50:48',0),
 ('2026_11_04_00_auth.sql','279ED915D8DDD30D2DF67D0CBFC6C5AD656BC77A','RELEASED','2026-11-04 07:49:06',0),
-('2026_11_18_00_auth.sql','94625E3FA17B5AE74A2123D3FDB39345E90DB4CC','RELEASED','2026-11-18 09:38:48',0);
+('2026_11_18_00_auth.sql','94625E3FA17B5AE74A2123D3FDB39345E90DB4CC','RELEASED','2026-11-18 09:38:48',0),
+('9999_99_99_00_auth.sql','501B9687AC69AC5CE7B973B68D8E3A24D96FA8F6','RELEASED','2026-12-04 10:07:33',0);
 /*!40000 ALTER TABLE `updates` ENABLE KEYS */;
 UNLOCK TABLES;
 
