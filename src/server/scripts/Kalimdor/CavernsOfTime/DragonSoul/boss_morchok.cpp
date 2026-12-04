@@ -30,6 +30,7 @@
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellAuraEffects.h"
+#include "SpellMgr.h"
 #include "SpellScript.h"
 #include "dragon_soul.h"
 
@@ -44,7 +45,6 @@ namespace Spells
     static constexpr uint32 ResonatingCrystal         = 103640;
     static constexpr uint32 EarthenVortex             = 103821;
     static constexpr uint32 EarthsVengeance           = 103176;
-    static constexpr uint32 EarthsVengeanceDamage     = 103178;
     static constexpr uint32 EarthsVengeanceMissile    = 103177;
     static constexpr uint32 BlackBloodOfTheEarth      = 103851;
     static constexpr uint32 Burrow                    = 108246;
@@ -252,7 +252,7 @@ struct boss_morchok : public MorchokBaseEventsAI
         Talk(Texts::Aggro);
         instance->SendEncounterUnit(ENCOUNTER_FRAME_ENGAGE, me, 1);
         instance->SetBossState(DATA_MORCHOK, IN_PROGRESS);
-        
+
         if (IsNormal() || IsLFR())
             events.ScheduleEvent(Events::CrushArmor, 7s);
     }
