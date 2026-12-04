@@ -6922,6 +6922,7 @@ struct go_exiles_reach_treasure : public GameObjectAI
         {
             case 329918: trackingQuest = 56579; break;
             case 329919: trackingQuest = 56581; break;
+            case 339770: trackingQuest = 58380; break;
             default: return false;
         }
 
@@ -7085,3 +7086,4 @@ void AddSC_zone_exiles_reach()
     // Exile's Reach treasures
     RegisterGameObjectAI(go_exiles_reach_treasure);
 }
+
