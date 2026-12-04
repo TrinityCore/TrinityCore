@@ -22,22 +22,37 @@
 #include "CombatAI.h"
 #include "Containers.h"
 #include "Conversation.h"
+#include "EventProcessor.h"
+#include "GossipDef.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
+#include "Map.h"
 #include "MapUtils.h"
 #include "MotionMaster.h"
+#include "MoveSplineInit.h"
 #include "ObjectAccessor.h"
+#include "ObjectMgr.h"
 #include "PassiveAI.h"
 #include "PhasingHandler.h"
 #include "Player.h"
+#include "QuestDef.h"
 #include "ScriptedCreature.h"
+#include "ScriptedGossip.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellScript.h"
 #include "TemporarySummon.h"
+#include "Timer.h"
 #include "VehicleDefines.h"
+#include "WorldSession.h"
 #include "WorldStateMgr.h"
+#include <G3D/Vector3.h>
+#include <algorithm>
+#include <cmath>
+#include <list>
+#include <map>
+#include <vector>
 
 template<class privateAI, class publicAI>
 CreatureAI* GetPrivatePublicPairAISelector(Creature* creature)
@@ -6901,8 +6916,965 @@ CreatureAI* WansaRuinsSelector(Creature* creature)
         return new NullCreatureAI(creature);
 }
 
+namespace
+{
+// Alliance hunter camp tutorials. Build71263 capture identities are recorded separately.
+namespace ExilesReachHunter
+{
+// Race entries are the existing introductory ship pets, not new creature templates.
+uint32 PetEntry(Player const* player)
+{
+    switch (player->GetRace())
+    {
+        case RACE_HUMAN: return 167345;
+        case RACE_DWARF: return 167375;
+        case RACE_NIGHTELF: return 167347;
+        case RACE_GNOME: return 167337;
+        case RACE_DRAENEI: return 167342;
+        case RACE_WORGEN: return 167352;
+        case RACE_PANDAREN_ALLIANCE: return 167348;
+        default: return 0;
+    }
+}
+
+}
+
+namespace HunterHunt
+{
+constexpr uint32 Quest = 59356;
+constexpr uint32 Trap = 164986;
+constexpr uint32 Companion = 164989;
+constexpr uint32 Stalker = 164990;
+constexpr uint32 FactionCheck = 325749;
+constexpr uint32 Override = 321163;
+constexpr uint32 LinkedSummons = 321174;
+constexpr uint32 Frozen = 321177;
+constexpr uint32 PointTrap = 593560;
+constexpr uint32 PointEscape = 593561;
+constexpr int32 ActionCaught = 593560;
+constexpr Position CompanionHome = { 183.237854f, -2295.26904f, 82.2442169f, 0.230253175f };
+
+bool Eligible(Player const* player, bool allowComplete = false)
+{
+    if (!player || !player->IsInWorld() || !player->IsAlive() || player->GetMapId() != 2175
+        || player->GetClass() != CLASS_HUNTER || player->GetTeam() != ALLIANCE)
+        return false;
+    QuestStatus status = player->GetQuestStatus(Quest);
+    return status == QUEST_STATUS_INCOMPLETE || (allowComplete && status == QUEST_STATUS_COMPLETE);
+}
+
+bool Owned(Creature const* creature, Player const* owner)
+{
+    if (creature->GetPrivateObjectOwner() == owner->GetGUID() || creature->GetOwnerGUID() == owner->GetGUID())
+        return true;
+    if (TempSummon const* summon = creature->ToTempSummon())
+        return summon->GetSummonerGUID() == owner->GetGUID();
+    return false;
+}
+
+Creature* FindOwned(Player* owner, uint32 entry)
+{
+    std::list<Creature*> creatures;
+    owner->GetCreatureListWithEntryInGrid(creatures, entry, 120.0f);
+    Creature* nearest = nullptr;
+    for (Creature* creature : creatures)
+        if (creature->IsAlive() && Owned(creature, owner)
+            && (!nearest || owner->GetDistance(creature) < owner->GetDistance(nearest)))
+            nearest = creature;
+    return nearest;
+}
+
+Milliseconds PlayBound(Player* owner, Creature* actor, uint32 conversationId, int32 actorId)
+{
+    if (!owner || !actor)
+        return 0ms;
+    if (Conversation* conversation = Conversation::CreateConversation(conversationId, owner,
+        owner->GetPosition(), owner->GetGUID(), nullptr, false))
+    {
+        conversation->AddActor(actorId, 0, actor->GetGUID());
+        if (!conversation->Start())
+        {
+            delete conversation;
+            return 0ms;
+        }
+        // Content duration in this player's locale. GetDuration also includes
+        // ten seconds of object cleanup and must not pace spoken dialogue.
+        return conversation->GetLastLineEndTime(conversation->GetPrivateObjectOwnerLocale());
+    }
+    return 0ms;
+}
+
+// Capture93 rejects six camp placements and accepts six outside placements. No native
+// forbidden-area boundary was recovered. This 22-yard circle is the explicit server policy,
+// centered on the captured camp Captain position; it matches every captured destination.
+// The coordinate needs no dependency on another quest's Captain spawn or StringId migration.
+constexpr Position TrapCampCenter = { 179.736114502f, -2285.699707031f, 81.931755066f, 0.0f };
+constexpr float TrapCampRadius = 22.0f;
+constexpr uint32 TrapPlacementSpell = 321164;
+constexpr uint32 TrapRejectionConversation = 13706;
+
+bool TrapInsideCamp(Creature const* trap)
+{
+    float dx = trap->GetPositionX() - TrapCampCenter.GetPositionX();
+    float dy = trap->GetPositionY() - TrapCampCenter.GetPositionY();
+    return dx * dx + dy * dy <= TrapCampRadius * TrapCampRadius;
+}
+
+// Use the same cached objective polygon that QuestPOIQueryResponse sends to the client.
+// Captures91#14375 and93#39029 contain59356/objective396417/object164990 with12 points.
+// Restricting placement to this marked area is server policy requested for this tutorial;
+// Retail capture93 also contains one successful trap outside the marked polygon.
+QuestPOIBlobData const* TrapObjectiveArea()
+{
+    QuestPOIData const* poi = sObjectMgr->GetQuestPOIData(Quest);
+    if (!poi || poi->QuestID != int32(Quest))
+        return nullptr;
+    QuestPOIBlobData const* area = nullptr;
+    for (QuestPOIBlobData const& blob : poi->Blobs)
+    {
+        if (blob.ObjectiveIndex != 0 || blob.QuestObjectiveID != 396417 || blob.QuestObjectID != int32(Stalker)
+            || blob.MapID != 2175 || blob.UiMapID != 1409 || !(blob.Flags & 2)
+            || blob.PlayerConditionID || blob.NavigationPlayerConditionID || blob.Points.size() < 3)
+            continue;
+        if (area)
+            return nullptr;
+        area = &blob;
+    }
+    return area;
+}
+
+bool TrapInsideObjectiveArea(Creature const* trap)
+{
+    QuestPOIBlobData const* area = TrapObjectiveArea();
+    if (!area || trap->GetMapId() != uint32(area->MapID))
+        return false;
+    double x = trap->GetPositionX();
+    double y = trap->GetPositionY();
+    if (!std::isfinite(x) || !std::isfinite(y))
+        return false;
+
+    double twiceArea = 0.0;
+    for (std::size_t i = 0, j = area->Points.size() - 1; i < area->Points.size(); j = i++)
+        twiceArea += double(area->Points[j].X) * area->Points[i].Y - double(area->Points[i].X) * area->Points[j].Y;
+    if (twiceArea == 0.0)
+        return false;
+
+    bool inside = false;
+    for (std::size_t i = 0, j = area->Points.size() - 1; i < area->Points.size(); j = i++)
+    {
+        QuestPOIBlobPoint const& a = area->Points[j];
+        QuestPOIBlobPoint const& b = area->Points[i];
+        double cross = (x - a.X) * (double(b.Y) - a.Y) - (y - a.Y) * (double(b.X) - a.X);
+        // Closed boundary: both an exact edge hit and a vertex hit are within the marked area.
+        if (cross == 0.0 && x >= std::min(a.X, b.X) && x <= std::max(a.X, b.X)
+            && y >= std::min(a.Y, b.Y) && y <= std::max(a.Y, b.Y))
+            return true;
+        if ((a.Y > y) != (b.Y > y)
+            && x < (double(b.X) - a.X) * (y - a.Y) / (double(b.Y) - a.Y) + a.X)
+            inside = !inside;
+    }
+    return inside;
+}
+
+Creature* PublicTrapTrainer(Player* owner)
+{
+    std::list<Creature*> creatures;
+    owner->GetCreatureListWithEntryInGrid(creatures, 161666, 120.0f);
+    Creature* trainer = nullptr;
+    for (Creature* creature : creatures)
+    {
+        if (!creature->IsInWorld() || !creature->IsAlive() || creature->IsPrivateObject()
+            || !creature->GetCharmerOrOwnerGUID().IsEmpty() || !creature->GetCreatureData()
+            || creature->GetMap() != owner->GetMap() || !creature->InSamePhase(owner))
+            continue;
+        if (trainer)
+            return nullptr;
+        trainer = creature;
+    }
+    return trainer;
+}
+
+bool RejectCampTrap(Player* owner, Creature* trap)
+{
+    if (!Eligible(owner) || !Owned(trap, owner))
+        return false;
+    bool insideCamp = TrapInsideCamp(trap);
+    if (!insideCamp && TrapInsideObjectiveArea(trap))
+        return false;
+    // Only the Retail camp warning refunds this tutorial ability. An outside-area
+    // rejection keeps its normal cooldown; GCD, charges and unrelated spells are untouched.
+    if (insideCamp)
+    {
+        owner->GetSpellHistory()->ResetCooldown(TrapPlacementSpell, true);
+        if (Creature* trainer = PublicTrapTrainer(owner))
+            PlayBound(owner, trainer, TrapRejectionConversation, 74936);
+    }
+    trap->DespawnOrUnsummon();
+    return true;
+}
+
+Position InspectPosition(Creature* trap, Creature* actor)
+{
+    float angle = trap->GetAbsoluteAngle(actor);
+    return Position(trap->GetPositionX() + std::cos(angle) * 3.0f,
+        trap->GetPositionY() + std::sin(angle) * 3.0f, trap->GetPositionZ(), angle + float(M_PI));
+}
+}
+
+// 164986: 321164 -> native missile 321165 already summons this private trap.
+struct npc_hunter_trap_q59356 : ScriptedAI
+{
+    npc_hunter_trap_q59356(Creature* creature) : ScriptedAI(creature) { }
+    void IsSummonedBy(WorldObject* summoner) override
+    {
+        Player* owner = summoner->ToPlayer();
+        if (!HunterHunt::Eligible(owner)) { me->DespawnOrUnsummon(); return; }
+        if (HunterHunt::RejectCampTrap(owner, me))
+            return;
+        _owner = owner->GetGUID();
+        me->SetReactState(REACT_PASSIVE);
+        me->DespawnOrUnsummon(60s);
+        _events.ScheduleEvent(1, 3s); // Observed arm interval ~3.245s, not a quest-credit timer.
+    }
+    void UpdateAI(uint32 diff) override
+    {
+        Player* owner = ObjectAccessor::GetPlayer(*me, _owner);
+        if (!HunterHunt::Eligible(owner, true)) { me->DespawnOrUnsummon(); return; }
+        _events.Update(diff);
+        while (_events.ExecuteEvent())
+            if (HunterHunt::Eligible(owner) && !HunterHunt::FindOwned(owner, HunterHunt::Stalker))
+                owner->CastSpell(owner, HunterHunt::FactionCheck, true);
+    }
+private:
+    ObjectGuid _owner;
+    EventMap _events;
+};
+
+// 325749 is two dummy effects, not a native summon. Alliance is the observed branch.
+class spell_hunter_hunt_faction_q59356 : public SpellScript
+{
+    bool Validate(SpellInfo const*) override { return ValidateSpellInfo({ HunterHunt::LinkedSummons }); }
+    void HandleDummy(SpellEffIndex)
+    {
+        Player* owner = GetCaster()->ToPlayer();
+        if (!HunterHunt::Eligible(owner) || !HunterHunt::FindOwned(owner, HunterHunt::Trap)
+            || HunterHunt::FindOwned(owner, HunterHunt::Stalker))
+            return;
+        // A relog may retain the aura after its old summons disappeared.
+        owner->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
+        owner->CastSpell(owner, HunterHunt::LinkedSummons, true);
+    }
+    void Register() override
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_hunter_hunt_faction_q59356::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+    }
+};
+
+// Preserve native destination/radius handling, but never select another player's trap.
+class spell_hunter_stalker_destination_q59356 : public SpellScript
+{
+    void SelectTrap(WorldObject*& target)
+    {
+        Player* owner = GetCaster()->ToPlayer();
+        target = HunterHunt::Eligible(owner) ? HunterHunt::FindOwned(owner, HunterHunt::Trap) : nullptr;
+    }
+    void Register() override
+    {
+        OnObjectTargetSelect += SpellObjectTargetSelectFn(spell_hunter_stalker_destination_q59356::SelectTrap,
+            EFFECT_0, TARGET_DEST_NEARBY_ENTRY);
+    }
+};
+
+// Capture91: public Austin161666 disappears during linked aura321174 and
+// reappears when that aura ends. Its CREATE contains no SmoothPhasing block.
+// Phase15017 is refreshed by the native linked-aura hook below.
+struct npc_huxworth_hunt_q59356 : ScriptedAI
+{
+    npc_huxworth_hunt_q59356(Creature* creature) : ScriptedAI(creature) { }
+    void IsSummonedBy(WorldObject* summoner) override
+    {
+        Player* owner = summoner ? summoner->ToPlayer() : nullptr;
+        if (!HunterHunt::Eligible(owner) || !HunterHunt::Owned(me, owner))
+        {
+            me->DespawnOrUnsummon();
+            return;
+        }
+        _owner = owner->GetGUID();
+        me->SetReactState(REACT_PASSIVE);
+        me->DespawnOrUnsummon(65s); // Last-resort bounded summon; event4 releases its linked aura first.
+        _events.ScheduleEvent(1, 1s);
+        _events.ScheduleEvent(4, 60s);
+    }
+    void DoAction(int32 action) override
+    {
+        if (action != HunterHunt::ActionCaught || _caught || _finished || !me->IsInWorld())
+            return;
+        Player* owner = ObjectAccessor::GetPlayer(*me, _owner);
+        if (!HunterHunt::Eligible(owner, true) || !HunterHunt::Owned(me, owner))
+            return;
+        _caught = true;
+        if (Creature* trap = HunterHunt::FindOwned(owner, HunterHunt::Trap))
+            me->GetMotionMaster()->MovePoint(1, HunterHunt::InspectPosition(trap, me));
+        Milliseconds caughtLine = HunterHunt::PlayBound(owner, me, 16331, 74949);
+        // The capture creates16332 after334ms while16331 still has1982ms of
+        // content. Keep the spoken lines sequential, including missing DB2 durations.
+        _caughtVoiceDuration = std::max(1982ms, caughtLine);
+        _caughtVoiceStarted = getMSTime();
+        _events.ScheduleEvent(3, _caughtVoiceDuration);
+        _events.ScheduleEvent(2, 7s);
+        _events.CancelEvent(4);
+        _events.ScheduleEvent(4, 30s); // Failure watchdog, never the successful-arrival trigger.
+    }
+    void MovementInform(uint32 type, uint32 point) override
+    {
+        if (type != POINT_MOTION_TYPE || point != 2 || !_returning || _finished || !me->IsInWorld())
+            return;
+        // Partial/failed paths can still deliver a movement callback.
+        if (me->GetExactDist(HunterHunt::CompanionHome) > 2.0f)
+            return;
+        _arrived = true;
+        if (_conversationFinished)
+            Finish();
+    }
+    void UpdateAI(uint32 diff) override
+    {
+        if (_finished || !me->IsInWorld())
+            return;
+        Player* owner = ObjectAccessor::GetPlayer(*me, _owner);
+        if (!HunterHunt::Eligible(owner, true) || owner->GetMap() != me->GetMap()
+            || !HunterHunt::Owned(me, owner))
+        {
+            Finish();
+            return;
+        }
+        _events.Update(diff);
+        while (uint32 eventId = _events.ExecuteEvent())
+        {
+            if (eventId == 1 && !_caught)
+            {
+                HunterHunt::PlayBound(owner, me, 16330, 74949);
+                if (Creature* trap = HunterHunt::FindOwned(owner, HunterHunt::Trap))
+                    me->GetMotionMaster()->MovePoint(1, HunterHunt::InspectPosition(trap, me));
+            }
+            else if (eventId == 3)
+            {
+                // DoAction can run before this AI consumes a coarse map tick.
+                // EventMap time alone must not start both spoken lines in one update.
+                Milliseconds elapsed(GetMSTimeDiffToNow(_caughtVoiceStarted));
+                if (elapsed < _caughtVoiceDuration)
+                {
+                    _events.ScheduleEvent(3, _caughtVoiceDuration - elapsed);
+                    continue;
+                }
+                Milliseconds finalLine = HunterHunt::PlayBound(owner, me, 16332, 74949);
+                // Keep the private actor until both return and localized speech
+                // finish. Start from actual playback, even on a delayed update.
+                _finalVoiceDuration = std::max(7684ms, finalLine);
+                _finalVoiceStarted = getMSTime();
+                _events.ScheduleEvent(5, _finalVoiceDuration);
+            }
+            else if (eventId == 4)
+            {
+                if (_caught && !_conversationFinished)
+                {
+                    // Even a heavily delayed server update must not let the
+                    // failure watchdog cut the conversation it just started.
+                    _events.ScheduleEvent(4, 8s);
+                    continue;
+                }
+                Finish();
+                return;
+            }
+            else if (eventId == 2)
+            {
+                _returning = true;
+                me->GetMotionMaster()->MovePoint(2, HunterHunt::CompanionHome);
+            }
+            else if (eventId == 5)
+            {
+                Milliseconds elapsed(GetMSTimeDiffToNow(_finalVoiceStarted));
+                if (elapsed < _finalVoiceDuration)
+                {
+                    _events.ScheduleEvent(5, _finalVoiceDuration - elapsed);
+                    continue;
+                }
+                _conversationFinished = true;
+                if (_arrived)
+                {
+                    Finish();
+                    return;
+                }
+            }
+        }
+    }
+private:
+    void Finish()
+    {
+        if (_finished)
+            return;
+        _finished = true;
+        _events.Reset();
+        // A late callback from a removed actor must not remove a new hunt's aura.
+        if (!me->IsInWorld())
+            return;
+        Player* owner = ObjectAccessor::GetPlayer(*me, _owner);
+        me->SetVisible(false);
+        if (owner && HunterHunt::Owned(me, owner))
+            owner->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
+        me->DespawnOrUnsummon();
+    }
+    ObjectGuid _owner;
+    EventMap _events;
+    uint32 _caughtVoiceStarted = 0;
+    uint32 _finalVoiceStarted = 0;
+    Milliseconds _caughtVoiceDuration = 0ms;
+    Milliseconds _finalVoiceDuration = 0ms;
+    bool _caught = false;
+    bool _returning = false;
+    bool _arrived = false;
+    bool _conversationFinished = false;
+    bool _finished = false;
+};
+
+// Native321174 EFFECT0/1 are SPELL_AURA_LINKED_SUMMON(428), not dummy effects.
+// Unit aura apply/remove does not refresh Source26 aura conditions automatically.
+class spell_hunter_hunt_linked_phase_q59356 : public AuraScript
+{
+    void RefreshPhase(AuraEffect const*, AuraEffectHandleModes)
+    {
+        if (Player* owner = GetTarget()->ToPlayer())
+            if (owner->IsInWorld() && owner->GetClass() == CLASS_HUNTER && owner->GetTeam() == ALLIANCE)
+                PhasingHandler::OnConditionChange(owner, true);
+    }
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_hunter_hunt_linked_phase_q59356::RefreshPhase,
+            EFFECT_0, SPELL_AURA_LINKED_SUMMON, AURA_EFFECT_HANDLE_REAL);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_hunter_hunt_linked_phase_q59356::RefreshPhase,
+            EFFECT_0, SPELL_AURA_LINKED_SUMMON, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+struct npc_hunter_stalker_q59356 : ScriptedAI
+{
+    npc_hunter_stalker_q59356(Creature* creature) : ScriptedAI(creature) { }
+    void InitializeAI() override
+    {
+        ScriptedAI::InitializeAI();
+        TempSummon* summon = me->ToTempSummon();
+        Player* owner = summon ? ObjectAccessor::GetPlayer(*me, summon->GetSummonerGUID()) : nullptr;
+        if (HunterHunt::Eligible(owner) && HunterHunt::Owned(me, owner))
+            ApplyRacialAppearance(owner);
+    }
+    void IsSummonedBy(WorldObject* summoner) override
+    {
+        Player* owner = summoner ? summoner->ToPlayer() : nullptr;
+        Creature* trap = HunterHunt::Eligible(owner) ? HunterHunt::FindOwned(owner, HunterHunt::Trap) : nullptr;
+        TempSummon* summon = me->ToTempSummon();
+        if (!trap || !summon || !HunterHunt::Owned(me, owner)) { me->DespawnOrUnsummon(); return; }
+        // Capture91/93 keeps GUID entry164990, but a dwarf sees entry167375
+        // and display/native display707. Preserve this hunt actor's AI and stats.
+        if (!ApplyRacialAppearance(owner)) { me->DespawnOrUnsummon(); return; }
+        _owner = owner->GetGUID();
+        _trap = trap->GetGUID();
+        me->SetReactState(REACT_PASSIVE);
+        me->DespawnOrUnsummon(60s);
+        float angle = me->GetAbsoluteAngle(trap);
+        _escape.Relocate(trap->GetPositionX() + std::cos(angle) * 20.0f,
+            trap->GetPositionY() + std::sin(angle) * 20.0f, trap->GetPositionZ(), angle);
+        // The active CREATE spline is 30 yards / 9.232 seconds, matching 3.25 yd/s.
+        me->GetMotionMaster()->MovePoint(HunterHunt::PointTrap, trap->GetPosition(), true, {}, 3.25f);
+        _events.ScheduleEvent(99, 55s); // Also fires when path generation never reports arrival.
+    }
+    void MovementInform(uint32 type, uint32 point) override
+    {
+        if (type != POINT_MOTION_TYPE)
+            return;
+        if (point == HunterHunt::PointTrap && !_caught)
+        {
+            _caught = true;
+            me->CastSpell(me, HunterHunt::Frozen, true);
+            Player* owner = ObjectAccessor::GetPlayer(*me, _owner);
+            Creature* trap = ObjectAccessor::GetCreature(*me, _trap);
+            if (HunterHunt::Eligible(owner) && trap && HunterHunt::Owned(trap, owner))
+                if (Creature* companion = HunterHunt::FindOwned(owner, HunterHunt::Companion))
+                    companion->AI()->DoAction(HunterHunt::ActionCaught);
+            _events.ScheduleEvent(1, 250ms);
+            _events.ScheduleEvent(2, 7500ms);
+        }
+        else if (point == HunterHunt::PointEscape)
+            me->DespawnOrUnsummon();
+    }
+    void UpdateAI(uint32 diff) override
+    {
+        Player* owner = ObjectAccessor::GetPlayer(*me, _owner);
+        if (!HunterHunt::Eligible(owner, true)) { me->DespawnOrUnsummon(); return; }
+        _events.Update(diff);
+        while (uint32 eventId = _events.ExecuteEvent())
+        {
+            if (eventId == 1)
+            {
+                Creature* trap = ObjectAccessor::GetCreature(*me, _trap);
+                if (!_credited && HunterHunt::Eligible(owner) && me->HasAura(HunterHunt::Frozen)
+                    && trap && HunterHunt::Owned(trap, owner))
+                {
+                    _credited = true;
+                    owner->KilledMonsterCredit(HunterHunt::Stalker, me->GetGUID());
+                    trap->DespawnOrUnsummon();
+                }
+            }
+            else if (eventId == 99)
+            {
+                owner->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
+                me->DespawnOrUnsummon();
+            }
+            else if (eventId == 2)
+            {
+                // Release the attached trap visual before starting the escape movement.
+                me->RemoveAurasDueToSpell(HunterHunt::Frozen);
+                me->GetMotionMaster()->MovePoint(HunterHunt::PointEscape, _escape);
+                me->DespawnOrUnsummon(4s); // Bounded actor cleanup; packet removal is not assumed to mean despawn.
+            }
+        }
+    }
+private:
+    bool ApplyRacialAppearance(Player const* owner)
+    {
+        uint32 racialEntry = ExilesReachHunter::PetEntry(owner);
+        if (!racialEntry)
+            return true;
+        TempSummon* summon = me->ToTempSummon();
+        if (!summon || !summon->SetVisibleCreatureTemplate(racialEntry))
+            return false;
+        me->SetDisplayId(*summon->GetDisplayIdVisibleToSummoner(), true);
+        return true;
+    }
+    ObjectGuid _owner, _trap;
+    Position _escape;
+    EventMap _events;
+    bool _caught = false, _credited = false;
+};
+
+class quest_hunting_stalker_q59356 : public QuestScript
+{
+public:
+    quest_hunting_stalker_q59356() : QuestScript("quest_hunting_stalker_q59356") { }
+    void OnQuestStatusChange(Player* player, Quest const*, QuestStatus oldStatus, QuestStatus status) override
+    {
+        if (oldStatus == QUEST_STATUS_NONE && status == QUEST_STATUS_INCOMPLETE && HunterHunt::Eligible(player))
+            if (Creature* austin = player->FindNearestCreature(161666, 50.0f))
+                HunterHunt::PlayBound(player, austin, 13707, 74936);
+        if (status != QUEST_STATUS_NONE && status != QUEST_STATUS_REWARDED)
+            return;
+        player->RemoveAurasDueToSpell(HunterHunt::Override);
+        player->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
+        std::list<Creature*> traps;
+        player->GetCreatureListWithEntryInGrid(traps, HunterHunt::Trap, 120.0f);
+        for (Creature* trap : traps)
+            if (HunterHunt::Owned(trap, player))
+                trap->DespawnOrUnsummon();
+    }
+};
+
+// The quest does not set the native RECAST_ACCEPT_SPELL_ON_LOGIN flag. Restore
+// only its missing override; never replay a hunt, conversation or credit on load.
+class player_hunter_hunt_recovery_q59356 : public PlayerScript
+{
+public:
+    player_hunter_hunt_recovery_q59356() : PlayerScript("player_hunter_hunt_recovery_q59356") { }
+    void OnLogin(Player* player, bool) override { Reconcile(player); }
+    void OnLogout(Player* player) override { player->RemoveAurasDueToSpell(HunterHunt::LinkedSummons); }
+    void OnMapChanged(Player* player) override { Reconcile(player); }
+private:
+    static void Reconcile(Player* player)
+    {
+        if (player->IsInWorld() && player->GetMapId() == 2175
+            && player->GetClass() == CLASS_HUNTER && player->GetTeam() == ALLIANCE
+            && player->HasAura(HunterHunt::LinkedSummons)
+            && !HunterHunt::FindOwned(player, HunterHunt::Companion)
+            && !HunterHunt::FindOwned(player, HunterHunt::Stalker))
+            // Private hunt actors are not persistent. Clear only an orphaned
+            // aura, so its static Austin phase cannot remain hidden after load.
+            player->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
+        if (HunterHunt::Eligible(player))
+        {
+            if (!player->HasAura(HunterHunt::Override))
+                player->CastSpell(player, HunterHunt::Override, true);
+        }
+        else if (!HunterHunt::Eligible(player, true))
+        {
+            player->RemoveAurasDueToSpell(HunterHunt::Override);
+            player->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
+        }
+    }
+};
+
+// 60168 - The Art of Taming
+namespace ArtOfTaming
+{
+constexpr uint32 QuestId = 60168;
+constexpr uint32 Austin = 161666;
+constexpr uint32 DismissObjective = 397751;
+constexpr uint32 TameObjective = 397752;
+constexpr uint32 StableObjective = 397753;
+constexpr uint32 MenuId = 24886;
+constexpr uint32 SummonMarker = 325857;
+constexpr uint32 CallConversation = 14334;
+constexpr uint32 StableConversation = 14333;
+
+bool IsActive(Player const* player)
+{
+    return player->IsInWorld() && player->IsAlive() && player->GetTeam() == ALLIANCE
+        && player->GetMapId() == 2175 && player->GetClass() == CLASS_HUNTER
+        && player->GetQuestStatus(QuestId) == QUEST_STATUS_INCOMPLETE;
+}
+
+bool HasAbsentPet(Player const* player)
+{
+    // Saved pets in inactive slots are fine; a current or temporarily hidden pet is not dismissed.
+    return player->GetPetGUID().IsEmpty() && player->GetCharmedGUID().IsEmpty()
+        && player->GetTemporaryUnsummonedPetNumber() == 0
+        && (!player->GetPetStable() || !player->GetPetStable()->CurrentPetIndex.has_value());
+}
+
+void CompleteDismissIfAbsent(Player* player)
+{
+    if (!IsActive(player) || !HasAbsentPet(player)
+        || player->IsQuestObjectiveComplete(QuestId, DismissObjective))
+        return;
+    if (QuestObjective const* objective = sObjectMgr->GetQuestObjective(DismissObjective))
+        if (objective->QuestID == QuestId && objective->Type == QUEST_OBJECTIVE_CRITERIA_TREE
+            && objective->ObjectID == 85080)
+            // This objective's requested state is already true; do not fabricate a spell cast.
+            player->KillCreditCriteriaTreeObjective(*objective);
+}
+
+struct PracticeRouteSegment
+{
+    uint32 Offset;
+    uint32 Duration;
+    std::vector<G3D::Vector3> Points;
+};
+
+void LaunchPracticeRoute(Creature* actor, PracticeRouteSegment const& segment)
+{
+    std::vector<G3D::Vector3> path;
+    for (G3D::Vector3 const& point : segment.Points)
+        if (path.empty() || (point - path.back()).squaredLength() >= 0.01f)
+            path.push_back(point);
+    if (path.size() < 2)
+        return;
+    float length = 0.0f;
+    for (std::size_t i = 1; i < path.size(); ++i)
+        length += (path[i] - path[i - 1]).length();
+    Movement::MoveSplineInit movement(actor);
+    movement.MovebyPath(path);
+    movement.SetWalk(false);
+    movement.SetVelocity(length / std::max(0.001f, float(segment.Duration) / 1000.0f));
+    movement.Launch();
+}
+
+std::vector<PracticeRouteSegment> const PracticeRoutes = {
+    { 947, 2492, {
+        { 181.259994507f, -2283.979980469f, 81.848396301f },
+        { 188.670799255f, -2282.860717773f, 82.021072388f },
+        { 188.670799255f, -2282.610717773f, 82.021072388f },
+        { 190.670799255f, -2281.110717773f, 81.771072388f },
+        { 191.170799255f, -2280.610717773f, 82.271072388f },
+        { 192.420799255f, -2278.860717773f, 82.021072388f },
+        { 194.670799255f, -2276.860717773f, 82.021072388f },
+        { 196.170799255f, -2276.360717773f, 82.021072388f },
+        { 196.420799255f, -2276.110717773f, 81.771072388f },
+        { 196.670799255f, -2276.360717773f, 81.521072388f },
+        { 197.581604004f, -2277.241455078f, 81.193748474f },
+    } },
+    { 2245, 2146, {
+        { 190.040252686f, -2281.688476562f, 81.727340698f },
+        { 190.839569092f, -2281.282592773f, 81.917079926f },
+        { 191.339569092f, -2280.782592773f, 82.167079926f },
+        { 192.589569092f, -2279.032592773f, 82.167079926f },
+        { 195.089569092f, -2276.782592773f, 81.917079926f },
+        { 196.089569092f, -2276.282592773f, 81.917079926f },
+        { 196.589569092f, -2276.282592773f, 81.667079926f },
+        { 196.589569092f, -2276.282592773f, 81.417079926f },
+        { 197.589569092f, -2277.282592773f, 81.417079926f },
+        { 198.339569092f, -2277.532592773f, 81.167079926f },
+        { 198.839569092f, -2278.032592773f, 81.167079926f },
+        { 200.089569092f, -2279.282592773f, 81.167079926f },
+        { 201.589569092f, -2281.282592773f, 81.417079926f },
+        { 201.638885498f, -2281.876708984f, 81.106819153f },
+    } },
+    { 3442, 2404, {
+        { 196.852203369f, -2276.540283203f, 81.188819885f },
+        { 197.918289185f, -2277.178100586f, 81.463325500f },
+        { 198.668289185f, -2277.678100586f, 80.963325500f },
+        { 199.168289185f, -2278.178100586f, 80.963325500f },
+        { 199.918289185f, -2279.178100586f, 80.963325500f },
+        { 201.668289185f, -2281.178100586f, 81.213325500f },
+        { 201.668289185f, -2281.928100586f, 81.213325500f },
+        { 200.418289185f, -2282.928100586f, 80.963325500f },
+        { 199.418289185f, -2284.178100586f, 80.963325500f },
+        { 198.918289185f, -2285.678100586f, 80.963325500f },
+        { 201.484375000f, -2291.815917969f, 80.737831116f },
+    } },
+    { 4718, 1601, {
+        { 200.210235596f, -2283.278808594f, 80.737564087f },
+        { 199.566925049f, -2284.278320312f, 80.987735748f },
+        { 199.066925049f, -2286.028320312f, 80.987735748f },
+        { 201.566925049f, -2291.528320312f, 80.987735748f },
+        { 198.923614502f, -2293.777832031f, 80.737907410f },
+    } },
+};
+
+class PracticeMovementEvent : public BasicEvent
+{
+public:
+    PracticeMovementEvent(Creature* pet, ObjectGuid owner, uint32 segment)
+        : _pet(pet), _owner(owner), _segment(segment) { }
+    bool Execute(uint64, uint32) override
+    {
+        Player* owner = ObjectAccessor::GetPlayer(*_pet, _owner);
+        if (!owner || !IsActive(owner) || !HasAbsentPet(owner)
+            || _pet->GetPrivateObjectOwner() != _owner || _pet->GetEntry() != ExilesReachHunter::PetEntry(owner))
+        {
+            _pet->DespawnOrUnsummon();
+            return true;
+        }
+        if (_pet->HasAura(1515))
+        {
+            _pet->GetMotionMaster()->Clear();
+            _pet->StopMoving();
+            return true;
+        }
+        if (_segment < PracticeRoutes.size())
+            LaunchPracticeRoute(_pet, PracticeRoutes[_segment]);
+        else
+        {
+            _pet->GetMotionMaster()->Clear();
+            _pet->StopMoving();
+        }
+        return true;
+    }
+private:
+    Creature* _pet;
+    ObjectGuid _owner;
+    uint32 _segment;
+};
+
+void PlayLesson(Player* player, Creature* austin, uint32 conversationId)
+{
+    if (Conversation* conversation = Conversation::CreateConversation(conversationId, player,
+        player->GetPosition(), player->GetGUID(), nullptr, false))
+    {
+        conversation->AddActor(74936, 0, austin->GetGUID());
+        conversation->AddActor(76082, 1, ObjectGuid::Empty);
+        if (!conversation->Start())
+            delete conversation;
+    }
+}
+}
+
+// 161666 - Austin Huxworth. Stablemaster selection keeps its generic core action.
+struct npc_austin_huxworth_art_of_taming : ScriptedAI
+{
+    npc_austin_huxworth_art_of_taming(Creature* creature) : ScriptedAI(creature) { }
+
+    bool OnGossipHello(Player* player) override
+    {
+        ArtOfTaming::CompleteDismissIfAbsent(player);
+        return false;
+    }
+
+    bool OnGossipSelect(Player* player, uint32 menuId, uint32 gossipListId) override
+    {
+        if (menuId != ArtOfTaming::MenuId || player->PlayerTalkClass->GetGossipMenu().GetMenuId() != menuId)
+            return false;
+
+        GossipMenuItem const* item = player->PlayerTalkClass->GetGossipMenu().GetItemByIndex(gossipListId);
+        if (!item)
+            return false;
+
+        if (gossipListId == 0 && item->OptionNpc == GossipOptionNpc::Stablemaster)
+        {
+            if (ArtOfTaming::IsActive(player)
+                && player->IsQuestObjectiveComplete(ArtOfTaming::QuestId, ArtOfTaming::DismissObjective)
+                && player->IsQuestObjectiveComplete(ArtOfTaming::QuestId, ArtOfTaming::TameObjective)
+                && !player->IsQuestObjectiveComplete(ArtOfTaming::QuestId, ArtOfTaming::StableObjective))
+                player->KilledMonsterCredit(ArtOfTaming::Austin);
+
+            return false; // Player::OnGossipSelect opens the stable UI and sets the stable master.
+        }
+
+        if (gossipListId != 2 || item->OptionNpc != GossipOptionNpc::None)
+            return false;
+
+        CloseGossipMenuFor(player);
+        ArtOfTaming::CompleteDismissIfAbsent(player);
+        if (!ArtOfTaming::IsActive(player)
+            || !player->IsQuestObjectiveComplete(ArtOfTaming::QuestId, ArtOfTaming::DismissObjective)
+            || player->IsQuestObjectiveComplete(ArtOfTaming::QuestId, ArtOfTaming::TameObjective)
+            || !ArtOfTaming::HasAbsentPet(player) || player->HasUnitState(UNIT_STATE_CASTING))
+            return true;
+
+        uint32 entry = ExilesReachHunter::PetEntry(player);
+        if (!entry)
+            return true;
+
+        // A retry replaces only this player's old practice beast. Other hunters are unaffected.
+        ClearPracticeBeast(player->GetGUID());
+        Position const spawn = { 174.527786f, -2281.864502f, 82.460983f, 5.978723f };
+        if (TempSummon* pet = me->SummonCreature(entry, spawn, TEMPSUMMON_TIMED_DESPAWN, 4min,
+            0, ArtOfTaming::SummonMarker, player->GetGUID()))
+        {
+            _practiceBeasts[player->GetGUID()] = pet->GetGUID();
+            // Neutral yellow, attackable by1515; scope this to the private practice creature.
+            pet->SetFaction(7);
+            // The private practice beast can be weakened for taming, but not killed.
+            pet->SetUnkillable(true);
+            pet->SetReactState(REACT_PASSIVE);
+            Position const landing = { 181.259994f, -2283.979980f, 81.848396f, 5.978723f };
+            pet->GetMotionMaster()->MoveJump(1, landing, 886ms);
+            // The jump ends beside the fire. Retail then sends four overlapping move commands.
+            for (uint32 i = 0; i < ArtOfTaming::PracticeRoutes.size(); ++i)
+                pet->m_Events.AddEvent(new ArtOfTaming::PracticeMovementEvent(pet, player->GetGUID(), i),
+                    pet->m_Events.CalculateTime(Milliseconds(ArtOfTaming::PracticeRoutes[i].Offset)));
+            pet->m_Events.AddEvent(new ArtOfTaming::PracticeMovementEvent(pet, player->GetGUID(), ArtOfTaming::PracticeRoutes.size()),
+                pet->m_Events.CalculateTime(6291ms));
+            player->CastSpell(player, ArtOfTaming::SummonMarker, true);
+            ArtOfTaming::PlayLesson(player, me, ArtOfTaming::CallConversation);
+        }
+        return true;
+    }
+
+    void SummonedCreatureDespawn(Creature* summon) override
+    {
+        for (auto itr = _practiceBeasts.begin(); itr != _practiceBeasts.end();)
+            if (itr->second == summon->GetGUID())
+                itr = _practiceBeasts.erase(itr);
+            else
+                ++itr;
+    }
+
+    void ClearPracticeBeast(ObjectGuid playerGuid)
+    {
+        auto itr = _practiceBeasts.find(playerGuid);
+        if (itr == _practiceBeasts.end())
+            return;
+        ObjectGuid creatureGuid = itr->second;
+        _practiceBeasts.erase(itr); // Despawn callback can reenter this map.
+        if (Creature* creature = ObjectAccessor::GetCreature(*me, creatureGuid))
+            creature->DespawnOrUnsummon();
+    }
+
+private:
+    std::map<ObjectGuid, ObjectGuid> _practiceBeasts;
+};
+
+class quest_art_of_taming : public QuestScript
+{
+public:
+    quest_art_of_taming() : QuestScript("quest_art_of_taming") { }
+
+    void OnQuestObjectiveChange(Player* player, Quest const* quest, QuestObjective const& objective,
+        int32 oldAmount, int32 newAmount) override
+    {
+        // The generic CastSpell criterion for 13481 awards this objective. No synthetic tame credit.
+        if (quest->GetQuestId() != ArtOfTaming::QuestId || objective.ID != ArtOfTaming::TameObjective
+            || oldAmount != 0 || newAmount <= 0 || !ArtOfTaming::IsActive(player))
+            return;
+
+        player->RemoveAurasDueToSpell(ArtOfTaming::SummonMarker);
+        if (Creature* austin = player->FindNearestCreature(ArtOfTaming::Austin, 50.0f))
+            ArtOfTaming::PlayLesson(player, austin, ArtOfTaming::StableConversation);
+    }
+
+    void OnQuestStatusChange(Player* player, Quest const* quest, QuestStatus /*oldStatus*/,
+        QuestStatus newStatus) override
+    {
+        if (quest->GetQuestId() != ArtOfTaming::QuestId)
+            return;
+        if (newStatus == QUEST_STATUS_INCOMPLETE)
+            ArtOfTaming::CompleteDismissIfAbsent(player);
+        if (newStatus != QUEST_STATUS_NONE && newStatus != QUEST_STATUS_REWARDED)
+            return;
+
+        player->RemoveAurasDueToSpell(ArtOfTaming::SummonMarker);
+        if (Creature* austin = player->FindNearestCreature(ArtOfTaming::Austin, 100.0f))
+            if (austin->GetScriptName() == "npc_austin_huxworth_art_of_taming")
+                static_cast<npc_austin_huxworth_art_of_taming*>(austin->AI())->ClearPracticeBeast(player->GetGUID());
+    }
+};
+
+class player_art_of_taming_recovery : public PlayerScript
+{
+public:
+    player_art_of_taming_recovery() : PlayerScript("player_art_of_taming_recovery") { }
+    void OnLogin(Player* player, bool) override { ArtOfTaming::CompleteDismissIfAbsent(player); }
+    void OnMapChanged(Player* player) override { ArtOfTaming::CompleteDismissIfAbsent(player); }
+};
+
+// q59355: capture6607bf3419655f5e5e74f714c9be94bd67f73aa380a74ad30a95538efb953d45.
+// Select #13378 (menu25321/global51803/order1), self321160 #13380,
+// Conversation13699 #13387/block99: line34151/BT191035, actor74932/idx0/NPC156886.
+
+struct npc_meredy_ice_mote_q59355 : ScriptedAI
+{
+    explicit npc_meredy_ice_mote_q59355(Creature* creature) : ScriptedAI(creature) { }
+
+    bool OnGossipSelect(Player* player, uint32 menuId, uint32 orderIndex) override
+    {
+        if (menuId != 25321 || orderIndex != 1
+            || player->PlayerTalkClass->GetGossipMenu().GetMenuId() != menuId)
+            return false;
+
+        GossipMenuItem const* option = player->PlayerTalkClass->GetGossipMenu().GetItemByIndex(orderIndex);
+        if (!option || option->GossipOptionID != 51803 || option->OptionNpc != GossipOptionNpc::None)
+            return false;
+
+        CloseGossipMenuFor(player);
+        if (!player->IsInWorld() || !player->IsAlive() || player->GetMapId() != 2175
+            || player->GetClass() != CLASS_HUNTER || player->GetTeam() != ALLIANCE
+            || player->GetQuestStatus(59355) != QUEST_STATUS_INCOMPLETE
+            || player->IsQuestObjectiveComplete(59355, 396411))
+            return true;
+
+        // Objective396411 Flags2=QUEST_BOUND_ITEM: native StoreNewItem increments
+        // its quest counter without putting175979 in inventory. Check the actual
+        // grant transition, including when it completes59355 during this cast.
+        if (player->CastSpell(player, 321160, true) != SPELL_CAST_OK
+            || !player->IsQuestObjectiveComplete(59355, 396411))
+            return true;
+
+        if (Conversation* conversation = Conversation::CreateConversation(13699, player,
+            player->GetPosition(), player->GetGUID(), nullptr, false))
+        {
+            conversation->AddActor(74932, 0, me->GetGUID());
+            if (!conversation->Start())
+                delete conversation;
+        }
+        return true;
+    }
+};
+
+} // namespace
+
 void AddSC_zone_exiles_reach()
 {
+    RegisterCreatureAI(npc_meredy_ice_mote_q59355);
+    new player_art_of_taming_recovery();
+
+    RegisterCreatureAI(npc_hunter_trap_q59356);
+    RegisterCreatureAI(npc_huxworth_hunt_q59356);
+    RegisterCreatureAI(npc_hunter_stalker_q59356);
+    RegisterSpellScript(spell_hunter_hunt_faction_q59356);
+    RegisterSpellScript(spell_hunter_stalker_destination_q59356);
+    RegisterSpellScript(spell_hunter_hunt_linked_phase_q59356);
+    new quest_hunting_stalker_q59356();
+    new player_hunter_hunt_recovery_q59356();
+
+    RegisterCreatureAI(npc_austin_huxworth_art_of_taming);
+    new quest_art_of_taming();
+
     // Ship
     RegisterSpellScript(spell_attention_exiles_reach_tutorial);
     new q59926_warming_up();
