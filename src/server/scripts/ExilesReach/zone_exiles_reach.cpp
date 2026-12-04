@@ -7104,6 +7104,7 @@ constexpr uint32 PitAmbience = 312605;
 constexpr uint32 PitBurningEscape = 321537;
 constexpr uint32 PitTeleport = 312548;
 constexpr uint32 PitSuspended = 305513;
+constexpr uint32 PitEquipmentDamage = 292656;
 constexpr int32 PitBeginRescue = 556392;
 constexpr uint32 PitDruidReady = 556393;
 Position const PitTrappedPosition = { 73.550346f, -2129.298584f, -25.744324f, 2.207988f };
@@ -8467,6 +8468,12 @@ public:
         {
             player->RemoveAura(321692); // Captured Hrun ritual beam disappears on rescue.
             PitUpdatePhases(player);
+            // Retail damages equipment on Hrun credit, before releasing the druid.
+            // The native objective counter persists this once-per-attempt transition.
+            if (oldAmount == 0 && player->GetMapId() == 2175
+                && player->GetQuestStatus(data.Quest) == QUEST_STATUS_INCOMPLETE
+                && !player->GetQuestRewardStatus(data.Quest))
+                player->CastSpell(player, PitEquipmentDamage, true);
             EnsurePitDruid(player, true);
         }
         else if (objective.ID == data.Ride)
