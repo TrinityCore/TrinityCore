@@ -1,5 +1,5 @@
 -- WarbandScenePlacement.db2
-CREATE TABLE `warband_scene_placement` (
+CREATE TABLE IF NOT EXISTS `warband_scene_placement` (
   `PositionX` float NOT NULL DEFAULT '0',
   `PositionY` float NOT NULL DEFAULT '0',
   `PositionZ` float NOT NULL DEFAULT '0',
