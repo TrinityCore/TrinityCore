@@ -22,6 +22,8 @@
  * Scriptnames of files in this file should be prefixed with "spell_gen_"
  */
 
+#include <numeric>
+
 #include "ScriptMgr.h"
 #include "Battleground.h"
 #include "BattlePetMgr.h"
@@ -5710,6 +5712,157 @@ private:
     std::span<uint32 const> _passiveSpellIds;
 };
 
+static constexpr uint32 SPELL_VENGEANCE_TRIGGERED = 76691;
+static constexpr uint32 SPELL_VENGEANCE_DRUID = 84840;
+
+// 84839, 84840, 93098, 93099 - Vengeance
+class spell_gen_vengeance : public AuraScript
+{
+    // Amount of seconds we calculate damage over
+    constexpr static uint8 LAST_SECONDS = 2;
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_VENGEANCE_TRIGGERED }) &&
+            ValidateSpellEffect(
+                {
+                    { SPELL_VENGEANCE_TRIGGERED, EFFECT_0 },
+                    { SPELL_VENGEANCE_TRIGGERED, EFFECT_1 },
+                    { SPELL_VENGEANCE_TRIGGERED, EFFECT_2 }
+                });
+    }
+
+    bool CheckProc(AuraEffect const* /*aurEff*/, ProcEventInfo& eventInfo)
+    {
+        if (!eventInfo.GetDamageInfo() || !eventInfo.GetDamageInfo()->GetDamage())
+            return false;
+
+        // The Vengeance proc for Druids is only active while in Bear Form
+        if (GetSpellInfo()->Id == SPELL_VENGEANCE_DRUID)
+            return GetTarget()->GetShapeshiftForm() == FORM_BEAR_FORM;
+
+        return true;
+    }
+
+    // A small hack to allow us to cheaply update the damage taken per second instead of storing each damage taken event separately
+    void CalcPeriodic(AuraEffect const* /*aurEff*/, bool& isPeriodic, int32& amplitude)
+    {
+        isPeriodic = true;
+        amplitude = 1000;
+    }
+
+    void Update(AuraEffect* /*aurEff*/)
+    {
+        std::move_backward(_damagePerSecond.begin(), std::next(_damagePerSecond.begin(), LAST_SECONDS - 1), _damagePerSecond.end());
+        _damagePerSecond[0] = 0;
+    }
+
+    void HandleProc(AuraEffect* aurEff, ProcEventInfo& eventInfo)
+    {
+        _damagePerSecond[0] += eventInfo.GetDamageInfo()->GetDamage();
+        uint32 damageTaken = std::accumulate(_damagePerSecond.begin(), _damagePerSecond.end(), 0);
+
+        // The 10% health cap is actually not true. It's 10% Base Health + Stamina according to blueposts
+        uint32 attackPowerCap = CalculatePct(GetTarget()->GetCreateHealth(), aurEff->GetAmount() * 2) + GetTarget()->GetStat(STAT_STAMINA);
+        uint32 floor = std::min(attackPowerCap, CalculatePct(damageTaken, 33));
+
+        if (AuraEffect* vengeance = GetTarget()->GetAuraEffect(SPELL_VENGEANCE_TRIGGERED, EFFECT_0))
+        {
+            // Patch 4.3 change - The minimum attack power bonus is always 33% of the damage taken within the last 2 seconds
+            uint32 currentAttackPower = static_cast<uint32>(vengeance->GetAmountAsInt());
+
+            if (currentAttackPower < floor)
+                changeAmount(vengeance->GetBase(), floor);
+            else
+            {
+                // If we are beyond the floor value, we just climb by 5%
+                uint32 newAmount = std::min(attackPowerCap, currentAttackPower + CalculatePct(damageTaken, aurEff->GetAmount()));
+                changeAmount(vengeance->GetBase(), newAmount);
+            }
+        }
+        else
+            GetTarget()->CastSpell(nullptr, SPELL_VENGEANCE_TRIGGERED, CastSpellExtraArgs(aurEff)
+                .AddSpellMod(SPELLVALUE_BASE_POINT0, floor)
+                .AddSpellMod(SPELLVALUE_BASE_POINT1, floor)
+                .AddSpellMod(SPELLVALUE_BASE_POINT2, floor));
+    }
+
+    void Register() override
+    {
+        DoEffectCalcPeriodic += AuraEffectCalcPeriodicFn(spell_gen_vengeance::CalcPeriodic, EFFECT_0, SPELL_AURA_DUMMY);
+        DoCheckEffectProc += AuraCheckEffectProcFn(spell_gen_vengeance::CheckProc, EFFECT_0, SPELL_AURA_DUMMY);
+        AfterEffectProc += AuraEffectProcFn(spell_gen_vengeance::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        OnEffectUpdatePeriodic += AuraEffectUpdatePeriodicFn(spell_gen_vengeance::Update, EFFECT_0, SPELL_AURA_DUMMY);
+    }
+
+private:
+    void changeAmount(Aura* aura, uint32 newAmount)
+    {
+        for (AuraEffect* aurEff : aura->GetAuraEffects())
+            aurEff->ChangeAmount(newAmount);
+    }
+
+    std::array<uint32, LAST_SECONDS> _damagePerSecond = { };
+};
+
+// 76691 - Vengeance
+class spell_gen_vengeance_triggered : public AuraScript
+{
+    bool Validate(SpellInfo const* spellInfo) override
+    {
+        return ValidateSpellEffect(
+            {
+                { spellInfo->Id, EFFECT_0 },
+                { spellInfo->Id, EFFECT_1 },
+                { spellInfo->Id, EFFECT_2 }
+            });
+    }
+
+    void AfterApply(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)
+    {
+        peakAttackPowerBonus = aurEff->GetAmountAsInt();
+        snapshotAmount = aurEff->GetAmountAsInt();
+    }
+
+    void HandleAttackPowerDecay(AuraEffect* aurEff)
+    {
+        uint32 currentAmount = static_cast<uint32>(aurEff->GetAmountAsInt());
+
+        // We have taken new damage while decaying. Set our new peak damage and do nothing
+        if (snapshotAmount < currentAmount)
+            peakAttackPowerBonus = currentAmount;
+        else
+        {
+            // No damage was taken in between, begin the decay. The decay is 10% of the peak value
+            uint32 decayAmount = CalculatePct(peakAttackPowerBonus, 10);
+            if (decayAmount >= currentAmount)
+            {
+                Remove();
+                return;
+            }
+
+            changeAmount(aurEff->GetAmount() - decayAmount);
+        }
+
+        snapshotAmount = currentAmount;
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_gen_vengeance_triggered::AfterApply, EFFECT_2, SPELL_AURA_PERIODIC_DUMMY, AURA_EFFECT_HANDLE_REAL);
+        OnEffectUpdatePeriodic += AuraEffectUpdatePeriodicFn(spell_gen_vengeance_triggered::HandleAttackPowerDecay, EFFECT_2, SPELL_AURA_PERIODIC_DUMMY);
+    }
+private:
+    void changeAmount(uint32 newAmount)
+    {
+        for (AuraEffect* aurEff : GetAura()->GetAuraEffects())
+            aurEff->ChangeAmount(newAmount);
+    }
+
+    uint32 snapshotAmount = 0;
+    uint32 peakAttackPowerBonus = 0;
+};
+
 void AddSC_generic_spell_scripts()
 {
     RegisterSpellScript(spell_gen_absorb0_hitlimit1);
@@ -5918,4 +6071,6 @@ void AddSC_generic_spell_scripts()
     RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_mail_specialization_hunter", MailSpecializationSpellsHunter);
     RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_leather_specialization_druid", LeatherSpecializationSpellsDruid);
     RegisterSpellScriptWithArgs(spell_gen_armor_specialization, "spell_gen_leather_specialization_rogue", LeatherSpecializationSpellsRogue);
+    RegisterSpellScript(spell_gen_vengeance);
+    RegisterSpellScript(spell_gen_vengeance_triggered);
 }
