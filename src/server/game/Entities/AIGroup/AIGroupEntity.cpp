@@ -125,7 +125,8 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
         return;
     }
 
-    bool hasAIGroupAI = (creature && creature->GetAIName() == "AIGroup") || (gameObject && gameObject->GetAIName() == "AIGroup");
+    bool isMainMember = mainMember.Guid == spawnId && mainMember.Type == memberType;
+    bool hasAIGroupAI = isMainMember && ((creature && creature->GetAIName() == "AIGroup") || (gameObject && gameObject->GetAIName() == "AIGroup"));
     if (!sAIGroupMgr->HasGroupMembers(spawnId, memberType) && !hasAIGroupAI && (!creature || !creature->GetNativeTriggersId()))
         return;
 
