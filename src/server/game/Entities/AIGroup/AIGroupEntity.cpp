@@ -261,7 +261,7 @@ std::vector<WorldObject*> AIGroup::GetMembers(AIGroupUnit unit, AIGroupMemberTyp
 
         if (memberType == AIGroupMemberType::Creature)
         {
-            if (Creature* creature = GetMap()->GetCreatureBySpawnId(member.MemberGuid))
+            if (Creature* creature = GetMap()->GetCreatureBySpawnId(member.MemberGuid); creature && creature->IsAlive())
                 members.push_back(creature);
         }
         else
