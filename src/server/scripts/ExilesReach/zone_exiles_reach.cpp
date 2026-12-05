@@ -3840,7 +3840,8 @@ struct npc_huxsworth_hunter_quest_private : public ScriptedAI
                         me->SetEmoteState(EMOTE_STATE_TALK);
                         Talk(SAY_PET_TRAINING_ALLIANCE);
                         player->CastSpell(player, SPELL_LEARNING_TAME_BEAST);
-                        _events.ScheduleEvent(EVENT_ME_END_OF_CAST, 8s);
+                        // Two captured ruRU Alliance lessons continue after about 7.3 seconds.
+                        _events.ScheduleEvent(EVENT_ME_END_OF_CAST, 7300ms);
                     }
                     break;
                 case EVENT_ME_END_OF_CAST:
@@ -4392,12 +4393,60 @@ private:
 enum BriarpatchPrisonerData
 {
     EVENT_RUN_TO_PLAINS = 1,
+    EVENT_LINDIE_FINAL_SPLINE,
 
     SAY_GET_OUT_OF_HERE = 0
 };
 
 static constexpr Position BriarpatchPrisonerJumpToPosition = { 19.5174f, -2513.75f, 74.0545f };
 static constexpr Position PrisonerBriarpatchDespawnPosition = { 51.005207f, -2485.644f, 78.15223f };
+
+// Alliance capture 94, build 71263: p35301 then p35335. The second spline
+// supersedes the first after 1213 ms; they are never concatenated or serialized.
+// Capture 88 has the same corridor with different retarget timing (2026 ms).
+// These are one observed playback reference, not a universal Retail timer.
+std::vector<G3D::Vector3> const LindieDepartureInitialPath = {
+    { 19.517400742f, -2513.750000000f, 74.054496765f },
+    { 19.731791496f, -2513.551269531f, 73.934848785f },
+    { 21.731791496f, -2510.051269531f, 73.934848785f },
+    { 22.481791496f, -2508.301269531f, 74.184848785f },
+    { 22.981791496f, -2507.301269531f, 74.434848785f },
+    { 23.481791496f, -2506.551269531f, 74.934848785f },
+    { 23.731791496f, -2506.051269531f, 75.184848785f },
+    { 25.481791496f, -2505.051269531f, 75.684848785f },
+    { 33.446182251f, -2499.352539062f, 75.315200806f },
+};
+std::vector<G3D::Vector3> const LindieDepartureFinalPath = {
+    { 23.515750885f, -2506.209716797f, 74.865402222f },
+    { 25.510478973f, -2504.676879883f, 75.963996887f },
+    { 33.760478973f, -2499.176879883f, 75.713996887f },
+    { 34.510478973f, -2498.426879883f, 75.963996887f },
+    { 36.010478973f, -2497.176879883f, 76.213996887f },
+    { 37.510478973f, -2495.926879883f, 76.463996887f },
+    { 38.260478973f, -2495.676879883f, 76.463996887f },
+    { 39.760478973f, -2494.426879883f, 76.713996887f },
+    { 42.010478973f, -2492.676879883f, 76.963996887f },
+    { 45.260478973f, -2490.176879883f, 77.213996887f },
+    { 47.760478973f, -2488.176879883f, 77.463996887f },
+    { 49.260478973f, -2486.926879883f, 77.713996887f },
+    { 50.010478973f, -2486.426879883f, 78.213996887f },
+    { 51.005207062f, -2485.644042969f, 78.062591553f },
+};
+
+int32 LaunchLindieDeparturePath(Creature* actor, std::vector<G3D::Vector3> const& path,
+    Milliseconds duration, bool fade)
+{
+    float length = 0.0f;
+    for (std::size_t i = 1; i < path.size(); ++i)
+        length += (path[i] - path[i - 1]).length();
+    Movement::MoveSplineInit movement(actor);
+    movement.MovebyPath(path);
+    movement.SetWalk(false);
+    movement.SetVelocity(length / std::max(0.001f, float(duration.count()) / 1000.0f));
+    if (fade)
+        movement.SetFadeObject(1s);
+    return movement.Launch();
+}
 
 // 167008 - Cork Fizzlepop
 // 154301 - Lindie Springstock
@@ -4421,7 +4470,8 @@ struct npc_briarpatch_prisoner : public ScriptedAI
             me->SetControlled(false, UNIT_STATE_ROOT);
             me->GetMotionMaster()->MoveJump(EVENT_JUMP, BriarpatchPrisonerJumpToPosition, 8.0f);
             Talk(SAY_GET_OUT_OF_HERE);
-            _events.ScheduleEvent(EVENT_RUN_TO_PLAINS, 4s);
+            // Use capture 94's 4258 ms jump-to-run interval only for observed Lindie.
+            _events.ScheduleEvent(EVENT_RUN_TO_PLAINS, me->GetEntry() == NPC_LINDIE_SPRINGSTOCK ? 4258ms : 4000ms);
         }
     }
 
@@ -4434,9 +4484,24 @@ struct npc_briarpatch_prisoner : public ScriptedAI
             switch (eventId)
             {
                 case EVENT_RUN_TO_PLAINS:
-                    me->GetMotionMaster()->MovePoint(0, PrisonerBriarpatchDespawnPosition);
-                    me->DespawnOrUnsummon(5s);
+                    if (me->GetEntry() == NPC_LINDIE_SPRINGSTOCK)
+                    {
+                        LaunchLindieDeparturePath(me, LindieDepartureInitialPath, 2702ms, false);
+                        _events.ScheduleEvent(EVENT_LINDIE_FINAL_SPLINE, 1213ms);
+                    }
+                    else
+                    {
+                        me->GetMotionMaster()->MovePoint(0, PrisonerBriarpatchDespawnPosition);
+                        me->DespawnOrUnsummon(5s);
+                    }
                     break;
+                case EVENT_LINDIE_FINAL_SPLINE:
+                {
+                    int32 duration = LaunchLindieDeparturePath(me, LindieDepartureFinalPath, 4333ms, true);
+                    // Retain the whole final spline, including its last-second fade.
+                    me->DespawnOrUnsummon(Milliseconds(std::max(duration, 1)) + 1s);
+                    break;
+                }
                 default:
                     break;
             }
@@ -7432,7 +7497,8 @@ struct npc_hunter_stalker_q59356 : ScriptedAI
             {
                 // Release the attached trap visual before starting the escape movement.
                 me->RemoveAurasDueToSpell(HunterHunt::Frozen);
-                me->GetMotionMaster()->MovePoint(HunterHunt::PointEscape, _escape);
+                me->GetMotionMaster()->MovePoint(HunterHunt::PointEscape, _escape, true, {}, {},
+                    MovementWalkRunSpeedSelectionMode::Default, {}, MovementFadeObject(1s));
                 me->DespawnOrUnsummon(4s); // Bounded actor cleanup; packet removal is not assumed to mean despawn.
             }
         }
@@ -7521,6 +7587,69 @@ constexpr uint32 MenuId = 24886;
 constexpr uint32 SummonMarker = 325857;
 constexpr uint32 CallConversation = 14334;
 constexpr uint32 StableConversation = 14333;
+
+
+std::string ResolvePlayerGenderChoices(std::string text, bool female)
+{
+    for (std::size_t search = 0; search < text.size();)
+    {
+        std::size_t begin = text.find('$', search);
+        if (begin == std::string::npos)
+            break;
+        if (begin + 1 >= text.size() || (text[begin + 1] != 'g' && text[begin + 1] != 'G'))
+        {
+            search = begin + 1;
+            continue;
+        }
+
+        std::size_t end = text.find(';', begin + 2);
+        std::size_t separator = text.find(':', begin + 2);
+        std::size_t nextToken = text.find('$', begin + 2);
+        if (end == std::string::npos || separator == std::string::npos || separator > end
+            || (nextToken != std::string::npos && nextToken < end))
+        {
+            search = begin + 2;
+            continue;
+        }
+
+        std::string choice = female ? text.substr(separator + 1, end - separator - 1)
+            : text.substr(begin + 2, separator - begin - 2);
+        text.replace(begin, end - begin + 1, choice);
+        search = begin + choice.size();
+    }
+    return text;
+}
+
+void ResolvePracticeGossipGender(Player* player)
+{
+    GossipMenu& menu = player->PlayerTalkClass->GetGossipMenu();
+    if (menu.GetMenuId() != MenuId)
+        return;
+
+    // PrepareGossipMenu already selected BroadcastText/localized text and base fallbacks.
+    GossipMenuItemContainer items = menu.GetMenuItems();
+    bool changed = false;
+    for (GossipMenuItem& item : items)
+        if (item.OrderIndex == 2)
+        {
+            std::string text = ResolvePlayerGenderChoices(item.OptionText, player->GetNativeGender() == GENDER_FEMALE);
+            changed = changed || text != item.OptionText;
+            item.OptionText = std::move(text);
+        }
+    if (!changed)
+        return;
+
+    // Rebuild through the public API, retaining each option's native action and metadata.
+    uint32 menuId = menu.GetMenuId();
+    LocaleConstant locale = menu.GetLocale();
+    menu.ClearMenu();
+    menu.SetMenuId(menuId);
+    menu.SetLocale(locale);
+    for (GossipMenuItem const& item : items)
+        menu.AddMenuItem(item.GossipOptionID, item.OrderIndex, item.OptionNpc, item.OptionText,
+            item.Language, item.Flags, item.GossipNpcOptionID, item.ActionMenuID, item.ActionPoiID,
+            item.BoxCoded, item.BoxMoney, item.BoxText, item.SpellID, item.OverrideIconID, item.Sender, item.Action);
+}
 
 bool IsActive(Player const* player)
 {
@@ -7682,7 +7811,13 @@ struct npc_austin_huxworth_art_of_taming : ScriptedAI
     bool OnGossipHello(Player* player) override
     {
         ArtOfTaming::CompleteDismissIfAbsent(player);
-        return false;
+        if (player->GetSession()->GetSessionDbLocaleIndex() != LOCALE_ruRU)
+            return false;
+
+        player->PrepareGossipMenu(me, player->GetGossipMenuForSource(me), true);
+        ArtOfTaming::ResolvePracticeGossipGender(player);
+        player->SendPreparedGossip(me);
+        return true;
     }
 
     bool OnGossipSelect(Player* player, uint32 menuId, uint32 gossipListId) override
