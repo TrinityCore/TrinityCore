@@ -1,6 +1,7 @@
 * [TO-DO List](#to-do-list)
 * [What is... Action Triggers](#what-is-action-triggers)
 * [What is... Action Triggers Properties](#what-is-action-triggers-properties)
+* [What is... Object Triggers](#what-is-object-triggers)
 
 --------------
 
@@ -19,6 +20,10 @@ Action triggers is the base of AIGroup script, it is linked to creature using `T
 ## What is... Action Triggers Properties
 
 `action_triggers_properties` is only used to store action triggers names. Currently active action triggers can be displayed by the .npc_info command if `action_triggers_properties` is populated.
+
+## What is... Object Triggers
+
+Object triggers are the base of the AIGroup script for game objects, and they are linked to a game object using `TriggersId` in the `gameobject_template` database table. Triggers are configured in the `object_triggers` database table and can respond to game object actions triggered by other scripts, specific events, or spells. When a game object action is received, the AIGroup runs the linked action set.
 
 ## Creating a New Action Trigger
 
