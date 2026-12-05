@@ -7588,7 +7588,6 @@ constexpr uint32 SummonMarker = 325857;
 constexpr uint32 CallConversation = 14334;
 constexpr uint32 StableConversation = 14333;
 
-
 std::string ResolvePlayerGenderChoices(std::string text, bool female)
 {
     for (std::size_t search = 0; search < text.size();)
