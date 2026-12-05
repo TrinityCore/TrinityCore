@@ -77,7 +77,7 @@ void AIGroupCreature::EnterEvadeMode(EvadeReason why)
 
 void AIGroupCreature::JustDied(Unit* killer)
 {
-    if (AIGroup* group = GetGroup())
+    if (AIGroup* group = GetGroup(); group && group->GetMainMemberType() == AIGroupMemberType::Creature && group->GetMainMemberGuid() == me->GetSpawnId())
         group->GetScript()->TerminateActionSets();
 
     GetScript()->TerminateActionSets();
