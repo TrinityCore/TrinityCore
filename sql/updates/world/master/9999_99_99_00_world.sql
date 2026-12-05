@@ -103,15 +103,22 @@ WHERE NOT EXISTS (SELECT 1 FROM `conditions` WHERE `SourceTypeOrReferenceId`=26 
 -- Allocations@CGUID+1..03 were checked free by root. Local area/respawn defaults.
 INSERT INTO `creature` (`guid`,`id`,`map`,`zoneId`,`areaId`,`spawnDifficulties`,`phaseUseFlags`,`PhaseId`,`PhaseGroup`,`terrainSwapMap`,`modelid`,`equipment_id`,`position_x`,`position_y`,`position_z`,`orientation`,`spawntimesecs`,`wander_distance`,`currentwaypoint`,`MovementType`,`npcflag`,`VerifiedBuild`)
 SELECT @CGUID+1,166575,2175,10424,10527,'0',0,15341,0,-1,0,0,183.74305725097656,-2288.057373046875,81.900390625,0.9052558541297913,120,0,0,0,2,71263
-WHERE NOT EXISTS (SELECT 1 FROM `creature` WHERE `guid`=@CGUID+1) AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `id`=166575 AND `map`=2175);
+WHERE NOT EXISTS (SELECT 1 FROM `creature` WHERE `guid`=@CGUID+1) AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `id`=166575 AND `map`=2175 AND `PhaseId`=15341 AND `PhaseGroup`=0 AND `phaseUseFlags`=0);
 
 INSERT INTO `creature` (`guid`,`id`,`map`,`zoneId`,`areaId`,`spawnDifficulties`,`phaseUseFlags`,`PhaseId`,`PhaseGroup`,`terrainSwapMap`,`modelid`,`equipment_id`,`position_x`,`position_y`,`position_z`,`orientation`,`spawntimesecs`,`wander_distance`,`currentwaypoint`,`MovementType`,`npcflag`,`VerifiedBuild`)
 SELECT @CGUID+2,167258,2175,10424,10527,'0',0,15342,0,-1,0,0,184.97222900390625,-2292.1337890625,81.77088928222656,1.9029091596603394,120,0,0,0,2,71263
-WHERE NOT EXISTS (SELECT 1 FROM `creature` WHERE `guid`=@CGUID+2) AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `id`=167258 AND `map`=2175);
+WHERE NOT EXISTS (SELECT 1 FROM `creature` WHERE `guid`=@CGUID+2) AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `id`=167258 AND `map`=2175 AND `PhaseId`=15342 AND `PhaseGroup`=0 AND `phaseUseFlags`=0);
 
 INSERT INTO `creature` (`guid`,`id`,`map`,`zoneId`,`areaId`,`spawnDifficulties`,`phaseUseFlags`,`PhaseId`,`PhaseGroup`,`terrainSwapMap`,`modelid`,`equipment_id`,`position_x`,`position_y`,`position_z`,`orientation`,`spawntimesecs`,`wander_distance`,`currentwaypoint`,`MovementType`,`npcflag`,`VerifiedBuild`)
 SELECT @CGUID+3,167259,2175,10424,10527,'0',0,15342,0,-1,0,0,182.12847900390625,-2291.24658203125,81.90361785888672,0.3536805808544159,120,0,0,0,2,71263
-WHERE NOT EXISTS (SELECT 1 FROM `creature` WHERE `guid`=@CGUID+3) AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `id`=167259 AND `map`=2175);
+WHERE NOT EXISTS (SELECT 1 FROM `creature` WHERE `guid`=@CGUID+3) AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `id`=167259 AND `map`=2175 AND `PhaseId`=15342 AND `PhaseGroup`=0 AND `phaseUseFlags`=0);
+
+-- Reuse each actual camp original even when it predates this update with a
+-- different GUID. An ambiguous role has no binding; never pick an arbitrary
+-- duplicate or bind an unrelated occupant of the proposed allocation.
+SET @PitCrennaGUID := (SELECT IF(COUNT(*)=1,MIN(`guid`),0) FROM `creature` WHERE `id`=166575 AND `map`=2175 AND `PhaseId`=15341 AND `PhaseGroup`=0 AND `phaseUseFlags`=0);
+SET @PitLanaGUID := (SELECT IF(COUNT(*)=1,MIN(`guid`),0) FROM `creature` WHERE `id`=167258 AND `map`=2175 AND `PhaseId`=15342 AND `PhaseGroup`=0 AND `phaseUseFlags`=0);
+SET @PitWonsaGUID := (SELECT IF(COUNT(*)=1,MIN(`guid`),0) FROM `creature` WHERE `id`=167259 AND `map`=2175 AND `PhaseId`=15342 AND `PhaseGroup`=0 AND `phaseUseFlags`=0);
 
 -- Captured conversation layouts. All six values payloads and enclosing packets
 -- were fully consumed. TextureKit0 is the default (not a wire field).
@@ -140,10 +147,11 @@ INSERT INTO `conversation_actors` (`ConversationId`,`ConversationActorId`,`Conve
 (14538,76371,8000058,1,0,0,0,0,71263),
 (14540,53609,0,0,167674,96317,0,0,71263),
 (14540,53609,0,1,156900,92803,0,0,71263),
-(14557,0,0,0,0,0,0,1,71263),
-(14557,76387,@CGUID+1,1,0,0,0,0,71263),
-(14557,76389,@CGUID+3,2,0,0,0,0,71263),
-(14557,76388,@CGUID+2,3,0,0,0,0,71263);
+(14557,0,0,0,0,0,0,1,71263);
+INSERT INTO `conversation_actors` (`ConversationId`,`ConversationActorId`,`ConversationActorGuid`,`Idx`,`CreatureId`,`CreatureDisplayInfoId`,`NoActorObject`,`ActivePlayerObject`,`VerifiedBuild`)
+SELECT 14557,76387,@PitCrennaGUID,1,0,0,0,0,71263 WHERE @PitCrennaGUID<>0
+UNION ALL SELECT 14557,76389,@PitWonsaGUID,2,0,0,0,0,71263 WHERE @PitWonsaGUID<>0
+UNION ALL SELECT 14557,76388,@PitLanaGUID,3,0,0,0,0,71263 WHERE @PitLanaGUID<>0;
 
 DELETE FROM `conversation_line_template` WHERE `Id` IN (29541,29542,29543,29548,29549,31306,31307,31308,31309,31517,36427,36428,36431,36432,36471,36472,36473,36474,36475);
 INSERT INTO `conversation_line_template` (`Id`,`UiCameraID`,`ActorIdx`,`Flags`,`ChatType`,`VerifiedBuild`) VALUES

@@ -22,6 +22,9 @@
 #include <limits>
 #include <array>
 #include <algorithm>
+#include <map>
+#include <memory>
+#include <mutex>
 #include "WorldSession.h"
 #include "Spell.h"
 #include "SpawnData.h"
@@ -8107,10 +8110,137 @@ private:
     EventMap _events;
 };
 
+// A presentation receipt lives across sessions, but not across server restarts.
+// Replacing an interrupted receipt invalidates old events and actor callbacks;
+// completing all three routes prevents another login from replaying the return.
+class PitReturnReceipts
+{
+    enum class State { Pending, Playing, Finished };
+public:
+    struct Receipt
+    {
+        State Status = State::Pending;
+        uint8 FinishedRoles = 0;
+        bool EventQueued = false;
+        ObjectGuid Conversation;
+    };
+    using Handle = std::shared_ptr<Receipt>;
+
+    Handle Find(ObjectGuid owner)
+    {
+        std::lock_guard lock(_mutex);
+        auto itr = _receipts.find(owner);
+        return itr != _receipts.end() ? itr->second : nullptr;
+    }
+    Handle Get(ObjectGuid owner)
+    {
+        std::lock_guard lock(_mutex);
+        Handle& receipt = _receipts[owner];
+        if (!receipt)
+            receipt = std::make_shared<Receipt>();
+        return receipt;
+    }
+    bool Queue(ObjectGuid owner, Handle const& receipt)
+    {
+        std::lock_guard lock(_mutex);
+        if (!Current(owner, receipt) || receipt->Status != State::Pending || receipt->EventQueued)
+            return false;
+        receipt->EventQueued = true;
+        return true;
+    }
+    void Unqueue(ObjectGuid owner, Handle const& receipt)
+    {
+        std::lock_guard lock(_mutex);
+        if (Current(owner, receipt))
+            receipt->EventQueued = false;
+    }
+    bool Begin(ObjectGuid owner, Handle const& receipt, ObjectGuid conversation)
+    {
+        std::lock_guard lock(_mutex);
+        if (!Current(owner, receipt) || receipt->Status != State::Pending)
+            return false;
+        receipt->Status = State::Playing;
+        receipt->Conversation = conversation;
+        return true;
+    }
+    void Retry(ObjectGuid owner, Handle const& receipt)
+    {
+        std::lock_guard lock(_mutex);
+        if (Current(owner, receipt) && receipt->Status == State::Playing)
+        {
+            receipt->Status = State::Pending;
+            receipt->FinishedRoles = 0;
+            receipt->Conversation.Clear();
+        }
+    }
+    ObjectGuid ConversationFor(ObjectGuid owner, Handle const& receipt)
+    {
+        std::lock_guard lock(_mutex);
+        return Current(owner, receipt) ? receipt->Conversation : ObjectGuid::Empty;
+    }
+    bool Playing(ObjectGuid owner, Handle const& receipt)
+    {
+        std::lock_guard lock(_mutex);
+        return Current(owner, receipt) && receipt->Status == State::Playing;
+    }
+    bool Pending(ObjectGuid owner, Handle const& receipt)
+    {
+        std::lock_guard lock(_mutex);
+        return Current(owner, receipt) && receipt->Status == State::Pending;
+    }
+    void Finish(ObjectGuid owner, Handle const& receipt, uint32 role)
+    {
+        std::lock_guard lock(_mutex);
+        if (!Current(owner, receipt) || receipt->Status != State::Playing || role >= 3)
+            return;
+        receipt->FinishedRoles |= uint8(1u << role);
+        if (receipt->FinishedRoles == 7)
+            receipt->Status = State::Finished;
+    }
+    void Interrupt(ObjectGuid owner)
+    {
+        std::lock_guard lock(_mutex);
+        auto itr = _receipts.find(owner);
+        if (itr != _receipts.end() && itr->second->Status != State::Finished)
+        {
+            ObjectGuid conversation = itr->second->Conversation;
+            itr->second = std::make_shared<Receipt>();
+            itr->second->Conversation = conversation;
+        }
+    }
+    void Retire(ObjectGuid owner)
+    {
+        std::lock_guard lock(_mutex);
+        _receipts.erase(owner);
+    }
+private:
+    bool Current(ObjectGuid owner, Handle const& receipt) const
+    {
+        auto itr = _receipts.find(owner);
+        return receipt && itr != _receipts.end() && itr->second == receipt;
+    }
+    std::mutex _mutex;
+    std::map<ObjectGuid, Handle> _receipts;
+};
+PitReturnReceipts PitReturns;
+
+void InterruptPitReturn(Player* player, bool retire = false)
+{
+    PitReturnReceipts::Handle receipt = PitReturns.Find(player->GetGUID());
+    if (!receipt)
+        return;
+    if (Conversation* conversation = ObjectAccessor::GetConversation(*player, PitReturns.ConversationFor(player->GetGUID(), receipt)))
+        conversation->Remove();
+    if (retire)
+        PitReturns.Retire(player->GetGUID());
+    else
+        PitReturns.Interrupt(player->GetGUID());
+}
+
 struct npc_pit_return_companion : public ScriptedAI
 {
-    npc_pit_return_companion(Creature* creature, ObjectGuid owner, uint32 role)
-        : ScriptedAI(creature, PitReturnCompanionScriptId), _owner(owner), _role(role) { }
+    npc_pit_return_companion(Creature* creature, ObjectGuid owner, uint32 role, PitReturnReceipts::Handle receipt)
+        : ScriptedAI(creature, PitReturnCompanionScriptId), _owner(owner), _role(role), _receipt(std::move(receipt)) { }
     uint32 GetData(uint32 id) const override { return id == PitActorTag ? 1 : 0; }
     void InitializeAI() override
     {
@@ -8130,6 +8260,7 @@ struct npc_pit_return_companion : public ScriptedAI
     {
         if (_node >= Path().size())
         {
+            PitReturns.Finish(_owner, _receipt, _role);
             me->SetVisible(false);
             me->DespawnOrUnsummon(); // Reveal the original camp questgiver.
             return;
@@ -8152,8 +8283,17 @@ struct npc_pit_return_companion : public ScriptedAI
     void UpdateAI(uint32 diff) override
     {
         Player* owner = ObjectAccessor::GetPlayer(*me, _owner);
-        if (!owner || !owner->IsInWorld() || owner->GetQuestStatus(GetPitData(owner).Quest) == QUEST_STATUS_NONE)
+        // The first live receipt observing death suspends the whole trio.
+        // Other actors hold the retired handle and cannot finish or replace
+        // the pending receipt. Resurrection's native zone update retries it.
+        if (owner && !owner->IsAlive() && PitReturns.Playing(_owner, _receipt))
+            InterruptPitReturn(owner);
+        if (!owner || !owner->IsInWorld() || owner->GetMapId() != me->GetMapId()
+            || !owner->IsAlive()
+            || owner->GetQuestStatus(GetPitData(owner).Quest) != QUEST_STATUS_COMPLETE
+            || !PitReturns.Playing(_owner, _receipt))
         {
+            me->SetVisible(false);
             me->DespawnOrUnsummon();
             return;
         }
@@ -8164,6 +8304,7 @@ struct npc_pit_return_companion : public ScriptedAI
 private:
     ObjectGuid _owner;
     uint32 _role;
+    PitReturnReceipts::Handle _receipt;
     std::size_t _node = 0;
     EventMap _events;
 };
@@ -8212,27 +8353,36 @@ PitReturnActorSource ResolvePitReturnActorSource(Player* player, PitQuestData co
     for (auto current = first; current != last; ++current)
     {
         Creature* original = current->second;
-        if (original->GetCreatureData() && original->IsInWorld()
+        if (original->GetCreatureData() && original->IsInWorld() && !original->IsPrivateObject()
             && original->GetEntry() == data.ReturnEntries[role])
             return { original, selected->Index };
     }
     return {};
 }
 
-void PitReturnToCamp(Player* player)
+bool PitReturnToCamp(Player* player, PitReturnReceipts::Handle const& receipt)
 {
     PitQuestData const& data = GetPitData(player);
     if (PitOwnedActor(player, data.ReturnEntries[0]))
-        return;
+        return false;
+    // A quick map change can leave the old conversation in the pit's map.
+    // Remove it on recovery before creating this attempt's replacement.
+    if (Conversation* previous = ObjectAccessor::GetConversation(*player, PitReturns.ConversationFor(player->GetGUID(), receipt)))
+        previous->Remove();
 
     std::array<PitReturnActorSource, 3> sources{};
     for (uint32 role = 0; role < sources.size(); ++role)
     {
         sources[role] = ResolvePitReturnActorSource(player, data, role);
         if (!sources[role].Original)
-            return; // Never create an unlinked duplicate of a configured original.
+            return false; // Never create an unlinked duplicate of a configured original.
     }
 
+    // Construct the conversation before publishing any clones. A failed
+    // conversation/actor creation remains retryable, not a consumed receipt.
+    Conversation* conversation = Conversation::CreateConversation(data.ReturnConversation, player, *player, player->GetGUID(), nullptr, false);
+    if (!conversation)
+        return false;
     std::array<Creature*, 3> actors{};
     for (uint32 role = 0; role < actors.size(); ++role)
     {
@@ -8242,20 +8392,43 @@ void PitReturnToCamp(Player* player)
         {
             for (Creature* created : actors)
                 if (created)
+                {
+                    created->SetVisible(false);
                     created->DespawnOrUnsummon();
-            return;
+                }
+            delete conversation;
+            return false;
         }
-        clone->AIM_Initialize(new npc_pit_return_companion(clone, player->GetGUID(), role));
         actors[role] = clone;
     }
-
-    if (Conversation* conversation = Conversation::CreateConversation(data.ReturnConversation, player, *player, player->GetGUID(), nullptr, false))
+    if (!PitReturns.Begin(player->GetGUID(), receipt, conversation->GetGUID()))
     {
-        conversation->AddActor(0, 0, player->GetGUID());
-        for (uint32 role = 0; role < actors.size(); ++role)
-            conversation->AddActor(data.ReturnActorIds[role], sources[role].ConversationIndex, actors[role]->GetGUID());
-        conversation->Start();
+        for (Creature* actor : actors)
+        {
+            actor->SetVisible(false);
+            actor->DespawnOrUnsummon();
+        }
+        delete conversation;
+        return false;
     }
+    conversation->AddActor(0, 0, player->GetGUID());
+    for (uint32 role = 0; role < actors.size(); ++role)
+    {
+        actors[role]->AIM_Initialize(new npc_pit_return_companion(actors[role], player->GetGUID(), role, receipt));
+        conversation->AddActor(data.ReturnActorIds[role], sources[role].ConversationIndex, actors[role]->GetGUID());
+    }
+    if (!conversation->Start())
+    {
+        for (Creature* actor : actors)
+        {
+            actor->SetVisible(false);
+            actor->DespawnOrUnsummon();
+        }
+        PitReturns.Retry(player->GetGUID(), receipt);
+        delete conversation;
+        return false;
+    }
+    return true;
 }
 
 // The native teleport effect sends a near-teleport request before its ride
@@ -8265,12 +8438,14 @@ void PitReturnToCamp(Player* player)
 class PitReturnAfterTeleportEvent : public BasicEvent
 {
 public:
-    PitReturnAfterTeleportEvent(ObjectGuid owner, Milliseconds deadline) : _owner(owner), _deadline(deadline) { }
+    PitReturnAfterTeleportEvent(ObjectGuid owner, Milliseconds deadline, PitReturnReceipts::Handle receipt)
+        : _owner(owner), _deadline(deadline), _receipt(std::move(receipt)) { }
+    ~PitReturnAfterTeleportEvent() override { PitReturns.Unqueue(_owner, _receipt); }
 
     bool Execute(uint64 time, uint32) override
     {
         Player* player = ObjectAccessor::FindConnectedPlayer(_owner);
-        if (!player || !player->IsInWorld() || player->GetMapId() != 2175)
+        if (!player || !player->IsInWorld() || player->GetMapId() != 2175 || !PitReturns.Pending(_owner, _receipt))
             return true;
 
         PitQuestData const& data = GetPitData(player);
@@ -8279,7 +8454,8 @@ public:
             || !player->GetQuestObjectiveData(data.Quest, data.Ride))
             return true;
 
-        if (player->IsBeingTeleported() || status != QUEST_STATUS_COMPLETE)
+        if (player->IsBeingTeleported() || status != QUEST_STATUS_COMPLETE || !player->IsAlive()
+            || !player->IsWithinDist3d(PitReturnStart[0].GetPositionX(), PitReturnStart[0].GetPositionY(), PitReturnStart[0].GetPositionZ(), 80.0f))
         {
             if (Milliseconds(time) >= _deadline)
                 return true;
@@ -8288,27 +8464,34 @@ public:
         }
 
         PitUpdatePhases(player);
-        PitReturnToCamp(player);
-        return true;
+        if (PitReturnToCamp(player, _receipt) || Milliseconds(time) >= _deadline)
+            return true;
+        player->m_Events.AddEvent(this, Milliseconds(time) + 1s, false);
+        return false;
     }
 
 private:
     ObjectGuid _owner;
     Milliseconds _deadline;
+    PitReturnReceipts::Handle _receipt;
 };
 
-void SchedulePitReturnToCamp(Player* player)
+void SchedulePitReturnToCamp(Player* player, bool rideJustCredited = false)
 {
     PitQuestData const& data = GetPitData(player);
-    if (player->GetMapId() != 2175
+    QuestStatus status = player->GetQuestStatus(data.Quest);
+    if (player->GetMapId() != 2175 || (status != QUEST_STATUS_INCOMPLETE && status != QUEST_STATUS_COMPLETE)
+        || player->GetQuestRewardStatus(data.Quest)
         || !player->GetQuestObjectiveData(data.Quest, data.Ride))
         return;
 
-    for (auto const& [time, event] : player->m_Events.GetEvents())
-        if (dynamic_cast<PitReturnAfterTeleportEvent*>(event))
-            return;
-
-    player->m_Events.AddEventAtOffset(new PitReturnAfterTeleportEvent(player->GetGUID(), player->m_Events.CalculateTime(30s)), 100ms);
+    // Recovery is presentation-only and local to the arrival stage. In
+    // particular, a login elsewhere never teleports the player back here.
+    if (!rideJustCredited && !player->IsWithinDist3d(PitReturnStart[0].GetPositionX(), PitReturnStart[0].GetPositionY(), PitReturnStart[0].GetPositionZ(), 80.0f))
+        return;
+    PitReturnReceipts::Handle receipt = PitReturns.Get(player->GetGUID());
+    if (PitReturns.Queue(player->GetGUID(), receipt))
+        player->m_Events.AddEventAtOffset(new PitReturnAfterTeleportEvent(player->GetGUID(), player->m_Events.CalculateTime(30s), receipt), 100ms);
 }
 
 void PitClearEscape(Player* player)
@@ -8432,7 +8615,10 @@ public:
         if (status == QUEST_STATUS_INCOMPLETE)
         {
             if (oldStatus == QUEST_STATUS_NONE)
+            {
+                InterruptPitReturn(player, true);
                 ClearPitCocoonUseState(player);
+            }
             player->CastSpell(player, PitAmbience, true);
             PitUpdatePhases(player);
             PitConversation(player, GetPitData(player), false);
@@ -8443,6 +8629,7 @@ public:
             PitUpdatePhases(player); // Objective callbacks run before CompleteQuest changes the status.
         else if (status == QUEST_STATUS_NONE)
         {
+            InterruptPitReturn(player, true);
             ClearPitCocoonUseState(player);
             player->GetSceneMgr().CancelSceneBySceneId(PitAlliance.Scene);
             player->GetSceneMgr().CancelSceneBySceneId(PitHorde.Scene);
@@ -8451,6 +8638,11 @@ public:
             PitRemoveActors(player, true);
             if (oldStatus == QUEST_STATUS_INCOMPLETE || oldStatus == QUEST_STATUS_COMPLETE)
                 SchedulePitAbandonReset(player);
+        }
+        else if (status == QUEST_STATUS_REWARDED)
+        {
+            InterruptPitReturn(player, true);
+            PitRemoveActors(player, true);
         }
     }
     void OnQuestObjectiveChange(Player* player, Quest const*, QuestObjective const& objective, int32 oldAmount, int32 newAmount) override
@@ -8480,7 +8672,7 @@ public:
         {
             PitRemoveActors(player, false);
             PitUpdatePhases(player);
-            SchedulePitReturnToCamp(player);
+            SchedulePitReturnToCamp(player, true);
         }
     }
 };
@@ -8550,12 +8742,17 @@ public:
     void OnLogin(Player* player, bool) override
     {
         if (player->GetMapId() != 2175)
+        {
+            // Finished receipts are retained until reward/abandonment. Pending
+            // presentations remain recoverable on a later visit to the camp.
             return;
+        }
         player->RemoveAura(PitAmbience);
         player->GetSceneMgr().CancelSceneBySceneId(2380);
         PitClearEscape(player);
         EnsurePitDruid(player);
         StartPitDruidRecovery(player);
+        SchedulePitReturnToCamp(player);
     }
     void OnUpdateZone(Player* player, uint32, uint32) override
     {
@@ -8563,18 +8760,28 @@ public:
         {
             EnsurePitDruid(player);
             StartPitDruidRecovery(player);
+            SchedulePitReturnToCamp(player);
         }
     }
-    void OnLogout(Player* player) override { PitRemoveActors(player, true); }
+    void OnLogout(Player* player) override
+    {
+        InterruptPitReturn(player);
+        PitRemoveActors(player, true);
+    }
     void OnMapChanged(Player* player) override
     {
         if (player->GetMapId() == 2175)
         {
             EnsurePitDruid(player);
             StartPitDruidRecovery(player);
+            SchedulePitReturnToCamp(player);
         }
-        else if (player->HasAura(PitAlliance.Escape) || player->HasAura(PitHorde.Escape))
-            PitClearEscape(player);
+        else
+        {
+            InterruptPitReturn(player);
+            if (player->HasAura(PitAlliance.Escape) || player->HasAura(PitHorde.Escape))
+                PitClearEscape(player);
+        }
     }
 };
 } // namespace
@@ -8590,6 +8797,7 @@ struct npc_pit_hrunthe_exiled : public ScriptedAI
 
     void Reset() override
     {
+        _combatEvents.Reset();
         _sacrificeStarted = false;
         _sacrificeCasting = false;
         _sacrificeTimeout = 0;
@@ -8600,6 +8808,11 @@ struct npc_pit_hrunthe_exiled : public ScriptedAI
     void JustEngagedWith(Unit* who) override
     {
         Talk(0, who);
+        // Retail 71263 establishes these spells and player targets, not a
+        // universal trigger or repeat period. Use one cast of each per combat;
+        // 3/9 seconds and current-victim targeting are explicit server policy.
+        _combatEvents.ScheduleEvent(1, 3s);
+        _combatEvents.ScheduleEvent(2, 9s);
     }
 
     void DamageTaken(Unit* /*attacker*/, uint32& damage, DamageEffectType /*type*/, SpellInfo const* /*spell*/) override
@@ -8612,6 +8825,7 @@ struct npc_pit_hrunthe_exiled : public ScriptedAI
         if (!_sacrificeStarted && damage >= me->GetHealth())
         {
             _sacrificeStarted = true;
+            _combatEvents.Reset();
             me->InterruptNonMeleeSpells(false);
             if (DoCastSelf(322352) == SPELL_CAST_OK)
             {
@@ -8650,11 +8864,21 @@ struct npc_pit_hrunthe_exiled : public ScriptedAI
             else
                 _sacrificeTimeout -= diff;
         }
-        // Current core runs auto-attacks in Creature::Update.
-        UpdateVictim();
+        // Current core runs auto-attacks in Creature::Update. Native casts
+        // retain their own cast/channel times; never force a second cast over
+        // one already running, and give failed casts (including LoS) a retry.
+        if (!UpdateVictim() || _sacrificeStarted)
+            return;
+        _combatEvents.Update(diff);
+        if (me->HasUnitState(UNIT_STATE_CASTING))
+            return;
+        if (uint32 event = _combatEvents.ExecuteEvent())
+            if (DoCastVictim(event == 1 ? 319294 : 319310) != SPELL_CAST_OK)
+                _combatEvents.ScheduleEvent(event, 500ms);
     }
 
 private:
+    EventMap _combatEvents;
     bool _sacrificeStarted = false;
     bool _sacrificeCasting = false;
     uint32 _sacrificeTimeout = 0;
