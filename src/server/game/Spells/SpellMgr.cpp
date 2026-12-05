@@ -838,6 +838,24 @@ void SpellMgr::LoadSpellRanks()
         hasPrev.insert(skillAbility->Spell);
     }
 
+    for (TalentEntry const* talent : sTalentStore)
+    {
+        if (!talent->SpellRank[1])
+            continue;
+
+        for (size_t i = 0; i < talent->SpellRank.size() - 1; ++i)
+        {
+            if (!talent->SpellRank[i + 1])
+                break;
+
+            if (!GetSpellInfo(talent->SpellRank[i], DIFFICULTY_NONE) || !GetSpellInfo(talent->SpellRank[i + 1], DIFFICULTY_NONE))
+                continue;
+
+            chains[talent->SpellRank[i]] = talent->SpellRank[i + 1];
+            hasPrev.insert(talent->SpellRank[i + 1]);
+        }
+    }
+
     // each key in chains that isn't present in hasPrev is a first rank
     for (auto itr = chains.begin(); itr != chains.end(); ++itr)
     {
