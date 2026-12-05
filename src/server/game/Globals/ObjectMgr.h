@@ -638,11 +638,11 @@ typedef std::vector<uint32> PlayerCreateInfoSpells;
 
 struct PlayerCreateInfoAction
 {
-    PlayerCreateInfoAction(uint8 _button, uint32 _action, uint8 _type) : button(_button), type(_type), action(_action) { }
+    PlayerCreateInfoAction(uint16 _button, uint64 _action, uint8 _type) : button(_button), type(_type), action(_action) { }
 
-    uint8 button = 0;
+    uint16 button = 0;
     uint8 type = 0;
-    uint32 action = 0;
+    uint64 action = 0;
 };
 
 typedef std::vector<PlayerCreateInfoAction> PlayerCreateInfoActions;
