@@ -8013,10 +8013,48 @@ private:
 
 bool HarpyRescueCombatVoiceAllowed(Creature const* speaker);
 
+constexpr int32 HarpyRestoreReturn = 557638;
+std::mutex HarpyReturnReceiptMutex;
+GuidUnorderedSet HarpyCompletedReturns;
+
+bool HarpyReturnCompleted(ObjectGuid const& owner)
+{
+    std::lock_guard<std::mutex> lock(HarpyReturnReceiptMutex);
+    return HarpyCompletedReturns.contains(owner);
+}
+
+void HarpyRecordReturn(ObjectGuid const& owner)
+{
+    std::lock_guard<std::mutex> lock(HarpyReturnReceiptMutex);
+    HarpyCompletedReturns.insert(owner);
+}
+
+void HarpyForgetReturn(ObjectGuid const& owner)
+{
+    std::lock_guard<std::mutex> lock(HarpyReturnReceiptMutex);
+    HarpyCompletedReturns.erase(owner);
+}
+
+void HarpyOwnerTalk(Creature* speaker, uint8 group, Player* owner, bool playSound = true)
+{
+    if (!owner || !owner->IsInWorld() || !speaker->IsInMap(owner))
+        return;
+    // A whisper target does not restrict normal SAY delivery. Keep the native
+    // localized text/emote/sound builder, but explicitly select this recipient.
+    sCreatureTextMgr->SendChat(speaker, group, owner, CHAT_MSG_ADDON, LANG_ADDON,
+        TEXT_RANGE_PERSONAL, 0, SoundKitPlayType::Normal, TEAM_OTHER, false, nullptr, playSound);
+}
+
 void HarpyRescueCombatTalk(Creature* speaker, uint8 group)
 {
     // Local priority policy: keep captured bark text while protecting quest VO.
     // Native packets can overlap; a native server-side silence gate is unproven.
+    if (speaker->IsPrivateObject())
+    {
+        HarpyOwnerTalk(speaker, group, ObjectAccessor::FindConnectedPlayer(speaker->GetPrivateObjectOwner()),
+            HarpyRescueCombatVoiceAllowed(speaker));
+        return;
+    }
     sCreatureTextMgr->SendChat(speaker, group, speaker, CHAT_MSG_ADDON, LANG_ADDON,
         TEXT_RANGE_NORMAL, 0, SoundKitPlayType::Normal, TEAM_OTHER, false, nullptr,
         HarpyRescueCombatVoiceAllowed(speaker));
@@ -8084,7 +8122,10 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
         uint32 WaveIndex = 0;
         uint32 CreditRetries = 0;
         uint32 IntroVoiceRemaining = 0;
+        uint32 ReturnRecoveryRemaining = 0;
         bool Returning = false;
+        bool ReturnSuspended = false;
+        bool ReturnPresentationStarted = false;
         bool Aborted = false;
     };
     void InitializeAI() override
@@ -8127,7 +8168,7 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
         }
         return true;
     }
-    TempSummon* SpawnOwned(Player* owner, Attempt& attempt, uint32 entry, Position const& position)
+    TempSummon* SpawnOwned(Player* owner, Attempt& attempt, uint32 entry, Position const& position, bool abortOnFailure = true)
     {
         TempSummon* summon = me->SummonCreature(entry, position, TEMPSUMMON_CORPSE_TIMED_DESPAWN, 60s, 0, 0, owner->GetGUID());
         if (summon)
@@ -8139,7 +8180,7 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
                 // native tap so their finishing blow cannot steal quest credit.
                 summon->SetTappedBy(owner);
         }
-        else
+        else if (abortOnFailure)
             attempt.Aborted = true;
         return summon;
     }
@@ -8183,6 +8224,9 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
         if (attempt.Boss == summon->GetGUID())
         {
             attempt.Returning = true;
+            // Bounded process-local recovery of presentation only. The native
+            // objective is never replayed, and ordinary later logins do nothing.
+            attempt.ReturnRecoveryRemaining = 120000;
             attempt.Events.ScheduleEvent(Finish, 100ms);
             return;
         }
@@ -8216,6 +8260,27 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
     }
     void SetGUID(ObjectGuid const& owner, int32 id) override
     {
+        if (id == HarpyRestoreReturn && !me->IsPrivateObject())
+        {
+            Player* player = ObjectAccessor::FindConnectedPlayer(owner);
+            if (!HarpyRescueOwnerValid(player, true) || !me->IsInMap(player)
+                || !me->IsWithinDist(player, 100.0f) || HarpyReturnCompleted(owner)
+                || !player->GetQuestObjectiveData(HarpyProfile(player).RescueQuest, HarpyProfile(player).RescueObjective))
+                return;
+            auto [itr, inserted] = _attempts.try_emplace(owner);
+            if (!inserted && itr->second.Returning)
+                return;
+            if (!inserted)
+            {
+                Cleanup(itr->second);
+                itr->second = Attempt{};
+            }
+            itr->second.Returning = true;
+            itr->second.ReturnRecoveryRemaining = 120000;
+            itr->second.Events.ScheduleEvent(Finish, 100ms);
+            me->setActive(true);
+            return;
+        }
         if (id != HarpyAbortAttempt || me->IsPrivateObject())
             return;
         // Remove ownership before despawning: callbacks must not find a stale
@@ -8238,11 +8303,49 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
                 if (creature->IsAlive())
                     creature->DespawnOrUnsummon(); // Keep dead owned loot until its normal corpse timer.
     }
+    void SuspendReturn(Attempt& attempt)
+    {
+        attempt.Events.Reset();
+        Cleanup(attempt);
+        attempt.Helpers = {};
+        attempt.ReturnSuspended = true;
+    }
+    bool StartReturnPresentation(Player* owner, Attempt& attempt)
+    {
+        std::array<Creature*, 2> helpers{};
+        for (uint32 i = 0; i < helpers.size(); ++i)
+        {
+            helpers[i] = ObjectAccessor::GetCreature(*me, attempt.Helpers[i]);
+            if (!helpers[i])
+            {
+                uint32 entry = HarpyProfile(owner).Helpers[i];
+                G3D::Vector3 const& start = HarpyReturnRoute(entry).front().Points.front();
+                helpers[i] = SpawnOwned(owner, attempt, entry, { start.x, start.y, start.z, 0.0f }, false);
+                if (!helpers[i])
+                    return false;
+                attempt.Helpers[i] = helpers[i]->GetGUID();
+            }
+        }
+        TempSummon* clone = me->SummonPersonalClone(*me, TEMPSUMMON_TIMED_DESPAWN, 16s, 0, 0, owner);
+        if (!clone)
+            return false;
+        attempt.Creatures.insert(clone->GetGUID());
+        for (Creature* helper : helpers)
+        {
+            PhasingHandler::InheritPhaseShift(helper, owner);
+            helper->UpdateObjectVisibility();
+            helper->AI()->DoAction(HarpyBeginReturn);
+        }
+        attempt.ReturnPresentationStarted = true;
+        attempt.Events.ScheduleEvent(RemoveAttempt, 16s);
+        return true;
+    }
     void UpdateAI(uint32 diff) override
     {
         if (me->IsPrivateObject())
         {
-            if (!HarpyRescueOwnerValid(ObjectAccessor::FindConnectedPlayer(_returnOwner), true))
+            Player* owner = ObjectAccessor::FindConnectedPlayer(_returnOwner);
+            if (!HarpyRescueOwnerValid(owner, true))
             {
                 me->DespawnOrUnsummon();
                 return;
@@ -8250,7 +8353,7 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
             _returnEvents.Update(diff);
             while (uint32 event = _returnEvents.ExecuteEvent())
                 if (event == Speak)
-                    Talk(1, me);
+                    HarpyOwnerTalk(me, 1, owner);
                 else if (event >= 100 && event - 100 < HarpyReturnRoute(me->GetEntry()).size())
                     HarpyLaunchRoute(me, HarpyReturnRoute(me->GetEntry())[event - 100]);
             return;
@@ -8259,10 +8362,47 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
         {
             Attempt& attempt = itr->second;
             Player* owner = ObjectAccessor::FindConnectedPlayer(itr->first);
+            if (!owner || !owner->IsInWorld())
+            {
+                // Native quest credit is enough to recover on a later login;
+                // do not keep this controller active while the owner is offline.
+                Cleanup(attempt);
+                itr = _attempts.erase(itr);
+                continue;
+            }
+            if (attempt.Returning)
+            {
+                attempt.ReturnRecoveryRemaining = attempt.ReturnRecoveryRemaining > diff ? attempt.ReturnRecoveryRemaining - diff : 0;
+                if (!attempt.ReturnRecoveryRemaining || owner->IsQuestRewarded(HarpyProfile(owner).RescueQuest)
+                    || owner->GetQuestStatus(HarpyProfile(owner).RescueQuest) == QUEST_STATUS_NONE
+                    || (attempt.ReturnPresentationStarted
+                        && !owner->GetQuestObjectiveData(HarpyProfile(owner).RescueQuest, HarpyProfile(owner).RescueObjective)))
+                    attempt.Aborted = true;
+            }
             // Completion changes the owner's phase before Finish runs. The
             // static ritual controller must retain that owner's return attempt.
-            if (attempt.Aborted || !HarpyRescueOwnerValid(owner, attempt.Returning)
-                || !me->IsInMap(owner) || !me->IsWithinDist(owner, 300.0f))
+            bool ownerAvailable = HarpyRescueOwnerValid(owner, attempt.Returning)
+                && me->IsInMap(owner) && me->IsWithinDist(owner, 300.0f);
+            if (!attempt.Aborted && attempt.Returning && !ownerAvailable)
+            {
+                if (!attempt.ReturnSuspended)
+                    SuspendReturn(attempt);
+                ++itr;
+                continue;
+            }
+            if (attempt.ReturnSuspended && ownerAvailable)
+            {
+                // An abandoned/reaccepted quest is a new attempt, even if both
+                // transitions occurred while the owner was away from this map.
+                if (!owner->GetQuestObjectiveData(HarpyProfile(owner).RescueQuest, HarpyProfile(owner).RescueObjective))
+                    attempt.Aborted = true;
+                else
+                {
+                    attempt.ReturnSuspended = false;
+                    attempt.Events.ScheduleEvent(Finish, 100ms);
+                }
+            }
+            if (attempt.Aborted || !ownerAvailable)
             {
                 Cleanup(attempt);
                 itr = _attempts.erase(itr);
@@ -8277,7 +8417,7 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
                     // Protect the actual localized voice duration, independent
                     // of update latency and the first wave's spawn deadline.
                     attempt.IntroVoiceRemaining = HarpyIntroVoiceDuration(owner);
-                    Talk(0, me);
+                    HarpyOwnerTalk(me, 0, owner);
                 }
                 else if (event == Wave && attempt.WaveIndex < HarpyWaves(owner).size())
                 {
@@ -8308,19 +8448,18 @@ struct npc_meredy_harpy_rescue : public ScriptedAI
                             attempt.Aborted = true;
                         continue;
                     }
-                    for (ObjectGuid guid : attempt.Helpers)
-                        if (Creature* helper = ObjectAccessor::GetCreature(*me, guid))
-                        {
-                            PhasingHandler::InheritPhaseShift(helper, owner);
-                            helper->UpdateObjectVisibility();
-                            helper->AI()->DoAction(HarpyBeginReturn);
-                        }
-                    if (TempSummon* clone = me->SummonPersonalClone(*me, TEMPSUMMON_TIMED_DESPAWN, 16s, 0, 0, owner))
-                        attempt.Creatures.insert(clone->GetGUID());
-                    attempt.Events.ScheduleEvent(RemoveAttempt, 16s);
+                    if (!StartReturnPresentation(owner, attempt))
+                    {
+                        Cleanup(attempt);
+                        attempt.Helpers = {};
+                        attempt.Events.ScheduleEvent(Finish, 1s);
+                    }
                 }
                 else if (event == RemoveAttempt)
+                {
+                    HarpyRecordReturn(itr->first);
                     attempt.Aborted = true;
+                }
             }
             ++itr;
         }
@@ -8962,7 +9101,7 @@ struct npc_harpy_departing_questgiver : public ScriptedAI
                     return;
                 }
                 else if (event == MessageToBaseGreetingEvent)
-                    Talk(0, owner);
+                    HarpyOwnerTalk(me, 0, owner);
                 else if (event >= 100 && event - 100 < Route().size())
                     HarpyLaunchRoute(me, Route()[event - 100]);
             return;
@@ -8980,7 +9119,7 @@ struct npc_harpy_departing_questgiver : public ScriptedAI
         _events.Update(diff);
         while (uint32 event = _events.ExecuteEvent())
             if (event == 1)
-                Talk(0, me);
+                HarpyOwnerTalk(me, 0, owner);
             else if (event >= 100 && event - 100 < Route().size())
                 HarpyLaunchRoute(me, Route()[event - 100]);
     }
@@ -9190,9 +9329,10 @@ public:
                 {
                     conversation->AddActor(data.ApproachActors[0], 0, keela->GetGUID());
                     conversation->AddActor(data.ApproachActors[1], 1, henry->GetGUID());
-                    conversation->Start();
+                    if (conversation->Start())
+                        return true;
+                    delete conversation;
                 }
-                return true;
             }
         }
         player->m_Events.AddEvent(this, Milliseconds(time) + 500ms, false);
@@ -9308,6 +9448,8 @@ public:
     quest_rescue_meredy() : QuestScript("quest_rescue_meredy") { }
     void OnQuestStatusChange(Player* player, Quest const*, QuestStatus oldStatus, QuestStatus status) override
     {
+        if (status == QUEST_STATUS_NONE || (oldStatus == QUEST_STATUS_NONE && status == QUEST_STATUS_INCOMPLETE))
+            HarpyForgetReturn(player->GetGUID());
         if (status == QUEST_STATUS_NONE)
             HarpyAbortRescue(player);
         HarpyMissionFreshAccept(player, oldStatus, status);
@@ -9324,6 +9466,62 @@ public:
     }
 };
 
+// Reconstruct only an unfinished post-credit presentation near Harpy Roost.
+// Completed receipts survive relog in this process and clear with the quest.
+// A restart may replay this cosmetic sequence once; it never grants credit.
+class HarpyReturnRecoveryEvent : public BasicEvent
+{
+public:
+    explicit HarpyReturnRecoveryEvent(ObjectGuid owner) : _owner(owner) { }
+    bool Execute(uint64 time, uint32) override
+    {
+        Player* player = ObjectAccessor::FindConnectedPlayer(_owner);
+        if (!player || !player->IsInWorld() || player->GetMapId() != 2175
+            || player->IsQuestRewarded(HarpyProfile(player).RescueQuest) || HarpyReturnCompleted(_owner)
+            || !player->GetQuestObjectiveData(HarpyProfile(player).RescueQuest, HarpyProfile(player).RescueObjective)
+            || !player->IsWithinDist3d(495.411469f, -2354.564209f, 160.33f, 100.0f))
+            return true;
+        if (player->IsAlive())
+        {
+            std::vector<Creature*> controllers;
+            player->GetCreatureListWithOptionsInGrid(controllers, 100.0f,
+                { .CreatureId = HarpyProfile(player).RitualEntry, .IgnorePhases = true, .IgnorePrivateObjects = true });
+            Creature* controller = nullptr;
+            for (Creature* candidate : controllers)
+                if (candidate->IsInWorld() && !candidate->IsPrivateObject() && candidate->GetCreatureData())
+                {
+                    if (controller)
+                        return true; // Do not choose an arbitrary duplicate stage.
+                    controller = candidate;
+                }
+            if (controller && dynamic_cast<npc_meredy_harpy_rescue*>(controller->AI()))
+            {
+                controller->AI()->SetGUID(_owner, HarpyRestoreReturn);
+                return true;
+            }
+        }
+        if (!--_retries)
+            return true;
+        player->m_Events.AddEvent(this, Milliseconds(time) + 500ms, false);
+        return false;
+    }
+private:
+    ObjectGuid _owner;
+    uint32 _retries = 60;
+};
+
+void ScheduleHarpyReturnRecovery(Player* player)
+{
+    if (player->GetMapId() != 2175 || player->IsQuestRewarded(HarpyProfile(player).RescueQuest)
+        || HarpyReturnCompleted(player->GetGUID())
+        || !player->GetQuestObjectiveData(HarpyProfile(player).RescueQuest, HarpyProfile(player).RescueObjective))
+        return;
+    for (auto const& [time, event] : player->m_Events.GetEvents())
+        if (dynamic_cast<HarpyReturnRecoveryEvent*>(event))
+            return;
+    player->m_Events.AddEventAtOffset(new HarpyReturnRecoveryEvent(player->GetGUID()), 500ms);
+}
+
 class player_harpy_roost_recovery : public PlayerScript
 {
 public:
@@ -9332,6 +9530,13 @@ public:
     {
         if (HarpyIntroActive(player))
             ScheduleHarpyApproach(player);
+        ScheduleHarpyReturnRecovery(player);
+    }
+    void OnQuestStatusChange(Player* player, uint32 questId) override
+    {
+        if (questId == HarpyProfile(player).RescueQuest
+            && (player->IsQuestRewarded(questId) || player->GetQuestStatus(questId) == QUEST_STATUS_NONE))
+            HarpyForgetReturn(player->GetGUID());
     }
 };
 

@@ -492,48 +492,9 @@ UPDATE `conversation_actors` SET `ConversationActorGuid`=COALESCE((SELECT `guid`
 UPDATE `conversation_actors` SET `ConversationActorGuid`=COALESCE((SELECT `guid` FROM `creature` WHERE `map`=2175 AND `StringId`='exiles_reach_harpy_mission_167290' ORDER BY `guid` LIMIT 1),0) WHERE `ConversationId`=14560 AND `ConversationActorId`=76393;
 UPDATE `conversation_actors` SET `ConversationActorGuid`=COALESCE((SELECT `guid` FROM `creature` WHERE `map`=2175 AND `StringId`='exiles_reach_harpy_mission_167291' ORDER BY `guid` LIMIT 1),0) WHERE `ConversationId`=14560 AND `ConversationActorId`=76394;
 
--- Ordinary combat speech extends SmartAI instead of replacing its abilities.
--- Existing aggro/death TALK chance/timing is preserved; the native sound anchor
--- is the speaking NPC (TALK.useTalkTarget=1, SELF). Missing callbacks retain the
--- local playable50%harpy aggro/25%death and100%ogre proposals, not measured rates.
-UPDATE `creature_template` SET `AIName`='SmartAI',`ScriptName`=''
-WHERE `entry` IN (152571,152843,156986) AND `AIName` IN ('','SmartAI')
- AND `ScriptName` IN ('','npc_harpy_combat_speech');
-UPDATE `smart_scripts` SET `action_param3`=1,`target_type`=1,
- `target_param1`=0,`target_param2`=0,`target_param3`=0,`target_param4`=0,
- `target_x`=0,`target_y`=0,`target_z`=0,`target_o`=0
-WHERE `source_type`=0 AND `entryorguid` IN (152571,152843,156986)
- AND `action_type`=1 AND ((`event_type`=4 AND `action_param1`=0) OR (`event_type`=6 AND `action_param1`=1));
-
-SET @SAIID := (SELECT COALESCE(MAX(`id`),-1)+1 FROM `smart_scripts` WHERE `entryorguid`=152571 AND `source_type`=0);
-INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`action_type`,`action_param1`,`action_param3`,`target_type`,`comment`)
-SELECT 152571,0,@SAIID,4,50,1,0,1,1,'Harpy Roost - captured aggro speech; proposed callback chance'
-WHERE EXISTS (SELECT 1 FROM `creature_template` WHERE `entry`=152571 AND `AIName`='SmartAI' AND `ScriptName`='')
- AND NOT EXISTS (SELECT 1 FROM `smart_scripts` WHERE `entryorguid`=152571 AND `source_type`=0 AND `event_type`=4 AND `action_type`=1 AND `action_param1`=0);
-
-SET @SAIID := (SELECT COALESCE(MAX(`id`),-1)+1 FROM `smart_scripts` WHERE `entryorguid`=152571 AND `source_type`=0);
-INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`action_type`,`action_param1`,`action_param3`,`target_type`,`comment`)
-SELECT 152571,0,@SAIID,6,25,1,1,1,1,'Harpy Roost - captured death speech; proposed callback chance'
-WHERE EXISTS (SELECT 1 FROM `creature_template` WHERE `entry`=152571 AND `AIName`='SmartAI' AND `ScriptName`='')
- AND NOT EXISTS (SELECT 1 FROM `smart_scripts` WHERE `entryorguid`=152571 AND `source_type`=0 AND `event_type`=6 AND `action_type`=1 AND `action_param1`=1);
-
-SET @SAIID := (SELECT COALESCE(MAX(`id`),-1)+1 FROM `smart_scripts` WHERE `entryorguid`=152843 AND `source_type`=0);
-INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`action_type`,`action_param1`,`action_param3`,`target_type`,`comment`)
-SELECT 152843,0,@SAIID,6,25,1,1,1,1,'Harpy Roost - captured death speech; proposed callback chance'
-WHERE EXISTS (SELECT 1 FROM `creature_template` WHERE `entry`=152843 AND `AIName`='SmartAI' AND `ScriptName`='')
- AND NOT EXISTS (SELECT 1 FROM `smart_scripts` WHERE `entryorguid`=152843 AND `source_type`=0 AND `event_type`=6 AND `action_type`=1 AND `action_param1`=1);
-
-SET @SAIID := (SELECT COALESCE(MAX(`id`),-1)+1 FROM `smart_scripts` WHERE `entryorguid`=156986 AND `source_type`=0);
-INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`action_type`,`action_param1`,`action_param3`,`target_type`,`comment`)
-SELECT 156986,0,@SAIID,4,100,1,0,1,1,'Harpy Roost - captured aggro speech; proposed callback chance'
-WHERE EXISTS (SELECT 1 FROM `creature_template` WHERE `entry`=156986 AND `AIName`='SmartAI' AND `ScriptName`='')
- AND NOT EXISTS (SELECT 1 FROM `smart_scripts` WHERE `entryorguid`=156986 AND `source_type`=0 AND `event_type`=4 AND `action_type`=1 AND `action_param1`=0);
-
-SET @SAIID := (SELECT COALESCE(MAX(`id`),-1)+1 FROM `smart_scripts` WHERE `entryorguid`=156986 AND `source_type`=0);
-INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`action_type`,`action_param1`,`action_param3`,`target_type`,`comment`)
-SELECT 156986,0,@SAIID,6,100,1,1,1,1,'Harpy Roost - captured death speech; proposed callback chance'
-WHERE EXISTS (SELECT 1 FROM `creature_template` WHERE `entry`=156986 AND `AIName`='SmartAI' AND `ScriptName`='')
- AND NOT EXISTS (SELECT 1 FROM `smart_scripts` WHERE `entryorguid`=156986 AND `source_type`=0 AND `event_type`=6 AND `action_type`=1 AND `action_param1`=1);
+-- Ordinary combat speech is added by 9999_99_99_40_world.sql. Keep its
+-- caster/spawn/callback guards authoritative across the entire update order;
+-- this prerequisite must not convert AIs or rewrite existing SmartAI actions.
 
 -- Message to Base (55882): Alliance group departure after Harpy Roost.
 -- Requires the Harpy Roost implementation and its rescued Meredy phase13328.
