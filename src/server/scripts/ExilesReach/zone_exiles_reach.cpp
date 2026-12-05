@@ -6948,7 +6948,13 @@ std::array<std::vector<HarpyRescueSpawn>, 4> const HarpyRescueWaves = {{
         { 155192, { 502.620056152f, -2364.712402344f, 160.453414917f, 1.779298306f } },
     },
 }};
-struct HarpyRescueRouteSegment { uint32 Offset; uint32 Duration; std::vector<G3D::Vector3> Points; };
+struct HarpyRescueRouteSegment
+{
+    uint32 Offset;
+    uint32 Duration;
+    std::vector<G3D::Vector3> Points;
+    Optional<Milliseconds> FadeDuration = {};
+};
 std::vector<HarpyRescueRouteSegment> const HarpyMeredyReturn = {
     { 6290, 2635, {
         { 495.411468506f, -2354.564208984f, 163.291152954f },
@@ -6976,7 +6982,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyMeredyReturn = {
         { 491.680786133f, -2385.572509766f, 156.767608643f },
         { 492.430786133f, -2386.322509766f, 156.517608643f },
         { 491.201385498f, -2388.677001953f, 155.909835815f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyCompanion0Return = {
     { 5033, 4138, {
@@ -7027,7 +7033,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyCompanion0Return = {
         { 489.772872925f, -2418.514648438f, 152.965721130f },
         { 489.022872925f, -2422.514648438f, 152.715721130f },
         { 488.625000000f, -2423.453125000f, 152.163909912f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyCompanion1Return = {
     { 5033, 4105, {
@@ -7080,7 +7086,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyCompanion1Return = {
         { 484.472961426f, -2414.392089844f, 153.391815186f },
         { 484.472961426f, -2413.392089844f, 152.891815186f },
         { 485.416656494f, -2413.541503906f, 152.286743164f },
-    } },
+    }, 1s },
 };
 
 std::array<std::vector<HarpyRescueSpawn>, 4> const HarpyHordeWaves = {{
@@ -7144,7 +7150,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyHerbertReturn = {
         { 491.681274414f, -2385.566040039f, 156.768302917f },
         { 492.431274414f, -2386.316040039f, 156.518302917f },
         { 491.201385498f, -2388.677001953f, 155.909835815f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyHordeCompanion0Return = {
     { 5283, 4370, {
@@ -7213,7 +7219,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyHordeCompanion0Return = {
         { 485.227569580f, -2417.000122070f, 153.766098022f },
         { 484.727569580f, -2416.500122070f, 153.766098022f },
         { 484.374969482f, -2415.885498047f, 153.138290405f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyHordeCompanion1Return = {
     { 5283, 3965, {
@@ -7257,7 +7263,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyHordeCompanion1Return = {
         { 491.907318115f, -2401.545654297f, 154.534225464f },
         { 491.907318115f, -2402.045654297f, 154.534225464f },
         { 491.508697510f, -2403.569580078f, 154.045028687f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyHordeIntroRoute = {
     { 6872, 3921, {
@@ -7462,7 +7468,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyHordeMission0Route = {
         { 410.915908813f, -2461.096557617f, 133.039875031f },
         { 411.665908813f, -2461.596557617f, 133.789875031f },
         { 411.968750000f, -2462.218750000f, 133.577484131f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyHordeMission1Route = {
     { 9583, 2786, {
@@ -7505,7 +7511,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyHordeMission1Route = {
         { 406.982345581f, -2464.379028320f, 133.164413452f },
         { 408.482345581f, -2465.629028320f, 134.164413452f },
         { 409.628479004f, -2466.565917969f, 134.343475342f },
-    } },
+    }, 1s },
 };
 
 struct HarpyRoostProfile
@@ -7637,6 +7643,8 @@ void HarpyLaunchRoute(Creature* actor, HarpyRescueRouteSegment const& segment)
     movement.MovebyPath(path);
     movement.SetWalk(false);
     movement.SetVelocity(length / std::max(0.001f, float(segment.Duration) / 1000.0f));
+    if (segment.FadeDuration)
+        movement.SetFadeObject(*segment.FadeDuration);
     movement.Launch();
 }
 
@@ -8388,7 +8396,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyIntroHenryRoute = {
         { 288.201034546f, -2349.504028320f, 85.684967041f },
         { 289.951034546f, -2350.004028320f, 85.934967041f },
         { 290.487854004f, -2350.279541016f, 85.817527771f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyIntroKeeLaRoute = {
     { 5670, 1828, {
@@ -8444,7 +8452,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyIntroKeeLaRoute = {
         { 288.779235840f, -2355.099243164f, 86.132629395f },
         { 290.779235840f, -2355.849243164f, 86.382629395f },
         { 292.521484375f, -2356.984375000f, 86.405395508f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyMissionHenryRoute = {
     { 9332, 2996, {
@@ -8464,7 +8472,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyMissionHenryRoute = {
         { 408.263885498f, -2449.603271484f, 132.683635712f },
         { 409.763885498f, -2451.103271484f, 133.183635712f },
         { 410.532989502f, -2452.284667969f, 133.288696289f },
-    } },
+    }, 1s },
 };
 std::vector<HarpyRescueRouteSegment> const HarpyMissionKeeLaRoute = {
     { 6895, 2444, {
@@ -8480,7 +8488,7 @@ std::vector<HarpyRescueRouteSegment> const HarpyMissionKeeLaRoute = {
         { 401.737854004f, -2451.607666016f, 129.965270996f },
         { 404.237854004f, -2453.357666016f, 131.215270996f },
         { 405.607635498f, -2454.614501953f, 131.282867432f },
-    } },
+    }, 1s },
 };
 
 Creature* HarpyStaticActor(Player* player, std::string_view role, uint32 entry)
@@ -8688,7 +8696,7 @@ std::vector<HarpyRescueRouteSegment> const ReportToBaseHenryRoute = {
         { 379.119323730f, -2407.868652344f, 114.586318970f },
         { 378.369323730f, -2405.868652344f, 114.336318970f },
         { 377.913208008f, -2405.210205078f, 113.778694153f },
-    } },
+    }, 1s },
 };
 
 std::vector<HarpyRescueRouteSegment> const ReportToBaseKeeLaRoute = {
@@ -8748,7 +8756,7 @@ std::vector<HarpyRescueRouteSegment> const ReportToBaseKeeLaRoute = {
         { 371.420043945f, -2405.249023438f, 114.235488892f },
         { 370.920043945f, -2403.499023438f, 113.735488892f },
         { 370.081604004f, -2401.031250000f, 112.592979431f },
-    } },
+    }, 1s },
 };
 
 std::vector<HarpyRescueRouteSegment> const ReportToBaseMeredyRoute = {
@@ -8810,7 +8818,7 @@ std::vector<HarpyRescueRouteSegment> const ReportToBaseMeredyRoute = {
         { 374.768707275f, -2405.367919922f, 114.279510498f },
         { 374.518707275f, -2404.367919922f, 114.029510498f },
         { 373.873260498f, -2402.859375000f, 112.991271973f },
-    } },
+    }, 1s },
 };
 
 struct npc_harpy_departing_questgiver : public ScriptedAI
