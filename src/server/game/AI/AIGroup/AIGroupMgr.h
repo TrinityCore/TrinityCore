@@ -1385,10 +1385,11 @@ class TC_GAME_API AIGroupMgr
         std::unordered_map<ObjectGuid::LowType, std::vector<AIGroupMemberData>> _groupMembers;
         std::unordered_map<ObjectGuid::LowType, std::unordered_map<AIGroupMemberType, ObjectGuid::LowType>> _mainMemberGuidByMember;
 
-        bool IsActionValid(ActionSetActionHolder const& action);
-        bool IsActionTypeValid(ActionSetActionHolder const& action);
+        static bool IsActionValid(ActionSetActionHolder const& action);
+        static bool IsActionTypeValid(ActionSetActionHolder const& action);
         static bool IsActionPathMarksValid(ActionSetActionHolder const& action);
         static void LogUselessActionParams(ActionSetActionHolder const& action);
+
         static bool IsSpellValid(ActionSetActionHolder const& action, double entry);
         static bool IsBroadcastTextValid(ActionSetActionHolder const& action, double entry);
         static bool IsRandomTextValid(ActionSetActionHolder const& action, double entry);
@@ -1417,6 +1418,7 @@ class TC_GAME_API AIGroupMgr
         static bool IsBasePointValid(ActionSetActionHolder const& action, double point);
         static bool IsTaxiPathValid(ActionSetActionHolder const& action, double path);
         static bool IsDisplayTimeValid(ActionSetActionHolder const& action, double time);
+
         static bool IsPointOrStringIdFilled(ActionSetActionHolder const& action);
         static bool IsPathFieldFilled(ActionSetActionHolder const& action);
         static bool IsNonOptionalTimeAFilled(ActionSetActionHolder const& action);
