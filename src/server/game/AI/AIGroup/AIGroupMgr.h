@@ -1290,9 +1290,9 @@ struct ActionSetActionHolder
     uint8 MoveSpeed;
     std::string StringId;
     uint32 TimeB;
-    bool LinearPath;
-    bool CircularPath;
-    bool FlightPath;
+    uint8 LinearPath;
+    uint8 CircularPath;
+    uint8 FlightPath;
     double Extra0;
     double Extra1;
     double Extra2;
@@ -1387,6 +1387,7 @@ class TC_GAME_API AIGroupMgr
 
         bool IsActionValid(ActionSetActionHolder const& action);
         bool IsActionTypeValid(ActionSetActionHolder const& action);
+        static bool IsActionPathMarksValid(ActionSetActionHolder const& action);
         static void LogUselessActionParams(ActionSetActionHolder const& action);
         static bool IsSpellValid(ActionSetActionHolder const& action, double entry);
         static bool IsBroadcastTextValid(ActionSetActionHolder const& action, double entry);

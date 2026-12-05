@@ -237,9 +237,9 @@ void AIGroupMgr::LoadActionSetsFromDB()
         actionHolder.MoveSpeed = fields[7].GetUInt8();
         actionHolder.StringId = fields[8].GetString();
         actionHolder.TimeB = fields[9].GetUInt32();
-        actionHolder.LinearPath = fields[10].GetBool();
-        actionHolder.CircularPath = fields[11].GetBool();
-        actionHolder.FlightPath = fields[12].GetBool();
+        actionHolder.LinearPath = fields[10].GetUInt8();
+        actionHolder.CircularPath = fields[11].GetUInt8();
+        actionHolder.FlightPath = fields[12].GetUInt8();
         actionHolder.Extra0 = fields[13].GetDouble();
         actionHolder.Extra1 = fields[14].GetDouble();
         actionHolder.Extra2 = fields[15].GetDouble();
@@ -722,12 +722,8 @@ bool AIGroupMgr::IsActionValid(ActionSetActionHolder const& action)
     if (!IsActionTypeValid(action))
         return false;
 
-    if ((action.LinearPath && action.CircularPath) || (action.LinearPath && action.FlightPath) || (action.CircularPath && action.FlightPath))
-    {
-        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) has multiple path marks set (LinearPath: {}, CircularPath: {}, FlightPath: {}), skipped.",
-            action.Id, action.Index, action.LinearPath, action.CircularPath, action.FlightPath);
+    if (!IsActionPathMarksValid(action))
         return false;
-    }
 
     LogUselessActionParams(action);
 
@@ -2266,6 +2262,39 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         default:
             return true;
     }
+}
+
+bool AIGroupMgr::IsActionPathMarksValid(ActionSetActionHolder const& action)
+{
+    if ((action.LinearPath && action.CircularPath) || (action.LinearPath && action.FlightPath) || (action.CircularPath && action.FlightPath))
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) has multiple path marks set (LinearPath: {}, CircularPath: {}, FlightPath: {}), skipped.",
+            action.Id, action.Index, action.LinearPath, action.CircularPath, action.FlightPath);
+        return false;
+    }
+
+    if (action.LinearPath > 1)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid boolean value {} in LinearPath, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, action.LinearPath);
+        return false;
+    }
+
+    if (action.CircularPath > 1)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid boolean value {} in CircularPath, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, action.CircularPath);
+        return false;
+    }
+
+    if (action.FlightPath > 1)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid boolean value {} in FlightPath, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, action.FlightPath);
+        return false;
+    }
+
+    return true;
 }
 
 bool AIGroupMgr::IsSpellValid(ActionSetActionHolder const& action, double entry)
