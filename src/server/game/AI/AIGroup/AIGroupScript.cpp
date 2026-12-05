@@ -1881,8 +1881,6 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
             }
             break;
         }
-        case AIGROUP_TARGET_STORED:
-            break;
         case AIGROUP_TARGET_GAMEOBJECT_GUID:
         {
             if (!baseObject)

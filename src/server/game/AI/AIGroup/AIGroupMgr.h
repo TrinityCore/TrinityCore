@@ -1138,7 +1138,6 @@ enum AIGroupTargetType : uint8
     AIGROUP_TARGET_ACTION_INVOKER                 = 7,    // Unit who caused this Event to occur
     AIGROUP_TARGET_CREATURE_GUID                  = 10,   // guid, entry
     AIGROUP_TARGET_CREATURE_DISTANCE              = 11,   // CreatureEntry, maxDist
-    AIGROUP_TARGET_STORED                         = 12,   // Unused
     AIGROUP_TARGET_GAMEOBJECT_GUID                = 14,   // guid, entry
     AIGROUP_TARGET_GAMEOBJECT_DISTANCE            = 15,   // entry, maxDist
     AIGROUP_TARGET_INVOKER_PARTY                  = 16,   // invoker's party members
