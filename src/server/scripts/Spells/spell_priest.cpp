@@ -39,6 +39,8 @@ namespace Scripts::Spells::Priest
         SPELL_PRIEST_IMPROVED_POWER_WORD_SHIELD_R1      = 14748,
         SPELL_PRIEST_GLYPH_OF_POWER_WORLD_SHIELD        = 55672,
         SPELL_PRIEST_GLYPH_OF_POWER_WORLD_SHIELD_HEAL   = 56160,
+        SPELL_PRIEST_PENANCE_PERIODIC_DAMAGE            = 47758,
+        SPELL_PRIEST_PENANCE_PERIODIC_HEAL              = 47757,
         SPELL_PRIEST_SHADOW_ORB_STACK_MARKER            = 93683,
         SPELL_PRIEST_SHIELD_DISCIPLINE                  = 77484,
         SPELL_PRIEST_SPIRITUAL_HEALING                  = 87336,
@@ -218,12 +220,63 @@ namespace Scripts::Spells::Priest
             AfterEffectApply += AuraEffectApplyFn(spell_pri_power_word_shield::AfterApply, EFFECT_0, SPELL_AURA_SCHOOL_ABSORB, AURA_EFFECT_HANDLE_REAL);
         }
     };
+
+    // 47540 - Penance
+    class spell_pri_penance : public SpellScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo({ SPELL_PRIEST_PENANCE_PERIODIC_DAMAGE, SPELL_PRIEST_PENANCE_PERIODIC_HEAL });
+        }
+
+        SpellCastResult CheckCast()
+        {
+            Unit* caster = GetCaster();
+            Unit* target = GetExplTargetUnit();
+            if (!target)
+                return SPELL_FAILED_BAD_TARGETS;
+
+            if (caster->IsValidAttackTarget(target, sSpellMgr->AssertSpellInfo(SPELL_PRIEST_PENANCE_PERIODIC_DAMAGE, DIFFICULTY_NONE)))
+            {
+                if (!caster->isInFront(target))
+                    return SPELL_FAILED_UNIT_NOT_INFRONT;
+
+                return SPELL_CAST_OK;
+            }
+
+            if (caster->IsValidAssistTarget(target, sSpellMgr->AssertSpellInfo(SPELL_PRIEST_PENANCE_PERIODIC_HEAL, DIFFICULTY_NONE)))
+            {
+                _healTarget = true;
+                return SPELL_CAST_OK;
+            }
+
+            return SPELL_FAILED_BAD_TARGETS;
+        }
+
+        void HandleDummy(SpellEffIndex /*effIndex*/)
+        {
+            if (_healTarget)
+                GetCaster()->CastSpell(GetHitUnit(), SPELL_PRIEST_PENANCE_PERIODIC_HEAL, CastSpellExtraArgs(GetSpell()));
+            else
+                GetCaster()->CastSpell(GetHitUnit(), SPELL_PRIEST_PENANCE_PERIODIC_DAMAGE, CastSpellExtraArgs(GetSpell()));
+        }
+
+        void Register() override
+        {
+            OnCheckCast += SpellCheckCastFn(spell_pri_penance::CheckCast);
+            OnEffectHitTarget += SpellEffectFn(spell_pri_penance::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+        }
+
+    private:
+        bool _healTarget = false;
+    };
 }
 
 void AddSC_priest_spell_scripts()
 {
     using namespace Scripts::Spells::Priest;
     RegisterSpellScript(spell_pri_echo_of_light);
+    RegisterSpellScript(spell_pri_penance);
     RegisterSpellScript(spell_pri_power_word_shield);
     RegisterSpellScript(spell_pri_shadow_orb);
     RegisterSpellScript(spell_pri_shadow_orb_power);
