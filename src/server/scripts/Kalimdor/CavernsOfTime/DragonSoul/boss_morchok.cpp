@@ -166,6 +166,8 @@ struct boss_morchok : public MorchokBaseEventsAI
             kohcrom->SetUnkillable(false);
 
         instance->SetBossState(DATA_MORCHOK, DONE);
+
+        DeleteWalls();
     }
 
     void JustAppeared() override
@@ -179,6 +181,17 @@ struct boss_morchok : public MorchokBaseEventsAI
             DoCast(Spells::MorchokSiegeMissile);
             task.Repeat(10s);
         });
+    }
+
+    void DeleteWalls()
+    {
+        std::list<GameObject*> goList;
+        me->GetGameObjectListWithEntryInGrid(goList, Misc::InnerWall, 200.0f);
+        if (goList.empty())
+            return;
+
+        for (GameObject* wall : goList)
+            wall->DespawnOrUnsummon();
     }
 
     void OnSpellStart(SpellInfo const* spellInfo) override
@@ -217,13 +230,7 @@ struct boss_morchok : public MorchokBaseEventsAI
         if (spell->Id != Spells::BlackBloodOfTheEarth)
             return;
 
-        std::list<GameObject*> goList;
-        me->GetGameObjectListWithEntryInGrid(goList, Misc::InnerWall, 200.0f);
-        if (goList.empty())
-            return;
-
-        for (GameObject* wall : goList)
-            wall->DespawnOrUnsummon();
+        DeleteWalls();
     }
 
     void EnterEvadeMode(EvadeReason why) override
@@ -236,6 +243,8 @@ struct boss_morchok : public MorchokBaseEventsAI
             kohcrom->AI()->EnterEvadeMode(why);
 
         instance->SetBossState(DATA_MORCHOK, FAIL);
+
+        DeleteWalls();
     }
 
     void KilledUnit(Unit* victim) override
