@@ -31,10 +31,10 @@ void WorldDatabaseConnection::DoPrepareStatements()
     PrepareStatement(WORLD_SEL_AI_GROUP_MEMBERS, "SELECT MainMemberGUID, MemberGUID, MemberType, AIGroupUnit FROM ai_group_members", CONNECTION_SYNCH);
     PrepareStatement(WORLD_SEL_SPAWN_EVENT_LIST, "SELECT MainMemberGUID, MemberType, `Index`, Chance, EventType, EventParam1, EventParam2, ActionSetId FROM spawn_event_list ORDER BY MainMemberGUID, MemberType, `Index`", CONNECTION_SYNCH);
     PrepareStatement(WORLD_SEL_ACTION_SET, "SELECT Id, `Index`, `Type`, Unit, Point, Path, TimeA, MoveSpeed, StringId, TimeB, LinearPath, CircularPath, FlightPath, Extra0, Extra1, Extra2, Extra3, Extra4, Flags, TargetType, TargetParam1, TargetParam2, TargetParam3, TargetParam4 FROM action_set ORDER BY Id, `Index`", CONNECTION_SYNCH);
-    PrepareStatement(WORLD_SEL_ACTION_SET_NAME, "SELECT Id, Flags, Priority, `Name` FROM action_set_properties ORDER BY Id", CONNECTION_SYNCH);
+    PrepareStatement(WORLD_SEL_ACTION_SET_PROPERTIES, "SELECT Id, Flags, Priority, `Name` FROM action_set_properties ORDER BY Id", CONNECTION_SYNCH);
     PrepareStatement(WORLD_SEL_RANDOM_ACTION_SET, "SELECT Id, `Index`, Probability, ActionSetId FROM random_action_set ORDER BY Id, `Index`", CONNECTION_SYNCH);
     PrepareStatement(WORLD_SEL_ACTION_TRIGGERS, "SELECT Id, `Index`, Chance, Flags, CombatCondition, TriggerId, TriggerParam1, TriggerParam2, ActionSetID, RepeatMin, RepeatMax FROM action_triggers ORDER BY Id, `Index`", CONNECTION_SYNCH);
-    PrepareStatement(WORLD_SEL_ACTION_TRIGGERS_NAME, "SELECT Id, `Name` FROM action_triggers_properties ORDER BY Id", CONNECTION_SYNCH);
+    PrepareStatement(WORLD_SEL_ACTION_TRIGGERS_PROPERTIES, "SELECT Id, `Name` FROM action_triggers_properties ORDER BY Id", CONNECTION_SYNCH);
     PrepareStatement(WORLD_SEL_OBJECT_TRIGGERS, "SELECT Id, `Index`, Chance, ActionId, ActionParam1, ActionParam2, ActionSetId FROM object_triggers ORDER BY Id, `Index`", CONNECTION_SYNCH);
     PrepareStatement(WORLD_SEL_NAMED_POINT, "SELECT Id, PositionX, PositionY, PositionZ, Orientation, StringId, `Name` FROM named_point", CONNECTION_SYNCH);
     PrepareStatement(WORLD_DEL_GAMEOBJECT, "DELETE FROM gameobject WHERE guid = ?", CONNECTION_ASYNC);

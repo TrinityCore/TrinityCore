@@ -309,7 +309,7 @@ void AIGroupMgr::LoadActionSetsPropertiesFromDB()
 
     _actionSets.clear();
 
-    WorldDatabasePreparedStatement* stmt = WorldDatabase.GetPreparedStatement(WORLD_SEL_ACTION_SET_NAME);
+    WorldDatabasePreparedStatement* stmt = WorldDatabase.GetPreparedStatement(WORLD_SEL_ACTION_SET_PROPERTIES);
     PreparedQueryResult result = WorldDatabase.Query(stmt);
 
     if (!result)
@@ -589,7 +589,7 @@ void AIGroupMgr::LoadActionTriggersPropertiesFromDB()
 {
     uint32 oldMSTime = getMSTime();
 
-    WorldDatabasePreparedStatement* stmt = WorldDatabase.GetPreparedStatement(WORLD_SEL_ACTION_TRIGGERS_NAME);
+    WorldDatabasePreparedStatement* stmt = WorldDatabase.GetPreparedStatement(WORLD_SEL_ACTION_TRIGGERS_PROPERTIES);
     PreparedQueryResult result = WorldDatabase.Query(stmt);
 
     if (!result)
