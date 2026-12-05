@@ -34,9 +34,16 @@ namespace Scripts::Spells::Priest
 {
     enum PriestSpells
     {
-        SPELL_PRIEST_ECHO_OF_LIGHT_TRIGGERED    = 77489,
-        SPELL_PRIEST_EMPOWERED_SHADOW           = 95799,
-        SPELL_PRIEST_SHADOW_ORB_STACK_MARKER    = 93683
+        SPELL_PRIEST_ECHO_OF_LIGHT_TRIGGERED            = 77489,
+        SPELL_PRIEST_EMPOWERED_SHADOW                   = 95799,
+        SPELL_PRIEST_IMPROVED_POWER_WORD_SHIELD_R1      = 14748,
+        SPELL_PRIEST_GLYPH_OF_POWER_WORLD_SHIELD        = 55672,
+        SPELL_PRIEST_GLYPH_OF_POWER_WORLD_SHIELD_HEAL   = 56160,
+        SPELL_PRIEST_SHADOW_ORB_STACK_MARKER            = 93683,
+        SPELL_PRIEST_SHIELD_DISCIPLINE                  = 77484,
+        SPELL_PRIEST_SPIRITUAL_HEALING                  = 87336,
+        SPELL_PRIEST_TWIN_DISCIPLINES_R1                = 47586,
+        SPELL_PRIEST_WEAKENED_SOUL                      = 6788,
     };
 
     // 77485 - Echo of Light
@@ -145,12 +152,79 @@ namespace Scripts::Spells::Priest
             AfterEffectProc += AuraEffectProcFn(spell_pri_shadow_orb::HandleEffectProc, EFFECT_0, SPELL_AURA_DUMMY);
         }
     };
+
+    // 17 - Power Word: Shield
+    class spell_pri_power_word_shield : public AuraScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo(
+                {
+                    SPELL_PRIEST_SHIELD_DISCIPLINE,
+                    SPELL_PRIEST_IMPROVED_POWER_WORD_SHIELD_R1,
+                    SPELL_PRIEST_TWIN_DISCIPLINES_R1,
+                    SPELL_PRIEST_SPIRITUAL_HEALING,
+                    SPELL_PRIEST_WEAKENED_SOUL,
+                    SPELL_PRIEST_GLYPH_OF_POWER_WORLD_SHIELD,
+                    SPELL_PRIEST_GLYPH_OF_POWER_WORLD_SHIELD_HEAL
+                });
+        }
+
+        // $shield=${((($SP*0.87)+$m1)*$<mastery>*$<spirit>*$<twin3>*$<ipws2>)}
+        void CalcAbsorbAmount(AuraEffect const* /*aurEff*/, SpellEffectValue& amount, bool& /*canBeRecalculated*/)
+        {
+            Unit* caster = GetCaster();
+            if (!caster)
+                return;
+
+            // Spellpower bonus
+             amount += caster->SpellBaseDamageBonusDone(GetSpellInfo()->GetSchoolMask()) * 0.87;
+
+            // Mastery bonus
+            if (AuraEffect const* masteryEffect = caster->GetAuraEffect(SPELL_PRIEST_SHIELD_DISCIPLINE, EFFECT_0, GetCasterGUID()))
+                AddPct(amount, masteryEffect->GetAmount());
+
+            // Spiritual Healing passive bonus
+            if (AuraEffect const* bonusEffect = caster->GetAuraEffect(SPELL_PRIEST_SPIRITUAL_HEALING, EFFECT_0, GetCasterGUID()))
+                AddPct(amount, bonusEffect->GetAmount());
+
+            // Twin Discipline
+            if (AuraEffect const* bonusEffect = caster->GetAuraEffectOfRankedSpell(SPELL_PRIEST_TWIN_DISCIPLINES_R1, EFFECT_1, GetCasterGUID()))
+                AddPct(amount, bonusEffect->GetAmount());
+
+            // Improved Power Word: Shield bonus
+            if (AuraEffect const* bonusEffect = caster->GetAuraEffectOfRankedSpell(SPELL_PRIEST_IMPROVED_POWER_WORD_SHIELD_R1, EFFECT_0, GetCasterGUID()))
+                AddPct(amount, bonusEffect->GetAmount());
+        }
+
+        void AfterApply(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)
+        {
+            if (Unit* caster = GetCaster())
+            {
+                caster->CastSpell(GetTarget(), SPELL_PRIEST_WEAKENED_SOUL, aurEff);
+
+                // The Glyph of Power Word: Shield triggers a heal effect that heals by 20% of the shield amount
+                if (AuraEffect const* glyphEffect = caster->GetAuraEffect(SPELL_PRIEST_GLYPH_OF_POWER_WORLD_SHIELD, EFFECT_0, GetCasterGUID()))
+                {
+                    SpellEffectValue healAmount = CalculatePct(aurEff->GetAmount(), glyphEffect->GetAmount());
+                    caster->CastSpell(GetTarget(), SPELL_PRIEST_GLYPH_OF_POWER_WORLD_SHIELD_HEAL, CastSpellExtraArgs(glyphEffect).AddSpellBP0(healAmount));
+                }
+            }
+        }
+
+        void Register() override
+        {
+            DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_pri_power_word_shield::CalcAbsorbAmount, EFFECT_0, SPELL_AURA_SCHOOL_ABSORB);
+            AfterEffectApply += AuraEffectApplyFn(spell_pri_power_word_shield::AfterApply, EFFECT_0, SPELL_AURA_SCHOOL_ABSORB, AURA_EFFECT_HANDLE_REAL);
+        }
+    };
 }
 
 void AddSC_priest_spell_scripts()
 {
     using namespace Scripts::Spells::Priest;
     RegisterSpellScript(spell_pri_echo_of_light);
+    RegisterSpellScript(spell_pri_power_word_shield);
     RegisterSpellScript(spell_pri_shadow_orb);
     RegisterSpellScript(spell_pri_shadow_orb_power);
 }
