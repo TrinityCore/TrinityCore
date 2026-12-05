@@ -33,6 +33,9 @@ namespace Scripts::Spells::Druid
     enum DruidSpells
     {
         SPELL_DRUID_ECLIPSE_ENERGY                      = 89265,
+        SPELL_DRUID_REGROWTH                            = 8936,
+        SPELL_DRUID_REJUVENATION                        = 774,
+        SPELL_DRUID_GLYPH_OF_SWIFTMEND                  = 54824,
         SPELL_DRUID_STARSURGE_ENERGIZE                  = 86605,
         SPELL_DRUID_ECLIPSE_MARKER_0                    = 67483, // points towards Solar Power
         SPELL_DRUID_ECLIPSE_MARKER_1                    = 67484, // points towards Lunar Power
@@ -253,6 +256,50 @@ namespace Scripts::Spells::Druid
             AfterEffectProc += AuraEffectProcFn(spell_dru_harmony::HandleProc, EFFECT_0, SPELL_AURA_ADD_PCT_MODIFIER);
         }
     };
+
+    // 18562 - Swiftmend
+    class spell_dru_swiftmend : public SpellScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo({ SPELL_DRUID_REGROWTH, SPELL_DRUID_REJUVENATION });
+        }
+
+        void HandleHoTRemoval(SpellEffIndex /*effIndex*/)
+        {
+            // Glyph of Swiftmend prevents the consumption of Heal over Time effects
+            if (GetCaster()->HasAura(SPELL_DRUID_GLYPH_OF_SWIFTMEND))
+                return;
+
+            Aura* rejuvenation = GetHitUnit()->GetAura(SPELL_DRUID_REJUVENATION, GetCaster()->GetGUID());
+            Aura* regrowth = GetHitUnit()->GetAura(SPELL_DRUID_REGROWTH, GetCaster()->GetGUID());
+            if (!rejuvenation && !regrowth)
+                return;
+
+            if (rejuvenation && !regrowth)
+            {
+                rejuvenation->Remove();
+                return;
+            }
+
+            if (!rejuvenation && regrowth)
+            {
+                regrowth->Remove();
+                return;
+            }
+
+            // If both heal over time effects are active on the target we prioritize the one that got applied first
+            if (rejuvenation->GetApplyTime() < regrowth->GetApplyTime())
+                rejuvenation->Remove();
+            else
+                regrowth->Remove();
+        }
+
+        void Register() override
+        {
+            OnEffectHitTarget += SpellEffectFn(spell_dru_swiftmend::HandleHoTRemoval, EFFECT_0, SPELL_EFFECT_HEAL);
+        }
+    };
 }
 
 void AddSC_druid_spell_scripts()
@@ -261,6 +308,7 @@ void AddSC_druid_spell_scripts()
     RegisterSpellScript(spell_dru_wrath);
     RegisterSpellScript(spell_dru_starfire);
     RegisterSpellScript(spell_dru_starsurge);
+    RegisterSpellScript(spell_dru_swiftmend);
     RegisterSpellScript(spell_dru_eclipse_solar);
     RegisterSpellScript(spell_dru_eclipse_lunar);
     RegisterSpellScript(spell_dru_eclipse_mastery_driver_passive);
