@@ -1,4 +1,7 @@
 * [TO-DO List](#to-do-list)
+
+--------------
+
 * [What is... Action Triggers](#what-is-action-triggers)
 * [What is... Action Triggers Properties](#what-is-action-triggers-properties)
 * [What is... Object Triggers](#what-is-object-triggers)
@@ -6,8 +9,14 @@
 --------------
 
 * [Creating a New Action Trigger](#creating-a-new-action-trigger)
+* [Creating a New Object Trigger](#creating-a-new-object-trigger)
 * [Creating a New Action](#creating-a-new-action)
+
+--------------
+
 * [Actions, Fields](#actions-fields)
+
+--------------
 
 ## TO-DO List
 
@@ -32,10 +41,21 @@ To create a new action trigger, follow these steps:
 1. Add a new action trigger starting with 'On' to the `ActionTriggers` enum, placing it at the end of the enum (e.g., `OnQuestTaken`).
 2. If your trigger is not repeatable, add it to `IsTriggerNotRepeatable`.
 3. Add your trigger to `IsTriggerAllowed`.
-4. Add your trigger to `AIGroupMgr::ActionTriggerTypeInfo`. The first parameter is the name of your trigger. If your trigger uses TriggerParam1, set the second parameter to 'true', otherwise 'false'. If your trigger uses TriggerParam2, set the third parameter to 'true', otherwise 'false'.
+4. Add your trigger to `AIGroupMgr::StaticActionTriggerTypeData`. The first parameter is the name of your trigger. If your trigger uses TriggerParam1, set the second parameter to 'true', otherwise 'false'. If your trigger uses TriggerParam2, set the third parameter to 'true', otherwise 'false'.
 5. Add the appropriate callback in `AIGroup.cpp` and call `GetScript()->NotifyTriggers(...)`.
 6. Implement trigger behavior in `AIGroupScript::TryPerformActionSet`.
 7. If parameters need validation, add the checks to the `AIGroupMgr::LoadActionTriggersFromDB`.
+
+## Creating a New Object Trigger
+
+To create a new object trigger, follow these steps:
+
+1. Add a new object trigger to the `GameObjectActions` enum, placing it at the end of the enum (e.g., `QuestAccept`).
+2. Add your trigger to `IsGameObjectActionTriggered`.
+3. Add your trigger to `GameObject::ActivateObject`.
+4. Add your trigger to `AIGroupMgr::StaticObjectActionTriggerTypeData`. The first parameter is the name of your trigger. If your trigger uses ActionParam1, set the second parameter to 'true', otherwise 'false'. If your trigger uses ActionParam2, set the third parameter to 'true', otherwise 'false'.
+5. Add `ActivateObject(GameObjectActions::...)` in the place where your trigger should be called.
+6. If parameters need validation, add the checks to the `AIGroupMgr::LoadObjectTriggersFromDB`.
 
 ## Creating a New Action
 
