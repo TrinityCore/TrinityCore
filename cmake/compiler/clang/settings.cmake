@@ -1,10 +1,9 @@
-include(CheckCXXSourceCompiles)
+set(CLANG_EXPECTED_VERSION 18.0.0)
 
-set(CLANG_EXPECTED_VERSION 11.0.0)
 if(CMAKE_CXX_COMPILER_ID MATCHES "AppleClang")
   # apple doesnt like to do the sane thing which would be to use the same version numbering as regular clang
-  # version number pulled from https://en.wikipedia.org/wiki/Xcode#Toolchain_versions for row matching LLVM 11
-  set(CLANG_EXPECTED_VERSION 12.0.5)
+  # version number pulled from https://en.wikipedia.org/wiki/Xcode#Toolchain_versions for row matching LLVM 19
+  set(CLANG_EXPECTED_VERSION 17.0.0)
   # enable -fpch-instantiate-templates for AppleClang (by default it is active only for regular clang)
   set(CMAKE_C_COMPILE_OPTIONS_INSTANTIATE_TEMPLATES_PCH -fpch-instantiate-templates)
   set(CMAKE_CXX_COMPILE_OPTIONS_INSTANTIATE_TEMPLATES_PCH -fpch-instantiate-templates)
@@ -16,29 +15,29 @@ else()
   message(STATUS "Clang: Minimum version required is ${CLANG_EXPECTED_VERSION}, found ${CMAKE_CXX_COMPILER_VERSION} - ok!")
 endif()
 
-# This tests for a bug in clang-7 that causes linkage to fail for 64-bit from_chars (in some configurations)
-# If the clang requirement is bumped to >= clang-8, you can remove this check, as well as
-# the associated ifdef block in src/common/Utilities/StringConvert.h
+# This tests for a bug in clang-18 to 21 that causes compilation to fail on std::forward_like
+# when using libstdc++
 include(CheckCXXSourceCompiles)
 
 check_cxx_source_compiles("
-#include <charconv>
-#include <cstdint>
+#include <utility>
+#include <version>
 
 int main()
 {
-    uint64_t n;
-    char const c[] = \"0\";
-    std::from_chars(c, c+1, n);
-    return static_cast<int>(n);
+#ifdef __cpp_lib_forward_like
+    return std::forward_like<int&&>(int());
+#else
+    return 0;
+#endif
 }
-" CLANG_HAVE_PROPER_CHARCONV)
+" CLANG_HAVE_FORWARD_LIKE_BUILTIN)
 
-if (NOT CLANG_HAVE_PROPER_CHARCONV)
-  message(STATUS "Clang: Detected from_chars bug for 64-bit integers, workaround enabled")
-  target_compile_definitions(trinity-compile-option-interface
-  INTERFACE
-    TRINITY_NEED_CHARCONV_WORKAROUND)
+if (NOT CLANG_HAVE_FORWARD_LIKE_BUILTIN)
+  message(STATUS "Clang: Detected std::forward_like bug with libstdc++, workaround enabled")
+  target_compile_options(trinity-compile-option-interface
+    INTERFACE
+      -fno-builtin-std-forward_like)
 endif()
 
 if(WITH_WARNINGS)

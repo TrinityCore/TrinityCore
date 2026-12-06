@@ -18,14 +18,12 @@
 #include "ScriptMgr.h"
 #include "AreaTrigger.h"
 #include "AreaTriggerAI.h"
-#include "Bag.h"
 #include "CellImpl.h"
 #include "CombatAI.h"
 #include "Containers.h"
 #include "Conversation.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
-#include "Item.h"
 #include "MapUtils.h"
 #include "MotionMaster.h"
 #include "ObjectAccessor.h"
@@ -40,7 +38,6 @@
 #include "TemporarySummon.h"
 #include "VehicleDefines.h"
 #include "WorldStateMgr.h"
-#include <array>
 
 template<class privateAI, class publicAI>
 CreatureAI* GetPrivatePublicPairAISelector(Creature* creature)
@@ -6904,116 +6901,6 @@ CreatureAI* WansaRuinsSelector(Creature* creature)
         return new NullCreatureAI(creature);
 }
 
-namespace
-{
-constexpr uint32 RepairYourselfPeriodicSpell = 470045;
-
-struct RepairYourselfProfile
-{
-    uint32 Quest;
-    uint32 Credit;
-};
-
-constexpr std::array<RepairYourselfProfile, 2> RepairYourselfProfiles = {{
-    { 85678, 156800 }, // Alliance: Quartermaster Richter
-    { 85679, 167213 }, // Horde repair objective
-}};
-
-bool RepairYourselfHasActiveQuest(Player const* player)
-{
-    for (RepairYourselfProfile const& profile : RepairYourselfProfiles)
-        if (player->GetQuestStatus(profile.Quest) == QUEST_STATUS_INCOMPLETE)
-            return true;
-
-    return false;
-}
-
-bool RepairYourselfInventoryIsRepaired(Player const* player)
-{
-    auto damaged = [](Item const* item)
-    {
-        return item && *item->m_itemData->Durability < *item->m_itemData->MaxDurability;
-    };
-
-    // Match the inventory positions visited by native Player::DurabilityRepairAll.
-    // Bank, buyback and keys are outside this repair inventory.
-    uint8 inventoryEnd = INVENTORY_SLOT_ITEM_START + player->GetInventorySlotCount();
-    for (uint8 slot = EQUIPMENT_SLOT_START; slot < inventoryEnd; ++slot)
-        if (damaged(player->GetItemByPos((INVENTORY_SLOT_BAG_0 << 8) | slot)))
-            return false;
-
-    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
-        for (uint8 slot = 0; slot < MAX_BAG_SIZE; ++slot)
-            if (damaged(player->GetItemByPos((bag << 8) | slot)))
-                return false;
-
-    return true;
-}
-
-void RepairYourselfSyncAura(Player* player)
-{
-    if (RepairYourselfHasActiveQuest(player))
-    {
-        if (!player->HasAura(RepairYourselfPeriodicSpell))
-            player->CastSpell(player, RepairYourselfPeriodicSpell, true);
-    }
-    else
-        player->RemoveAurasDueToSpell(RepairYourselfPeriodicSpell);
-}
-
-// Retail applies 470045 on acceptance. Its native 500 ms periodic check also
-// completes a reaccepted quest when the inventory is already fully repaired.
-class spell_repair_yourself_periodic : public AuraScript
-{
-public:
-    void CheckInventory(AuraEffect const*)
-    {
-        PreventDefaultAction();
-
-        Player* player = GetTarget()->ToPlayer();
-        if (!player || !RepairYourselfHasActiveQuest(player))
-        {
-            Remove();
-            return;
-        }
-        if (!RepairYourselfInventoryIsRepaired(player))
-            return;
-
-        for (RepairYourselfProfile const& profile : RepairYourselfProfiles)
-            if (player->GetQuestStatus(profile.Quest) == QUEST_STATUS_INCOMPLETE)
-                player->KilledMonsterCredit(profile.Credit);
-    }
-
-    void Register() override
-    {
-        OnEffectPeriodic += AuraEffectPeriodicFn(spell_repair_yourself_periodic::CheckInventory,
-            EFFECT_0, SPELL_AURA_PERIODIC_TRIGGER_SPELL);
-    }
-};
-
-class quest_repair_yourself : public QuestScript
-{
-public:
-    quest_repair_yourself() : QuestScript("quest_repair_yourself") { }
-
-    void OnQuestStatusChange(Player* player, Quest const*, QuestStatus, QuestStatus) override
-    {
-        RepairYourselfSyncAura(player);
-    }
-};
-
-class player_repair_yourself_recovery : public PlayerScript
-{
-public:
-    player_repair_yourself_recovery() : PlayerScript("player_repair_yourself_recovery") { }
-
-    void OnLogin(Player* player, bool) override
-    {
-        RepairYourselfSyncAura(player);
-    }
-};
-}
-
 void AddSC_zone_exiles_reach()
 {
     // Ship
@@ -7141,9 +7028,4 @@ void AddSC_zone_exiles_reach()
     new FactoryCreatureScript<CreatureAI, &LanaRuinsSelector>("npc_lana_jordan_q59948");
     new FactoryCreatureScript<CreatureAI, &AlariaRuinsSelector>("npc_alaria_q55965");
     new FactoryCreatureScript<CreatureAI, &WansaRuinsSelector>("npc_wonsa_q59948");
-
-    // Repair Yourself
-    RegisterSpellScript(spell_repair_yourself_periodic);
-    new quest_repair_yourself();
-    new player_repair_yourself_recovery();
 }
