@@ -27,20 +27,20 @@
 
 namespace Battlenet
 {
+struct PendingAuthenticator
+{
+    uint32 AccountId = 0;
+    std::string AccountName;
+    Trinity::Crypto::TOTP::Secret TotpSecret;
+    std::string LoginTicket;
+    uint32 LoginTicketExpiry = 0;
+    uint32 FailedLogins = 0;
+    bool IsBanned = false;
+    Optional<std::string> ServerM2;
+};
+
 struct LoginSessionState : public Trinity::Net::Http::SessionState
 {
-    struct PendingAuthenticator
-    {
-        uint32 AccountId = 0;
-        std::string AccountName;
-        Trinity::Crypto::TOTP::Secret TotpSecret;
-        std::string LoginTicket;
-        uint32 LoginTicketExpiry = 0;
-        uint32 FailedLogins = 0;
-        bool IsBanned = false;
-        Optional<std::string> ServerM2;
-    };
-
     std::unique_ptr<Trinity::Crypto::SRP::BnetSRP6Base> Srp;
     Optional<PendingAuthenticator> Authenticator;
 };

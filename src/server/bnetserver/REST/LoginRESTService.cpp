@@ -342,10 +342,10 @@ LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLogin(std::sh
         {
             JSON::Login::LoginResult loginResult;
             Trinity::Crypto::TOTP::Secret totpSecret = fields[8].GetBinary();
-            SecretMgr::Secret const& masterKey = sSecretMgr->GetSecret(SECRET_TOTP_MASTER_KEY);
+            auto const& masterKey = sSecretMgr->GetSecret(SECRET_TOTP_MASTER_KEY);
             if (!masterKey || Trinity::Crypto::AEDecrypt<Trinity::Crypto::AES>(totpSecret, *masterKey))
             {
-                LoginSessionState::PendingAuthenticator& authenticator = session->GetSessionState()->Authenticator.emplace();
+                PendingAuthenticator& authenticator = session->GetSessionState()->Authenticator.emplace();
                 authenticator.AccountId = accountId;
                 authenticator.AccountName = std::move(login);
                 authenticator.TotpSecret = std::move(totpSecret);
@@ -483,14 +483,16 @@ LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLoginSrpChall
 
 LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLoginAuthenticator(std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context) const
 {
-    Optional<LoginSessionState::PendingAuthenticator> authenticator = std::exchange(session->GetSessionState()->Authenticator, {});
+    Optional<PendingAuthenticator> authenticator = std::exchange(session->GetSessionState()->Authenticator, {});
 
     Optional<uint32> token;
     JSON::Login::LoginForm loginForm;
     if (::JSON::Deserialize(context.request.body(), &loginForm))
+    {
         for (int32 i = 0; i < loginForm.inputs_size(); ++i)
             if (loginForm.inputs(i).input_id() == "authenticator_input")
                 token = Trinity::StringTo<uint32>(loginForm.inputs(i).value());
+    }
 
     if (!authenticator || !token || !Trinity::Crypto::TOTP::ValidateToken(authenticator->TotpSecret, *token))
     {
@@ -600,7 +602,7 @@ void LoginRESTService::HandleFailedLogin(std::string const& ipAddress, std::stri
     uint32 maxWrongPassword = uint32(sConfigMgr->GetIntDefault("WrongPass.MaxCount", 0));
 
     if (sConfigMgr->GetBoolDefault("WrongPass.Logging", false))
-        TC_LOG_DEBUG("server.http.login", "[{}, Account {}, Id {}] Attempted to connect with wrong password!", ipAddress, login, accountId);
+        TC_LOG_DEBUG("server.http.login", "[{}, Account {}, Id {}] Attempted to connect with wrong password or authenticator code!", ipAddress, login, accountId);
 
     if (maxWrongPassword)
     {
