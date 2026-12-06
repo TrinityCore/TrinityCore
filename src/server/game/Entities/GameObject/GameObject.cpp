@@ -58,6 +58,11 @@
 #include <G3D/Quat.h>
 #include <sstream>
 
+GameObjectTemplate::GameObjectTemplate() = default;
+GameObjectTemplate::GameObjectTemplate(GameObjectTemplate&& other) noexcept = default;
+GameObjectTemplate& GameObjectTemplate::operator=(GameObjectTemplate&& other) noexcept = default;
+GameObjectTemplate::~GameObjectTemplate() = default;
+
 void GameObjectTemplate::InitializeQueryData()
 {
     QueryData = std::make_unique<WorldPacket[]>(TOTAL_LOCALES);

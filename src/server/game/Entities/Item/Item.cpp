@@ -2356,7 +2356,7 @@ uint16 Item::GetVisibleItemVisual(Player const* owner) const
 
 void Item::AddBonuses(uint32 bonusListID)
 {
-    if (std::find(GetBonusListIDs().begin(), GetBonusListIDs().end(), int32(bonusListID)) != GetBonusListIDs().end())
+    if (std::ranges::contains(GetBonusListIDs(), bonusListID))
         return;
 
     WorldPackets::Item::ItemBonusKey itemBonusKey;

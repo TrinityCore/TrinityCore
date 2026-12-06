@@ -21,6 +21,7 @@
 #include "RealmList.h"
 #include "StringFormat.h"
 #include "Util.h"
+#include <algorithm>
 #include <bit>
 #include <charconv>
 

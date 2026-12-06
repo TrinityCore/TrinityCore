@@ -1028,11 +1028,7 @@ bool WorldSession::IsAddonRegistered(std::string_view prefix) const
     if (!_filterAddonMessages) // if we have hit the softcap (64) nothing should be filtered
         return true;
 
-    if (_registeredAddonPrefixes.empty())
-        return false;
-
-    std::vector<std::string>::const_iterator itr = std::find(_registeredAddonPrefixes.begin(), _registeredAddonPrefixes.end(), prefix);
-    return itr != _registeredAddonPrefixes.end();
+    return std::ranges::contains(_registeredAddonPrefixes, prefix);
 }
 
 void WorldSession::HandleUnregisterAllAddonPrefixesOpcode(WorldPackets::Chat::ChatUnregisterAllAddonPrefixes& /*packet*/) // empty packet

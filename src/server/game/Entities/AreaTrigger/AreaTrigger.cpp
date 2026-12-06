@@ -42,7 +42,6 @@
 #include "Unit.h"
 #include "UpdateData.h"
 #include "ZoneScript.h"
-#include "advstd.h"
 #include <bit>
 
 AreaTrigger::AreaTrigger() : WorldObject(false), MapObject(), _spawnId(0), _aurEff(nullptr),
@@ -487,7 +486,7 @@ float AreaTrigger::GetScaleCurveValueAtProgress(UF::ScaleCurve const& scaleCurve
 
     // unpack ParameterCurve
     if (*scaleCurve.ParameterCurve & 1u)
-        return advstd::bit_cast<float>(*scaleCurve.ParameterCurve & ~1u);
+        return std::bit_cast<float>(*scaleCurve.ParameterCurve & ~1u);
 
     std::array<DBCPosition2D, 2> points;
     for (std::size_t i = 0; i < scaleCurve.Points.size(); ++i)
@@ -548,7 +547,7 @@ void AreaTrigger::SetScaleCurve(UF::MutableFieldReference<UF::ScaleCurve, false>
 
     if (float const* simpleFloat = std::get_if<float>(&curve->Curve))
     {
-        uint32 packedCurve = advstd::bit_cast<uint32>(*simpleFloat);
+        uint32 packedCurve = std::bit_cast<uint32>(*simpleFloat);
         packedCurve |= 1;
 
         SetUpdateFieldValue(scaleCurveMutator.ModifyValue(&UF::ScaleCurve::ParameterCurve), packedCurve);

@@ -348,7 +348,7 @@ void QuestMenu::AddMenuItem(uint32 QuestId, uint8 Icon)
 
 bool QuestMenu::HasItem(uint32 questId) const
 {
-    return advstd::ranges::contains(_questMenuItems, questId, &QuestMenuItem::QuestId);
+    return std::ranges::contains(_questMenuItems, questId, &QuestMenuItem::QuestId);
 }
 
 InteractionData::InteractionData() = default;
