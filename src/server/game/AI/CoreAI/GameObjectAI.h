@@ -30,6 +30,7 @@ class Quest;
 class SpellInfo;
 class Unit;
 class WorldObject;
+struct CastSpellExtraArgs;
 enum class QuestGiverStatus : uint64;
 
 namespace WorldPackets
@@ -79,9 +80,14 @@ class TC_GAME_API GameObjectAI
         // Called when a player opens a gossip dialog with the gameobject.
         virtual bool OnGossipHello(Player* /*player*/) { return false; }
 
-        // Called before native GOOBER quest credit for each eligible solo/group recipient.
-        // Returning false skips only this player's credit, without cancelling the native use.
+        // Called immediately before native GOOBER quest credit for each
+        // eligible solo/group recipient. False skips only this player's credit;
+        // it does not cancel other recipients or the gameobject's native use.
         virtual bool OnQuestObjectiveCredit(Player* /*player*/) { return true; }
+
+        // Adjust arguments of the native spell cast at the end of Use().
+        // The original caster, target and gameobject credit handling stay intact.
+        virtual void ModifyUseSpellCast(Unit* /*user*/, uint32 /*spellId*/, CastSpellExtraArgs& /*args*/) { }
 
         // Called when a player selects a gossip item in the gameobject's gossip menu.
         virtual bool OnGossipSelect(Player* /*player*/, uint32 /*menuId*/, uint32 /*gossipListId*/) { return false; }
