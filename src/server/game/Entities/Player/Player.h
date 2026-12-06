@@ -2480,6 +2480,11 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         void SetCanTitanGrip(bool value, uint32 penaltySpellId = 0, int32 allowedItemClass = 0, int32 allowedItemSubClassMask = 0);
         void CheckTitanGripPenalty();
         bool CanTameExoticPets() const { return IsGameMaster() || HasAuraType(SPELL_AURA_ALLOW_TAME_PET_TYPE); }
+        bool CanTameMechanicalPets() const
+        {
+            return IsGameMaster() || GetRace() == RACE_GNOME || GetRace() == RACE_GOBLIN
+                || GetRace() == RACE_MECHAGNOME || HasSpell(205154); // Mecha-Bond Imprint Matrix
+        }
 
         void SetRegularAttackTime();
 
