@@ -29,6 +29,11 @@
 
 namespace Scripts::Spells::Warlock
 {
+    enum WarlockSpells
+    {
+        SPELL_SHADOWFLAME_PERIODIC_DAMAGE = 47960
+    };
+
     // 17962 - Conflagrate
     class spell_warl_conflagrate : public SpellScript
     {
@@ -48,10 +53,30 @@ namespace Scripts::Spells::Warlock
             CalcDamage += SpellCalcDamageFn(spell_warl_conflagrate::CalculateDamage);
         }
     };
+
+    // 47897 - Shadowflame
+    class spell_warl_shadowflame : public SpellScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo({SPELL_SHADOWFLAME_PERIODIC_DAMAGE});
+        }
+
+        void HandlePeriodicEffect(SpellEffIndex /*effIndex*/)
+        {
+            GetCaster()->CastSpell(GetHitUnit(), SPELL_SHADOWFLAME_PERIODIC_DAMAGE, TRIGGERED_FULL_MASK);
+        }
+
+        void Register() override
+        {
+            OnEffectHitTarget += SpellEffectFn(spell_warl_shadowflame::HandlePeriodicEffect, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+        }
+    };
 }
 
 void AddSC_warlock_spell_scripts()
 {
     using namespace Scripts::Spells::Warlock;
     RegisterSpellScript(spell_warl_conflagrate);
+    RegisterSpellScript(spell_warl_shadowflame);
 }
