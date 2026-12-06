@@ -16,17 +16,22 @@
  */
 
 #include "LoginRESTService.h"
+#include "AES.h"
 #include "Base64.h"
 #include "Common.h"
 #include "Configuration/Config.h"
+#include "CryptoGenerics.h"
 #include "CryptoHash.h"
 #include "CryptoRandom.h"
 #include "DatabaseEnv.h"
 #include "IpNetwork.h"
 #include "ProtobufJSON.h"
 #include "Resolver.h"
+#include "SecretMgr.h"
 #include "SslContext.h"
+#include "StringConvert.h"
 #include "Timer.h"
+#include "TOTP.h"
 #include "Util.h"
 
 namespace Battlenet
@@ -95,6 +100,11 @@ bool LoginRESTService::StartNetwork(Trinity::Asio::IoContext& ioContext, std::st
     {
         return HandlePostLoginSrpChallenge(std::move(session), context);
     });
+
+    RegisterHandler(boost::beast::http::verb::post, "/bnetserver/login/authenticator/"sv, [this](std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context)
+    {
+        return HandlePostLoginAuthenticator(std::move(session), context);
+    }, RequestHandlerFlag::DoNotLogRequestContent);
 
     RegisterHandler(boost::beast::http::verb::post, "/bnetserver/refreshLoginTicket/"sv, [this](std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context)
     {
@@ -317,55 +327,43 @@ LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLogin(std::sh
 
         if (!passwordCorrect)
         {
-            if (!isBanned)
-            {
-                std::string ip_address = session->GetRemoteIpAddress().to_string();
-                uint32 maxWrongPassword = uint32(sConfigMgr->GetIntDefault("WrongPass.MaxCount", 0));
-
-                if (sConfigMgr->GetBoolDefault("WrongPass.Logging", false))
-                    TC_LOG_DEBUG("server.http.login", "[{}, Account {}, Id {}] Attempted to connect with wrong password!", ip_address, login, accountId);
-
-                if (maxWrongPassword)
-                {
-                    LoginDatabaseTransaction trans = LoginDatabase.BeginTransaction();
-                    LoginDatabasePreparedStatement* stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_FAILED_LOGINS);
-                    stmt->setUInt32(0, accountId);
-                    trans->Append(stmt);
-
-                    ++failedLogins;
-
-                    TC_LOG_DEBUG("server.http.login", "MaxWrongPass : {}, failed_login : {}", maxWrongPassword, accountId);
-
-                    if (failedLogins >= maxWrongPassword)
-                    {
-                        BanMode banType = BanMode(sConfigMgr->GetIntDefault("WrongPass.BanType", uint16(BanMode::BAN_IP)));
-                        int32 banTime = sConfigMgr->GetIntDefault("WrongPass.BanTime", 600);
-
-                        if (banType == BanMode::BAN_ACCOUNT)
-                        {
-                            stmt = LoginDatabase.GetPreparedStatement(LOGIN_INS_BNET_ACCOUNT_AUTO_BANNED);
-                            stmt->setUInt32(0, accountId);
-                        }
-                        else
-                        {
-                            stmt = LoginDatabase.GetPreparedStatement(LOGIN_INS_IP_AUTO_BANNED);
-                            stmt->setString(0, ip_address);
-                        }
-
-                        stmt->setUInt32(1, banTime);
-                        trans->Append(stmt);
-
-                        stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_RESET_FAILED_LOGINS);
-                        stmt->setUInt32(0, accountId);
-                        trans->Append(stmt);
-                    }
-
-                    LoginDatabase.CommitTransaction(trans);
-                }
-            }
+            HandleFailedLogin(session->GetRemoteIpAddress().to_string(), login, accountId, failedLogins, isBanned);
 
             JSON::Login::LoginResult loginResult;
             loginResult.set_authentication_state(JSON::Login::DONE);
+
+            context.response.set(boost::beast::http::field::content_type, "application/json;charset=utf-8");
+            context.response.body() = ::JSON::Serialize(loginResult);
+            session->SendResponse(context);
+            return;
+        }
+
+        if (!fields[8].IsNull())
+        {
+            JSON::Login::LoginResult loginResult;
+            Trinity::Crypto::TOTP::Secret totpSecret = fields[8].GetBinary();
+            auto const& masterKey = sSecretMgr->GetSecret(SECRET_TOTP_MASTER_KEY);
+            if (!masterKey || Trinity::Crypto::AEDecrypt<Trinity::Crypto::AES>(totpSecret, *masterKey))
+            {
+                PendingAuthenticator& authenticator = session->GetSessionState()->Authenticator.emplace();
+                authenticator.AccountId = accountId;
+                authenticator.AccountName = std::move(login);
+                authenticator.TotpSecret = std::move(totpSecret);
+                authenticator.LoginTicket = std::move(loginTicket);
+                authenticator.LoginTicketExpiry = loginTicketExpiry;
+                authenticator.FailedLogins = failedLogins;
+                authenticator.IsBanned = isBanned;
+                authenticator.ServerM2 = std::move(serverM2);
+
+                loginResult.set_authentication_state(JSON::Login::AUTHENTICATOR);
+                loginResult.set_next_url(Trinity::StringFormat("http{}://{}:{}/bnetserver/login/authenticator/", !SslContext::UsesDevWildcardCertificate() ? "s" : "",
+                    GetHostnameForClient(session->GetRemoteIpAddress()), _port));
+            }
+            else
+            {
+                TC_LOG_ERROR("server.http.login", "{} Battle.net account {} has invalid ciphertext in TOTP secret.", session->GetClientInfo(), accountId);
+                loginResult.set_authentication_state(JSON::Login::DONE);
+            }
 
             context.response.set(boost::beast::http::field::content_type, "application/json;charset=utf-8");
             context.response.body() = ::JSON::Serialize(loginResult);
@@ -483,6 +481,58 @@ LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLoginSrpChall
     return RequestHandlerResult::Async;
 }
 
+LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLoginAuthenticator(std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context) const
+{
+    Optional<PendingAuthenticator> authenticator = std::exchange(session->GetSessionState()->Authenticator, {});
+
+    Optional<uint32> token;
+    JSON::Login::LoginForm loginForm;
+    if (::JSON::Deserialize(context.request.body(), &loginForm))
+    {
+        for (int32 i = 0; i < loginForm.inputs_size(); ++i)
+            if (loginForm.inputs(i).input_id() == "authenticator_input")
+                token = Trinity::StringTo<uint32>(loginForm.inputs(i).value());
+    }
+
+    if (!authenticator || !token || !Trinity::Crypto::TOTP::ValidateToken(authenticator->TotpSecret, *token))
+    {
+        if (authenticator)
+            HandleFailedLogin(session->GetRemoteIpAddress().to_string(), authenticator->AccountName, authenticator->AccountId,
+                authenticator->FailedLogins, authenticator->IsBanned);
+
+        JSON::Login::LoginResult loginResult;
+        loginResult.set_authentication_state(JSON::Login::DONE);
+
+        context.response.set(boost::beast::http::field::content_type, "application/json;charset=utf-8");
+        context.response.body() = ::JSON::Serialize(loginResult);
+        return RequestHandlerResult::Handled;
+    }
+
+    std::string loginTicket = std::move(authenticator->LoginTicket);
+    if (loginTicket.empty() || authenticator->LoginTicketExpiry < time(nullptr))
+        loginTicket = "TC-" + ByteArrayToHexStr(Trinity::Crypto::GetRandomBytes<20>());
+
+    LoginDatabasePreparedStatement* stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_AUTHENTICATION);
+    stmt->setString(0, loginTicket);
+    stmt->setUInt32(1, time(nullptr) + _loginTicketDuration);
+    stmt->setUInt32(2, authenticator->AccountId);
+    session->QueueQuery(LoginDatabase.AsyncQuery(stmt)
+        .WithPreparedCallback([session, context = std::move(context), loginTicket = std::move(loginTicket), serverM2 = std::move(authenticator->ServerM2)](PreparedQueryResult) mutable
+    {
+        JSON::Login::LoginResult loginResult;
+        loginResult.set_authentication_state(JSON::Login::DONE);
+        loginResult.set_login_ticket(loginTicket);
+        if (serverM2)
+            loginResult.set_server_evidence_m2(*serverM2);
+
+        context.response.set(boost::beast::http::field::content_type, "application/json;charset=utf-8");
+        context.response.body() = ::JSON::Serialize(loginResult);
+        session->SendResponse(context);
+    }));
+
+    return RequestHandlerResult::Async;
+}
+
 LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostRefreshLoginTicket(std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context) const
 {
     std::string ticket = ExtractAuthorization(context.request);
@@ -542,6 +592,55 @@ std::unique_ptr<Trinity::Crypto::SRP::BnetSRP6Base> LoginRESTService::CreateSrpI
     }
 
     return nullptr;
+}
+
+void LoginRESTService::HandleFailedLogin(std::string const& ipAddress, std::string const& login, uint32 accountId, uint32 failedLogins, bool isBanned)
+{
+    if (isBanned)
+        return;
+
+    uint32 maxWrongPassword = uint32(sConfigMgr->GetIntDefault("WrongPass.MaxCount", 0));
+
+    if (sConfigMgr->GetBoolDefault("WrongPass.Logging", false))
+        TC_LOG_DEBUG("server.http.login", "[{}, Account {}, Id {}] Attempted to connect with wrong password or authenticator code!", ipAddress, login, accountId);
+
+    if (maxWrongPassword)
+    {
+        LoginDatabaseTransaction trans = LoginDatabase.BeginTransaction();
+        LoginDatabasePreparedStatement* stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_FAILED_LOGINS);
+        stmt->setUInt32(0, accountId);
+        trans->Append(stmt);
+
+        ++failedLogins;
+
+        TC_LOG_DEBUG("server.http.login", "MaxWrongPass : {}, failed_login : {}", maxWrongPassword, accountId);
+
+        if (failedLogins >= maxWrongPassword)
+        {
+            BanMode banType = BanMode(sConfigMgr->GetIntDefault("WrongPass.BanType", uint16(BanMode::BAN_IP)));
+            int32 banTime = sConfigMgr->GetIntDefault("WrongPass.BanTime", 600);
+
+            if (banType == BanMode::BAN_ACCOUNT)
+            {
+                stmt = LoginDatabase.GetPreparedStatement(LOGIN_INS_BNET_ACCOUNT_AUTO_BANNED);
+                stmt->setUInt32(0, accountId);
+            }
+            else
+            {
+                stmt = LoginDatabase.GetPreparedStatement(LOGIN_INS_IP_AUTO_BANNED);
+                stmt->setString(0, ipAddress);
+            }
+
+            stmt->setUInt32(1, banTime);
+            trans->Append(stmt);
+
+            stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_RESET_FAILED_LOGINS);
+            stmt->setUInt32(0, accountId);
+            trans->Append(stmt);
+        }
+
+        LoginDatabase.CommitTransaction(trans);
+    }
 }
 
 std::shared_ptr<Trinity::Net::Http::SessionState> LoginRESTService::CreateNewSessionState(boost::asio::ip::address const& address)

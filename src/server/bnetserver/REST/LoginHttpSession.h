@@ -21,13 +21,28 @@
 #include "AsyncCallbackProcessor.h"
 #include "BaseHttpSocket.h"
 #include "DatabaseEnvFwd.h"
+#include "Optional.h"
 #include "SRP6.h"
+#include "TOTP.h"
 
 namespace Battlenet
 {
+struct PendingAuthenticator
+{
+    uint32 AccountId = 0;
+    std::string AccountName;
+    Trinity::Crypto::TOTP::Secret TotpSecret;
+    std::string LoginTicket;
+    uint32 LoginTicketExpiry = 0;
+    uint32 FailedLogins = 0;
+    bool IsBanned = false;
+    Optional<std::string> ServerM2;
+};
+
 struct LoginSessionState : public Trinity::Net::Http::SessionState
 {
     std::unique_ptr<Trinity::Crypto::SRP::BnetSRP6Base> Srp;
+    Optional<PendingAuthenticator> Authenticator;
 };
 
 class LoginHttpSession final : public Trinity::Net::Http::AbstractSocket, public std::enable_shared_from_this<LoginHttpSession>

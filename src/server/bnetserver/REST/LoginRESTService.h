@@ -71,10 +71,13 @@ private:
 
     RequestHandlerResult HandlePostLogin(std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context) const;
     static RequestHandlerResult HandlePostLoginSrpChallenge(std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context);
+    RequestHandlerResult HandlePostLoginAuthenticator(std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context) const;
     RequestHandlerResult HandlePostRefreshLoginTicket(std::shared_ptr<LoginHttpSession> session, HttpRequestContext& context) const;
 
     static std::unique_ptr<Trinity::Crypto::SRP::BnetSRP6Base> CreateSrpImplementation(SrpVersion version, SrpHashFunction hashFunction,
         std::string const& username, Trinity::Crypto::SRP::Salt const& salt, Trinity::Crypto::SRP::Verifier const& verifier);
+
+    static void HandleFailedLogin(std::string const& ipAddress, std::string const& login, uint32 accountId, uint32 failedLogins, bool isBanned);
 
     void MigrateLegacyPasswordHashes() const;
 

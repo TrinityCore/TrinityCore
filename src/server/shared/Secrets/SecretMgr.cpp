@@ -179,7 +179,7 @@ Optional<std::string> SecretMgr::AttemptTransition(Secrets i, Optional<BigNumber
     {
         case SECRET_TOTP_MASTER_KEY:
         {
-            QueryResult result = LoginDatabase.Query("SELECT id, totp_secret FROM account");
+            QueryResult result = LoginDatabase.Query("SELECT id, totp_secret, 0 FROM account UNION ALL SELECT id, totp_secret, 1 FROM battlenet_accounts");
             if (result) do
             {
                 Field* fields = result->Fetch();
@@ -202,7 +202,7 @@ Optional<std::string> SecretMgr::AttemptTransition(Secrets i, Optional<BigNumber
                 if (newSecret)
                     Trinity::Crypto::AEEncryptWithRandomIV<Trinity::Crypto::AES>(totpSecret, newSecret->ToByteArray<Trinity::Crypto::AES::KEY_SIZE_BYTES>());
 
-                LoginDatabasePreparedStatement* updateStmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_ACCOUNT_TOTP_SECRET);
+                LoginDatabasePreparedStatement* updateStmt = LoginDatabase.GetPreparedStatement(fields[2].GetBool() ? LOGIN_UPD_BNET_TOTP_SECRET : LOGIN_UPD_ACCOUNT_TOTP_SECRET);
                 updateStmt->setBinary(0, std::move(totpSecret));
                 updateStmt->setUInt32(1, id);
                 trans->Append(updateStmt);
