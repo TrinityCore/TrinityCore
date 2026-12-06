@@ -63,6 +63,7 @@
 #include "SystemPackets.h"
 #include "TransmogMgr.h"
 #include "Util.h"
+#include "WarbandGroupMgr.h"
 #include "World.h"
 #include <boost/circular_buffer.hpp>
 #include <sstream>
@@ -502,10 +503,26 @@ void WorldSession::HandleCharEnum(CharacterDatabaseQueryHolder const& holder)
         });
     }
 
+    if (!charEnum.IsDeletedCharacters)
+    {
+        _warbandGroupMgr->RemoveInvalidCharacters();
+        std::vector<ObjectGuid> characters;
+        characters.reserve(charEnum.Characters.size());
+        for (WorldPackets::Character::EnumCharactersResult::CharacterInfo const& character : charEnum.Characters)
+            characters.push_back(character.Basic.Guid);
+        _warbandGroupMgr->EnsureDefaultGroup(characters, GetTrinityString(LANG_WARBAND_FAVORITES));
+        charEnum.WarbandGroups = _warbandGroupMgr->GetGroups();
+    }
+
     SendPacket(charEnum.Write());
 
     if (!charEnum.IsDeletedCharacters)
         _collectionMgr->SendWarbandSceneCollectionData();
+}
+
+void WorldSession::HandleSetupWarbandGroups(WorldPackets::Character::SetupWarbandGroups& setupWarbandGroups)
+{
+    _warbandGroupMgr->ReplaceGroups(setupWarbandGroups.Groups);
 }
 
 void WorldSession::HandleCharEnumOpcode(WorldPackets::Character::EnumCharacters& /*enumCharacters*/)

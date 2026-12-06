@@ -378,6 +378,17 @@ ByteBuffer& operator<<(ByteBuffer& data, WarbandGroupMember const& warbandGroupM
     return data;
 }
 
+ByteBuffer& operator>>(ByteBuffer& data, WarbandGroupMember& warbandGroupMember)
+{
+    data >> warbandGroupMember.WarbandScenePlacementID;
+    data >> warbandGroupMember.Type;
+    data >> warbandGroupMember.ContentSetID;
+    if (warbandGroupMember.Type == 0)
+        data >> warbandGroupMember.Guid;
+
+    return data;
+}
+
 ByteBuffer& operator<<(ByteBuffer& data, WarbandGroup const& warbandGroup)
 {
     data << uint64(warbandGroup.GroupID);
@@ -396,6 +407,47 @@ ByteBuffer& operator<<(ByteBuffer& data, WarbandGroup const& warbandGroup)
     data << SizedString::Data(warbandGroup.Name);
 
     return data;
+}
+
+ByteBuffer& operator>>(ByteBuffer& data, WarbandGroup& warbandGroup)
+{
+    data >> warbandGroup.GroupID;
+    data >> warbandGroup.OrderIndex;
+    data >> warbandGroup.WarbandSceneID;
+    data >> warbandGroup.Flags;
+    data >> warbandGroup.ContentSetID;
+
+    uint32 memberCount;
+    data >> memberCount;
+
+    // Every member has three 32-bit fields, even when its type has no GUID.
+    // Bound allocations by the packet data before resizing the member vector.
+    constexpr size_t MinimumMemberSize = sizeof(uint32) + 2 * sizeof(int32);
+    if (memberCount > (data.size() - data.rpos()) / MinimumMemberSize)
+        data.OnInvalidPosition(data.rpos(), size_t(memberCount) * MinimumMemberSize);
+
+    warbandGroup.Members.resize(memberCount);
+    for (WarbandGroupMember& member : warbandGroup.Members)
+        data >> member;
+
+    data >> SizedString::BitsSize<9>(warbandGroup.Name);
+    data >> SizedString::Data(warbandGroup.Name);
+
+    return data;
+}
+
+void SetupWarbandGroups::Read()
+{
+    std::vector<WarbandGroup> groups(_worldPacket.ReadBits(5));
+    _worldPacket.ResetBitPos();
+
+    for (WarbandGroup& group : groups)
+        _worldPacket >> group;
+
+    if (_worldPacket.rpos() != _worldPacket.size())
+        throw ByteBufferException("Unexpected trailing data in SetupWarbandGroups");
+
+    Groups = std::move(groups);
 }
 
 EnumCharactersResult::CharacterInfo::CharacterInfo(Field const* fields) : Basic(fields)

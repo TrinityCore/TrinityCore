@@ -11611,6 +11611,32 @@ CREATE TABLE `warband_scene_locale` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `warband_scene_placement`
+--
+
+DROP TABLE IF EXISTS `warband_scene_placement`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `warband_scene_placement` (
+  `PositionX` float NOT NULL DEFAULT '0',
+  `PositionY` float NOT NULL DEFAULT '0',
+  `PositionZ` float NOT NULL DEFAULT '0',
+  `ID` int unsigned NOT NULL DEFAULT '0',
+  `WarbandSceneID` int unsigned NOT NULL DEFAULT '0',
+  `SlotType` int NOT NULL DEFAULT '0',
+  `Rotation` float NOT NULL DEFAULT '0',
+  `Scale` float NOT NULL DEFAULT '0',
+  `Unknown1100_1` int unsigned NOT NULL DEFAULT '0',
+  `Unknown1100_2` int unsigned NOT NULL DEFAULT '0',
+  `Unknown1200_1` int NOT NULL DEFAULT '0',
+  `SlotID` int NOT NULL DEFAULT '0',
+  `Unknown1200_2` int NOT NULL DEFAULT '0',
+  `VerifiedBuild` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`ID`,`VerifiedBuild`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `wmo_area_table`
 --
 
