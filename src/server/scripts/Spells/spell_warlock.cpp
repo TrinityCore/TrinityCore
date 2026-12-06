@@ -21,6 +21,7 @@
  * Scriptnames of files in this file should be prefixed with "spell_warl_".
  */
 
+#include "Player.h"
 #include "ScriptMgr.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
@@ -72,11 +73,30 @@ namespace Scripts::Spells::Warlock
             OnEffectHitTarget += SpellEffectFn(spell_warl_shadowflame::HandlePeriodicEffect, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
         }
     };
+
+    // 29722 - Incinerate
+    class spell_warl_incinerate : public SpellScript
+    {
+        void HandleDamageBonus(SpellEffIndex /*effIndex*/)
+        {
+            if (GetHitUnit()->GetAuraEffect(SPELL_AURA_PERIODIC_DAMAGE, SPELLFAMILY_WARLOCK, flag128(0x4)))
+            {
+                int32 damage = GetHitDamage();
+                SetHitDamage(damage + damage / 6);
+            }
+        }
+
+        void Register() override
+        {
+            OnEffectHitTarget += SpellEffectFn(spell_warl_incinerate::HandleDamageBonus, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+        }
+    };
 }
 
 void AddSC_warlock_spell_scripts()
 {
     using namespace Scripts::Spells::Warlock;
     RegisterSpellScript(spell_warl_conflagrate);
+    RegisterSpellScript(spell_warl_incinerate);
     RegisterSpellScript(spell_warl_shadowflame);
 }
