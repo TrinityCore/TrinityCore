@@ -119,12 +119,44 @@ namespace Scripts::Spells::Warrior
             OnEffectHitTarget += SpellEffectFn(spell_warr_charge::HandleDummyEffect, EFFECT_1, SPELL_EFFECT_DUMMY);
         }
     };
+
+    // 5308 - Execute
+    class spell_warr_execute : public SpellScript
+    {
+        bool Validate(SpellInfo const* spellInfo) override
+        {
+            return ValidateSpellEffect({{ spellInfo->Id, EFFECT_1 }});
+        }
+
+        void CalculateDamage(SpellEffectInfo const& /*spellEffectInfo*/, Unit* /*victim*/, int32& damage, int32& /*flatMod*/, float& /*pctMod*/)
+        {
+            float attackPower = GetCaster()->GetTotalAttackPowerValue(BASE_ATTACK);
+            float multiplier = damage / 100.0f;
+
+            damage = static_cast<int32>(10 + attackPower * 0.437f * multiplier);
+
+            int32 maxAdditionalRage = GetSpellInfo()->GetEffect(EFFECT_1).CalcValueAsInt() * 10;
+            int32 additionalRage = std::min(GetCaster()->GetPower(POWER_RAGE), maxAdditionalRage);
+            if (additionalRage && maxAdditionalRage)
+            {
+                float pct = static_cast<float>(additionalRage) / maxAdditionalRage;
+                damage += static_cast<int32>((attackPower * 0.874f * multiplier - 1) * pct);
+                GetCaster()->ModifyPower(POWER_RAGE, -additionalRage);
+            }
+        }
+
+        void Register() override
+        {
+            CalcDamage += SpellCalcDamageFn(spell_warr_execute::CalculateDamage);
+        }
+    };
 }
 
 void AddSC_warrior_spell_scripts()
 {
     using namespace Scripts::Spells::Warrior;
     RegisterSpellScript(spell_warr_charge);
+    RegisterSpellScript(spell_warr_execute);
     RegisterSpellScript(spell_warr_heroic_leap);
     RegisterSpellScript(spell_warr_heroic_strike);
     RegisterSpellScript(spell_warr_rend);
