@@ -34,9 +34,11 @@ class TC_GAME_API AIGroup
         static AIGroup* GetAIGroup(Creature* creature);
         static AIGroup* GetAIGroup(GameObject* gameObject);
         static AIGroup* GetAIGroupByMainMemberGuid(Map* map, ObjectGuid::LowType mainMemberGuid, AIGroupMemberType mainMemberType);
+
         static void AddAIGroup(std::unique_ptr<AIGroup> group);
         static void AddUnitToAIGroup(WorldObject* unit);
         static void RemoveUnitFromAIGroup(WorldObject* unit);
+
         bool Create(WorldObject* mainMember);
         void Update(uint32 diff);
         void SetMap(Map* map) { _map = map; }
