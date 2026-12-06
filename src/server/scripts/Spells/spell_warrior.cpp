@@ -157,7 +157,7 @@ namespace Scripts::Spells::Warrior
     // 23881 - Bloodthirst
     class spell_warr_bloodthirst : public SpellScript
     {
-        bool Validate(SpellInfo const* spellInfo) override
+        bool Validate(SpellInfo const* /*spellInfo*/) override
         {
             return ValidateSpellInfo({ SPELL_WARRIOR_BLOODTHIRST_PROC });
         }
@@ -182,7 +182,7 @@ namespace Scripts::Spells::Warrior
     // 23880 - Bloodthirst
     class spell_warr_bloodthirst_heal : public SpellScript
     {
-        bool Validate(SpellInfo const* spellInfo) override
+        bool Validate(SpellInfo const* /*spellInfo*/) override
         {
             return ValidateSpellInfo({ SPELL_WARRIOR_BLOODTHIRST }) &&
                 ValidateSpellEffect({{ SPELL_WARRIOR_BLOODTHIRST, EFFECT_1 }});
