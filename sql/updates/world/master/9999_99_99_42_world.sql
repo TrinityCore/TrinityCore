@@ -4,28 +4,28 @@
 
 -- Fill only absent/empty data or exact known prior values. Preserve unrelated rows and custom text/probabilities.
 
--- UTF-8 hex expressions preserve bytes; explicit binary collation avoids session/table collation differences.
+-- Readable UTF-8 literals preserve bytes; explicit binary collation avoids session/table collation differences.
 
 START TRANSACTION;
 
 -- English fallback below is a semantic translation of the captured ruRU request, not an enUS sniff quote.
 
 INSERT INTO `quest_request_items` (`ID`,`CompletionText`,`VerifiedBuild`)
-SELECT 60168,CONVERT(X'4469736D69737320796F757220706574206265666F726520776520626567696E2E20496620796F75722070657420697320696E6A757265642C20757365205265766976652050657420746F20676574206974206261636B206F6E2069747320666565742E' USING utf8mb4) COLLATE utf8mb4_bin,71263
+SELECT 60168,_utf8mb4'Dismiss your pet before we begin. If your pet is injured, use Revive Pet to get it back on its feet.' COLLATE utf8mb4_bin,71263
 WHERE NOT EXISTS (SELECT 1 FROM `quest_request_items` WHERE `ID`=60168)
   AND EXISTS (SELECT 1 FROM `quest_template` WHERE `ID`=60168);
 
-UPDATE `quest_request_items` SET `CompletionText`=CONVERT(X'4469736D69737320796F757220706574206265666F726520776520626567696E2E20496620796F75722070657420697320696E6A757265642C20757365205265766976652050657420746F20676574206974206261636B206F6E2069747320666565742E' USING utf8mb4) COLLATE utf8mb4_bin,`VerifiedBuild`=71263
+UPDATE `quest_request_items` SET `CompletionText`=_utf8mb4'Dismiss your pet before we begin. If your pet is injured, use Revive Pet to get it back on its feet.' COLLATE utf8mb4_bin,`VerifiedBuild`=71263
 WHERE `ID`=60168 AND (`CompletionText` IS NULL OR `CompletionText`='')
   AND EXISTS (SELECT 1 FROM `quest_template` WHERE `ID`=60168);
 
 INSERT INTO `gossip_menu_option_locale` (`MenuID`,`OptionID`,`Locale`,`OptionText`)
-SELECT 24886,2,CONVERT(X'72755255' USING utf8mb4) COLLATE utf8mb4_bin,CONVERT(X'D0AF202467D0B3D0BED182D0BED0B23AD0B3D0BED182D0BED0B2D0B03B20D0BFD180D0B8D180D183D187D0B8D182D18C20D0BFD0B8D182D0BED0BCD186D0B02E20D097D0BED0B2D0B820D0B5D0B3D0BE21' USING utf8mb4) COLLATE utf8mb4_bin
-WHERE NOT EXISTS (SELECT 1 FROM `gossip_menu_option_locale` WHERE `MenuID`=24886 AND `OptionID`=2 AND BINARY `Locale`=BINARY (CONVERT(X'72755255' USING utf8mb4) COLLATE utf8mb4_bin))
+SELECT 24886,2,_utf8mb4'ruRU' COLLATE utf8mb4_bin,_utf8mb4'Я $gготов:готова; приручить питомца. Зови его!' COLLATE utf8mb4_bin
+WHERE NOT EXISTS (SELECT 1 FROM `gossip_menu_option_locale` WHERE `MenuID`=24886 AND `OptionID`=2 AND BINARY `Locale`=BINARY (_utf8mb4'ruRU' COLLATE utf8mb4_bin))
   AND EXISTS (SELECT 1 FROM `gossip_menu_option` WHERE `MenuID`=24886 AND `OptionID`=2 AND `OptionBroadcastTextID`=0);
 
-UPDATE `gossip_menu_option_locale` SET `OptionText`=CONVERT(X'D0AF202467D0B3D0BED182D0BED0B23AD0B3D0BED182D0BED0B2D0B03B20D0BFD180D0B8D180D183D187D0B8D182D18C20D0BFD0B8D182D0BED0BCD186D0B02E20D097D0BED0B2D0B820D0B5D0B3D0BE21' USING utf8mb4) COLLATE utf8mb4_bin
-WHERE `MenuID`=24886 AND `OptionID`=2 AND BINARY `Locale`=BINARY (CONVERT(X'72755255' USING utf8mb4) COLLATE utf8mb4_bin) AND (`OptionText` IS NULL OR `OptionText`='')
+UPDATE `gossip_menu_option_locale` SET `OptionText`=_utf8mb4'Я $gготов:готова; приручить питомца. Зови его!' COLLATE utf8mb4_bin
+WHERE `MenuID`=24886 AND `OptionID`=2 AND BINARY `Locale`=BINARY (_utf8mb4'ruRU' COLLATE utf8mb4_bin) AND (`OptionText` IS NULL OR `OptionText`='')
   AND EXISTS (SELECT 1 FROM `gossip_menu_option` WHERE `MenuID`=24886 AND `OptionID`=2 AND `OptionBroadcastTextID`=0);
 
 COMMIT;
