@@ -2714,7 +2714,7 @@ enum AuraStateType
     AURA_STATE_RAMPAGE                      = 11,           //     | NYI
     AURA_STATE_FAERIE_FIRE                  = 12,           //  c t|
     AURA_STATE_WOUNDED_35_PERCENT           = 13,           // CcT |
-    AURA_STATE_RAID_ENCOUNTER_2             = 14,           //  cT |
+    AURA_STATE_CONFLAGRATE                  = 14,           //  cT |
     AURA_STATE_DRUID_PERIODIC_HEAL          = 15,           //   T |
     AURA_STATE_ROGUE_POISONED               = 16,           //     |
     AURA_STATE_ENRAGED                      = 17,           // C   |
@@ -2729,7 +2729,7 @@ enum AuraStateType
 };
 
 #define PER_CASTER_AURA_STATE_MASK (\
-    (1<<(AURA_STATE_RAID_ENCOUNTER_2-1))|(1<<(AURA_STATE_ROGUE_POISONED-1)))
+    (1<<(AURA_STATE_CONFLAGRATE-1))|(1<<(AURA_STATE_ROGUE_POISONED-1)))
 
 // Spell mechanics
 // EnumUtils: DESCRIBE THIS

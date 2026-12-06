@@ -3360,7 +3360,7 @@ TC_API_EXPORT EnumText EnumUtils<AuraStateType>::ToString(AuraStateType value)
         case AURA_STATE_RAMPAGE: return { "AURA_STATE_RAMPAGE", "AURA_STATE_RAMPAGE", "| NYI" };
         case AURA_STATE_FAERIE_FIRE: return { "AURA_STATE_FAERIE_FIRE", "AURA_STATE_FAERIE_FIRE", "c t|" };
         case AURA_STATE_WOUNDED_35_PERCENT: return { "AURA_STATE_WOUNDED_35_PERCENT", "AURA_STATE_WOUNDED_35_PERCENT", "CcT |" };
-        case AURA_STATE_RAID_ENCOUNTER_2: return { "AURA_STATE_RAID_ENCOUNTER_2", "AURA_STATE_RAID_ENCOUNTER_2", "cT |" };
+        case AURA_STATE_CONFLAGRATE: return { "AURA_STATE_CONFLAGRATE", "AURA_STATE_CONFLAGRATE", "cT |" };
         case AURA_STATE_DRUID_PERIODIC_HEAL: return { "AURA_STATE_DRUID_PERIODIC_HEAL", "AURA_STATE_DRUID_PERIODIC_HEAL", "T |" };
         case AURA_STATE_ROGUE_POISONED: return { "AURA_STATE_ROGUE_POISONED", "AURA_STATE_ROGUE_POISONED", "|" };
         case AURA_STATE_ENRAGED: return { "AURA_STATE_ENRAGED", "AURA_STATE_ENRAGED", "C   |" };
@@ -3398,7 +3398,7 @@ TC_API_EXPORT AuraStateType EnumUtils<AuraStateType>::FromIndex(size_t index)
         case 11: return AURA_STATE_RAMPAGE;
         case 12: return AURA_STATE_FAERIE_FIRE;
         case 13: return AURA_STATE_WOUNDED_35_PERCENT;
-        case 14: return AURA_STATE_RAID_ENCOUNTER_2;
+        case 14: return AURA_STATE_CONFLAGRATE;
         case 15: return AURA_STATE_DRUID_PERIODIC_HEAL;
         case 16: return AURA_STATE_ROGUE_POISONED;
         case 17: return AURA_STATE_ENRAGED;
@@ -3433,7 +3433,7 @@ TC_API_EXPORT size_t EnumUtils<AuraStateType>::ToIndex(AuraStateType value)
         case AURA_STATE_RAMPAGE: return 11;
         case AURA_STATE_FAERIE_FIRE: return 12;
         case AURA_STATE_WOUNDED_35_PERCENT: return 13;
-        case AURA_STATE_RAID_ENCOUNTER_2: return 14;
+        case AURA_STATE_CONFLAGRATE: return 14;
         case AURA_STATE_DRUID_PERIODIC_HEAL: return 15;
         case AURA_STATE_ROGUE_POISONED: return 16;
         case AURA_STATE_ENRAGED: return 17;

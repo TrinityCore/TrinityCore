@@ -2711,6 +2711,10 @@ void SpellInfo::_LoadAuraState()
         if (GetCategory() == 1133)
             return AURA_STATE_FAERIE_FIRE;
 
+        // Conflagrate state on Immolate
+        if (SpellFamilyName == SPELLFAMILY_WARLOCK && SpellFamilyFlags[0] & 0x4)
+            return AURA_STATE_CONFLAGRATE;
+
         // Swiftmend state on Regrowth, Rejuvenation, Wild Growth
         if (SpellFamilyName == SPELLFAMILY_DRUID && (SpellFamilyFlags[0] & 0x50 || SpellFamilyFlags[1] & 0x4000000))
             return AURA_STATE_DRUID_PERIODIC_HEAL;
