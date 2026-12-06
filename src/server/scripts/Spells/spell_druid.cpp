@@ -44,12 +44,16 @@ namespace Scripts::Spells::Druid
         SPELL_DRUID_ECLIPSE_SOLAR_OVERRIDE_ACTION_BAR   = 94338,
         SPELL_DRUID_SUNFIRE                             = 93402,
         SPELL_DRUID_HARMONY_TRIGGERED                   = 100977,
+        SPELL_DRUID_STARSURGE                           = 78674
     };
 
     namespace EclipseHelper
     {
         static void AwardEclipsePower(int32 effectValue, Unit* caster, bool solarPower, bool starsurge = false)
         {
+            if (!caster->HasSpell(SPELL_DRUID_STARSURGE))
+                return;
+
             int32 energy = solarPower ? effectValue : -effectValue;
 
             if (starsurge)
