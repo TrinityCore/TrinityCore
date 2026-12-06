@@ -267,7 +267,7 @@ TEST_CASE_METHOD(CoroutineFixture, "Coro::AllOf starts all awaitables at the sam
     {
         startedFlags[flagIndex] = true;
         co_await Trinity::Coro::SleepFor(100ms);
-        REQUIRE(advstd::ranges::contains(startedFlags, false) == false);
+        REQUIRE(std::ranges::contains(startedFlags, false) == false);
 
         if constexpr (std::is_same_v<T, void>)
             co_return;
@@ -297,7 +297,7 @@ TEST_CASE_METHOD(CoroutineFixture, "Coro::AllOf rethrows exception from one of i
     {
         startedFlags[flagIndex] = true;
         co_await Trinity::Coro::SleepFor(100ms);
-        REQUIRE(advstd::ranges::contains(startedFlags, false) == false);
+        REQUIRE(std::ranges::contains(startedFlags, false) == false);
 
         if (throws)
             throw std::runtime_error("Controlled failure");
