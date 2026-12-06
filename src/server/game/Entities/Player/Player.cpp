@@ -9348,7 +9348,7 @@ uint8 Player::FindEquipSlot(Item const* item, uint8 slot, bool swap) const
     if (slot != NULL_SLOT)
     {
         if (swap || !GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
-            if (advstd::ranges::contains(slots, slot))
+            if (std::ranges::contains(slots, slot))
                 return slot;
     }
     else

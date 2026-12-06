@@ -31,11 +31,11 @@
 #include "Util.h"
 #include "adt.h"
 #include "wdt.h"
-#include "advstd.h"
 #include <CascLib.h>
 #include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
+#include <bit>
 #include <bitset>
 #include <set>
 #include <unordered_map>
@@ -458,7 +458,7 @@ bool TransformToHighRes(uint16 lowResHoles, uint8(& hiResHoles)[8])
         }
     }
 
-    return advstd::bit_cast<uint64>(hiResHoles) != 0;
+    return std::bit_cast<uint64>(hiResHoles) != 0;
 }
 
 template <typename T, std::size_t N>
@@ -639,7 +639,7 @@ bool ConvertADT(ChunkedFile& adt, std::string const& mapName, std::string const&
         else
         {
             memcpy(holes[mcnk->iy][mcnk->ix], mcnk->union_5_3_0.HighResHoles, sizeof(uint64));
-            if (advstd::bit_cast<uint64>(holes[mcnk->iy][mcnk->ix]) != 0)
+            if (std::bit_cast<uint64>(holes[mcnk->iy][mcnk->ix]) != 0)
                 hasHoles = true;
         }
     }

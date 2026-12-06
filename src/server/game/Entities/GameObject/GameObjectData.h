@@ -1416,6 +1416,13 @@ struct GameObjectTemplate
 
     void InitializeQueryData();
     WorldPacket BuildQueryData(LocaleConstant loc) const;
+
+    GameObjectTemplate();
+    GameObjectTemplate(GameObjectTemplate const& other) = delete;
+    GameObjectTemplate(GameObjectTemplate&& other) noexcept;
+    GameObjectTemplate& operator=(GameObjectTemplate const& other) = delete;
+    GameObjectTemplate& operator=(GameObjectTemplate&& other) noexcept;
+    ~GameObjectTemplate();
 };
 
 // From `gameobject_template_addon`, `gameobject_overrides`

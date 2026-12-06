@@ -3455,7 +3455,7 @@ std::string Creature::GetNameForLocaleIdx(LocaleConstant locale) const
 
 bool Creature::HasLabel(int32 cretureLabel) const
 {
-    return advstd::ranges::contains(GetLabels(), cretureLabel);
+    return std::ranges::contains(GetLabels(), cretureLabel);
 }
 
 std::span<int32 const> Creature::GetLabels() const

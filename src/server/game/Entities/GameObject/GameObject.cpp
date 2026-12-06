@@ -61,6 +61,11 @@
 #include <G3D/Quat.h>
 #include <sstream>
 
+GameObjectTemplate::GameObjectTemplate() = default;
+GameObjectTemplate::GameObjectTemplate(GameObjectTemplate&& other) noexcept = default;
+GameObjectTemplate& GameObjectTemplate::operator=(GameObjectTemplate&& other) noexcept = default;
+GameObjectTemplate::~GameObjectTemplate() = default;
+
 void GameObjectTemplate::InitializeQueryData()
 {
     QueryData = std::make_unique<WorldPacket[]>(TOTAL_LOCALES);
@@ -3693,7 +3698,7 @@ std::string GameObject::GetNameForLocaleIdx(LocaleConstant locale) const
 
 bool GameObject::HasLabel(int32 gameobjectLabel) const
 {
-    return advstd::ranges::contains(GetLabels(), gameobjectLabel);
+    return std::ranges::contains(GetLabels(), gameobjectLabel);
 }
 
 std::span<int32 const> GameObject::GetLabels() const
