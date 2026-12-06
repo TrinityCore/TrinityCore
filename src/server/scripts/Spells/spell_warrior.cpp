@@ -22,11 +22,18 @@
  */
 
 #include "ScriptMgr.h"
+#include "SpellInfo.h"
 #include "SpellScript.h"
 #include "Unit.h"
 
 namespace Scripts::Spells::Warrior
 {
+    enum WarriorSpells
+    {
+        SPELL_WARRIOR_CHARGE_STUN       = 7922,
+        SPELL_WARRIOR_CHARGE_ENERGIZE   = 34846
+    };
+
     // 78 - Heroic Strike
     class spell_warr_heroic_strike : public SpellScript
     {
@@ -87,11 +94,37 @@ namespace Scripts::Spells::Warrior
             DoEffectCalcDamageAndHealing += AuraEffectCalcDamageFn(spell_warr_rend::CalculateDamage, EFFECT_0, SPELL_AURA_PERIODIC_DAMAGE);
         }
     };
+
+    // 100 - Charge
+    class spell_warr_charge : public SpellScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo({ SPELL_WARRIOR_CHARGE_STUN, SPELL_WARRIOR_CHARGE_ENERGIZE });
+        }
+
+        void HandleChargeStun(SpellEffIndex /*effIndex*/)
+        {
+            GetCaster()->CastSpell(GetHitUnit(), SPELL_WARRIOR_CHARGE_STUN, TRIGGERED_FULL_MASK);
+        }
+
+        void HandleDummyEffect(SpellEffIndex /*effIndex*/)
+        {
+            GetCaster()->CastSpell(nullptr, SPELL_WARRIOR_CHARGE_ENERGIZE, CastSpellExtraArgs(TRIGGERED_FULL_MASK).AddSpellBP0(GetEffectValue()));
+        }
+
+        void Register() override
+        {
+            OnEffectLaunchTarget += SpellEffectFn(spell_warr_charge::HandleChargeStun, EFFECT_0, SPELL_EFFECT_CHARGE);
+            OnEffectHitTarget += SpellEffectFn(spell_warr_charge::HandleDummyEffect, EFFECT_1, SPELL_EFFECT_DUMMY);
+        }
+    };
 }
 
 void AddSC_warrior_spell_scripts()
 {
     using namespace Scripts::Spells::Warrior;
+    RegisterSpellScript(spell_warr_charge);
     RegisterSpellScript(spell_warr_heroic_leap);
     RegisterSpellScript(spell_warr_heroic_strike);
     RegisterSpellScript(spell_warr_rend);
