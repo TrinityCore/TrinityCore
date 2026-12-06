@@ -26,33 +26,6 @@
 #include "ByteBuffer.h"
 #include <unordered_map>
 
-void AIGroup::TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script)
-{
-    if (!unit)
-        return;
-
-    Creature* creature = unit->ToCreature();
-    GameObject* gameObject = unit->ToGameObject();
-    if (!creature && !gameObject)
-        return;
-
-    ObjectGuid::LowType spawnId = creature ? creature->GetSpawnId() : gameObject->GetSpawnId();
-    if (!spawnId)
-        return;
-
-    AIGroupMemberType memberType = creature ? AIGroupMemberType::Creature : AIGroupMemberType::GameObject;
-    AIGroupSpawnEventList const* spawnEvents = sAIGroupMgr->GetSpawnEventList(spawnId, memberType);
-    if (!spawnEvents)
-        return;
-
-    if (AIGroup* group = creature ? GetAIGroup(creature) : GetAIGroup(gameObject))
-        script = group->GetScript();
-
-    for (SpawnEventListHolder const& event : *spawnEvents)
-        if (event.EventType == EventTypes::Spawn && roll_chance_i(event.Chance))
-            script->PerformActionSet(event.ActionSetId, unit->GetGUID());
-}
-
 AIGroup::AIGroup() { }
 
 AIGroup* AIGroup::GetAIGroup(Creature* creature)
@@ -239,9 +212,31 @@ void AIGroup::Update(uint32 diff)
         _script.OnUpdate(diff);
 }
 
-void AIGroup::SetCurrentActionSet(uint32 actionSetId)
+void AIGroup::TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script)
 {
-    _currentActionSet = actionSetId;
+    if (!unit)
+        return;
+
+    Creature* creature = unit->ToCreature();
+    GameObject* gameObject = unit->ToGameObject();
+    if (!creature && !gameObject)
+        return;
+
+    ObjectGuid::LowType spawnId = creature ? creature->GetSpawnId() : gameObject->GetSpawnId();
+    if (!spawnId)
+        return;
+
+    AIGroupMemberType memberType = creature ? AIGroupMemberType::Creature : AIGroupMemberType::GameObject;
+    AIGroupSpawnEventList const* spawnEvents = sAIGroupMgr->GetSpawnEventList(spawnId, memberType);
+    if (!spawnEvents)
+        return;
+
+    if (AIGroup* group = creature ? GetAIGroup(creature) : GetAIGroup(gameObject))
+        script = group->GetScript();
+
+    for (SpawnEventListHolder const& event : *spawnEvents)
+        if (event.EventType == EventTypes::Spawn && roll_chance_i(event.Chance))
+            script->PerformActionSet(event.ActionSetId, unit->GetGUID());
 }
 
 std::vector<WorldObject*> AIGroup::GetMembers(AIGroupUnit unit, AIGroupMemberType memberType) const
@@ -275,4 +270,9 @@ std::vector<WorldObject*> AIGroup::GetMembers(AIGroupUnit unit, AIGroupMemberTyp
         Trinity::Containers::RandomResize(members, 1);
 
     return members;
+}
+
+void AIGroup::SetCurrentActionSet(uint32 actionSetId)
+{
+    _currentActionSet = actionSetId;
 }
