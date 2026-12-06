@@ -34,6 +34,8 @@ Action triggers is the base of AIGroup script, it is linked to creature using `T
 
 Object triggers are the base of the AIGroup script for game objects, and they are linked to a game object using `TriggersId` in the `gameobject_template` database table. Triggers are configured in the `object_triggers` database table and can respond to game object actions triggered by other scripts, specific events, or spells. When a game object action is received, the AIGroup runs the linked action set.
 
+--------------
+
 ## Creating a New Action Trigger
 
 To create a new action trigger, follow these steps:
@@ -952,9 +954,7 @@ To create a new action, follow these steps:
 
 `Extra2`: (Text)
 
-`Extra3`: Display Time
-
-Master only
+`Extra3`: Display Time (Master only)
 
 * **128 - AI_GROUP_UNIT_BOSS_EMOTE_ZONE - (Unit(s) boss emote something to the zone)**
 
@@ -962,9 +962,7 @@ Master only
 
 `Extra2`: (Text)
 
-`Extra3`: Display Time
-
-Master only
+`Extra3`: Display Time (Master only)
 
 `Extra4`: (Zone)
 
@@ -983,6 +981,8 @@ Master only
 
 * **130 - AI_GROUP_UNIT_CAST_FAILURE - (Unit(s) cast a spell and report failure to owner)**
 
+**Description:**
+
 `Unit`
 
 `StringId`
@@ -993,15 +993,21 @@ Master only
 
 * **131 - AI_GROUP_UNIT_NO_REPUTATION - (Set "No Reputation" flag for unit(s) in the group)**
 
+**Description:** The specified unit sets (1) or unsets (0) the "No Reputation" flag.
+
 `Unit`
 
 `Extra2`: 1 = set, 0 = unset
 
 * **132 - AI_GROUP_UNIT_NO_REPUTATION_RESET - (Reset "No Reputation" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "No Reputation" flag to its default value.
+
 `Unit`
 
 * **133 - AI_GROUP_SPLINE_PATH_LOOP - (Follow a flight spline path exactly, and loop forever)**
+
+**Description:**
 
 `Path`
 
@@ -1015,15 +1021,21 @@ Master only
 
 * **134 - AI_GROUP_UNIT_VENDOR - (Unit(s) become a vendor)**
 
+**Description:**
+
 `Unit`
 
 `Extra2`: (Vendor)
 
 * **135 - AI_GROUP_UNIT_RESET_VENDOR_LISTS - (Reset vendor lists for unit(s) in the group)**
 
+**Description:**
+
 `Unit`
 
 * **136 - AI_GROUP_TRIGGER_ACTIONS_UNITS - (Trigger actions on units)**
+
+**Description:** `SendGeneralTrigger` is called on all targets with the specified `Trigger Param` value (1 to 500). This triggers `OnGeneralTrigger` on each receiver's AI, which can be used to call an action set.
 
 `Unit`
 
@@ -1035,6 +1047,8 @@ Master only
 
 * **137 - AI_GROUP_TRIGGER_ACTIONS_NEAREST_UNIT - (Trigger actions on nearest unit)**
 
+**Description:** `SendGeneralTrigger` is called on the specified nearest unit with the specified `Trigger Param` value (1 to 500). This triggers `OnGeneralTrigger` on the receiver's AI, which can be used to call an action set.
+
 `Unit`
 
 `StringId`
@@ -1045,6 +1059,8 @@ Master only
 
 * **138 - AI_GROUP_UNIT_SAY_ZONE - (Unit(s) say something to the zone)**
 
+**Description:** The specified unit sends a text to the specified zone (0 = current) using the say chat type.
+
 `Unit`
 
 `Extra2`: (Text)
@@ -1052,6 +1068,8 @@ Master only
 `Extra4`: (Zone)
 
 * **139 - AI_GROUP_UNIT_SAY_ZONE_RANDOM - (Unit(s) say something random to the zone)**
+
+**Description:** The specified unit sends a random text to the specified zone (0 = current) using the say chat type.
 
 `Unit`
 
@@ -1061,11 +1079,15 @@ Master only
 
 * **140 - AI_GROUP_UNIT_SEND_LOCAL_EVENT_SELF - (Unit(s) send a local event to self (if outside of combat))**
 
+**Description:** The specified unit sends a local event to itself (if outside of combat).
+
 `Unit`
 
 `Extra2`: (Event)
 
 * **141 - AI_GROUP_UNIT_SESSILE - (Set "Sessile" flag for unit(s))**
+
+**Description:** The specified unit sets (1) or unsets (0) the "Sessile" flag.
 
 `Unit`
 
@@ -1073,9 +1095,13 @@ Master only
 
 * **142 - AI_GROUP_UNIT_SESSILE_RESET - (Reset "Sessile" flag for unit(s))**
 
+**Description:** The specified unit resets the "Sessile" flag to its default value.
+
 `Unit`
 
 * **143 - AI_GROUP_UNIT_RAID_LOCK - (Set "RAID_LOCK_ON_DEATH" flag for unit(s))**
+
+**Description:** The specified unit sets (1) or unsets (0) the "RAID_LOCK_ON_DEATH" flag.
 
 `Unit`
 
@@ -1083,17 +1109,25 @@ Master only
 
 * **144 - AI_GROUP_UNIT_RAID_LOCK_RESET - (Reset "RAID_LOCK_ON_DEATH" flag for unit(s))**
 
+**Description:** The specified unit resets the "RAID_LOCK_ON_DEATH" flag to its default value.
+
 `Unit`
 
 * **145 - AI_GROUP_QUEST_COMPLETE_TRIGGERING_PLAYER - (Quest complete for triggering player)**
+
+**Description:** The quest is completed for the triggering player (action set invoker).
 
 `Extra2`: (Quest)
 
 * **146 - AI_GROUP_QUEST_CLEARED_TRIGGERING_PLAYER - (Quest cleared for triggering player)**
 
+**Description:** The quest is cleared for the triggering player (action set invoker).
+
 `Extra2`: (Quest)
 
 * **147 - AI_GROUP_UNIT_CHAT_PARTY - (Unit(s) chat to a player's party)**
+
+**Description:** The specified unit sends a text to a player's party.
 
 `Unit`
 
@@ -1101,9 +1135,13 @@ Master only
 
 * **148 - AI_GROUP_UNIT_CLEAR_COOLDOWNS - (Unit(s) clear cooldowns)**
 
+**Description:** The specified unit clears cooldowns.
+
 `Unit`
 
 * **149 - AI_GROUP_UNIT_PLAY_TARGETED_SOUND - (Unit(s) play a targeted sound)**
+
+**Description:** The specified unit plays targeted sound.
 
 `Unit`
 
@@ -1111,15 +1149,21 @@ Master only
 
 * **150 - AI_GROUP_UNIT_PLAY_TARGETED_MUSIC - (Unit(s) play targeted music)**
 
+**Description:** The specified unit plays targeted music.
+
 `Unit`
 
 `Extra2`: (Music)
 
 * **151 - AI_GROUP_UNIT_RESET_INITIAL_SPELL_COOLDOWNS - (Unit(s) reset initial spell cooldowns)**
 
+**Description:** The specified unit resets initial spell cooldowns.
+
 `Unit`
 
 * **152 - AI_GROUP_UNIT_NO_MELEE - (Set "No Melee" flag for unit(s) in the group)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "No Melee" flag.
 
 `Unit`
 
@@ -1127,37 +1171,45 @@ Master only
 
 * **153 - AI_GROUP_UNIT_NO_MELEE_RESET - (Reset "No Melee" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "No Melee" flag to its default value.
+
 `Unit`
 
 * **154 - AI_GROUP_FALL_TO_THE_GROUND - (Fall to the ground)**
+
+**Description:** All group members fall to the ground.
 
 *No parameters*
 
 * **155 - AI_GROUP_UNIT_UPDATE_INTERACTION - (Unit(s) update interaction)**
 
+**Description:**
+
 `Unit`
 
 * **156 - AI_GROUP_UNIT_BOSS_WHISPER - (Unit(s) boss whispers someone)**
+
+**Description:** The specified unit sends a text using the boss whisper chat type.
 
 `Unit`
 
 `Extra2`: (Text)
 
-`Extra3`: Display Time
-
-Master only
+`Extra3`: Display Time (Master only)
 
 * **157 - AI_GROUP_UNIT_BOSS_WHISPER_RANDOM - (Unit(s) boss whispers someone randomly)**
+
+**Description:** The specified unit sends a random text using the boss whisper chat type.
 
 `Unit`
 
 `Extra2`: (Random Text)
 
-`Extra3`: Display Time
-
-Master only
+`Extra3`: Display Time (Master only)
 
 * **158 - AI_GROUP_MOVE_RELATIVE_CURRENT_FACING - (Move relative to current facing)**
+
+**Description:** Units move relative to their current facing (see examples below).
 
 `TimeA`
 
@@ -1217,15 +1269,21 @@ Reference Table for Common Behaviors:
 
 * **159 - AI_GROUP_UNIT_DONT_CLEAR_TAP - (Unit(s) don't clear tap when leaving combat)**
 
+**Description:** If used, `me->SetLootRecipient(nullptr);` will not be called on evade.
+
 `Unit`
 
 * **160 - AI_GROUP_UNIT_KILL_CREDIT_TAP - (Unit(s) assign kill credit to tap list)**
+
+**Description:** Loot recipients will receive kill credit.
 
 `Unit`
 
 `Extra2`: (Creature)
 
 * **161 - AI_GROUP_UNIT_CAST_WITH_POINTS - (Unit(s) cast a spell with points)**
+
+**Description:** The specified unit casts a spell using the provided Points (applied equally to all 3 spell effects).
 
 `Unit`
 
@@ -1239,6 +1297,8 @@ Reference Table for Common Behaviors:
 
 * **162 - AI_GROUP_UNIT_RIDE_VEHICLE - (Unit(s) ride a vehicle)**
 
+**Description:** The specified unit casts Ride Spell using the provided Seat Index. Valid Seat Indices range from 0 to 7.
+
 `Unit`
 
 `StringId`
@@ -1251,9 +1311,13 @@ Reference Table for Common Behaviors:
 
 * **163 - AI_GROUP_UNIT_ABANDON_VEHICLE - (Unit(s) abandon their vehicles)**
 
+**Description:** The specified unit exits vehicle.
+
 `Unit`
 
 * **164 - AI_GROUP_VEHICLE_RECALL_OR_RESPAWN_PASSENGERS - (Vehicle(s) recall or respawn each passenger)**
+
+**Description:**
 
 `Unit`
 
@@ -1268,6 +1332,8 @@ Reference Table for Common Behaviors:
 `Extra3`: Seat Index
 
 * **165 - AI_GROUP_PLAY_MOVIE - (Target player plays a movie file)**
+
+**Description:** Target player plays a movie file.
 
 `Unit`
 
