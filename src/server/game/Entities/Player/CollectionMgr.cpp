@@ -372,7 +372,7 @@ void CollectionMgr::CheckHeirloomUpgrades(Item* item)
             }
         }
 
-        if (!advstd::ranges::contains(bonusListIDs, int32(itr->second.bonusId)))
+        if (!std::ranges::contains(bonusListIDs, int32(itr->second.bonusId)))
             item->AddBonuses(itr->second.bonusId);
     }
 }
@@ -676,7 +676,7 @@ bool CollectionMgr::IsSetCompleted(uint32 transmogSetId) const
         knownPieces[transmogSlot] = (hasAppearance && !isTemporary) ? 1 : 0;
     }
 
-    return !advstd::ranges::contains(knownPieces, 0);
+    return !std::ranges::contains(knownPieces, 0);
 }
 
 bool CollectionMgr::CanAddAppearance(ItemModifiedAppearanceEntry const* itemModifiedAppearance) const
