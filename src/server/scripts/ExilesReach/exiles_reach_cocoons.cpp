@@ -169,7 +169,6 @@ private:
 };
 } // namespace
 
-
 namespace
 {
 class quest_pit_cocoon_tracking : public QuestScript
