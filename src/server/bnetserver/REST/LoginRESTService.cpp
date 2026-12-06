@@ -270,8 +270,11 @@ LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLogin(std::sh
     {
         if (!result)
         {
+            session->GetSessionState()->Srp.reset();
             JSON::Login::LoginResult loginResult;
-            loginResult.set_authentication_state(JSON::Login::DONE);
+            loginResult.set_authentication_state(JSON::Login::LOGIN);
+            loginResult.set_error_code("INVALID_ACCOUNT_OR_CREDENTIALS");
+            loginResult.set_error_message("The information you have entered is not valid. Please try again.");
             context.response.set(boost::beast::http::field::content_type, "application/json;charset=utf-8");
             context.response.body() = ::JSON::Serialize(loginResult);
             session->SendResponse(context);
@@ -364,8 +367,11 @@ LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLogin(std::sh
                 }
             }
 
+            session->GetSessionState()->Srp.reset();
             JSON::Login::LoginResult loginResult;
-            loginResult.set_authentication_state(JSON::Login::DONE);
+            loginResult.set_authentication_state(JSON::Login::LOGIN);
+            loginResult.set_error_code("INVALID_ACCOUNT_OR_CREDENTIALS");
+            loginResult.set_error_message("The information you have entered is not valid. Please try again.");
 
             context.response.set(boost::beast::http::field::content_type, "application/json;charset=utf-8");
             context.response.body() = ::JSON::Serialize(loginResult);
@@ -430,8 +436,11 @@ LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLoginSrpChall
     {
         if (!result)
         {
+            session->GetSessionState()->Srp.reset();
             JSON::Login::LoginResult loginResult;
-            loginResult.set_authentication_state(JSON::Login::DONE);
+            loginResult.set_authentication_state(JSON::Login::LOGIN);
+            loginResult.set_error_code("INVALID_ACCOUNT_OR_CREDENTIALS");
+            loginResult.set_error_message("The information you have entered is not valid. Please try again.");
             context.response.set(boost::beast::http::field::content_type, "application/json;charset=utf-8");
             context.response.body() = ::JSON::Serialize(loginResult);
             session->SendResponse(context);
