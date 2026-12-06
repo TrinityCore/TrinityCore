@@ -4514,6 +4514,14 @@ void ObjectMgr::GetPlayerLevelInfo(uint32 race, uint32 class_, uint8 level, Play
         BuildPlayerLevelInfo(race, class_, level, info);
 }
 
+std::span<uint32 const> ObjectMgr::GetGameObjectQuestItemList(uint32 id) const
+{
+    if (std::vector<uint32> const* items = Trinity::Containers::MapGetValuePtr(_gameObjectQuestItemStore, id))
+        return *items;
+
+    return {};
+}
+
 void ObjectMgr::BuildPlayerLevelInfo(uint8 race, uint8 _class, uint8 level, PlayerLevelInfo* info) const
 {
     // base data (last known level)
@@ -4582,21 +4590,24 @@ void ObjectMgr::BuildPlayerLevelInfo(uint8 race, uint8 _class, uint8 level, Play
     }
 }
 
-std::vector<uint32> const* ObjectMgr::GetCreatureQuestItemList(uint32 creatureEntry, Difficulty difficulty) const
+std::span<uint32 const> ObjectMgr::GetCreatureQuestItemList(uint32 creatureEntry, Difficulty difficulty) const
 {
     if (std::vector<uint32> const* items = Trinity::Containers::MapGetValuePtr(_creatureQuestItemStore, { creatureEntry, difficulty }))
-        return items;
+        return *items;
 
     // If there is no data for the difficulty, try to get data for the fallback difficulty
     if (DifficultyEntry const* difficultyEntry = sDifficultyStore.LookupEntry(difficulty))
         return GetCreatureQuestItemList(creatureEntry, Difficulty(difficultyEntry->FallbackDifficultyID));
 
-    return nullptr;
+    return {};
 }
 
-std::vector<int32> const* ObjectMgr::GetCreatureQuestCurrencyList(uint32 creatureId) const
+std::span<int32 const> ObjectMgr::GetCreatureQuestCurrencyList(uint32 creatureId) const
 {
-    return Trinity::Containers::MapGetValuePtr(_creatureQuestCurrenciesStore, creatureId);
+    if (std::vector<int32> const* currencies = Trinity::Containers::MapGetValuePtr(_creatureQuestCurrenciesStore, creatureId))
+        return *currencies;
+
+    return {};
 }
 
 void ObjectMgr::LoadQuests()

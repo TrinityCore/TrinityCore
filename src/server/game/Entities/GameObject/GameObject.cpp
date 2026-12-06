@@ -106,9 +106,7 @@ WorldPacket GameObjectTemplate::BuildQueryData(LocaleConstant loc) const
 
     stats.Size = size;
 
-    if (std::vector<uint32> const* items = sObjectMgr->GetGameObjectQuestItemList(entry))
-        for (int32 item : *items)
-            stats.QuestItems.push_back(item);
+    stats.QuestItems = sObjectMgr->GetGameObjectQuestItemList(entry);
 
     memcpy(stats.Data.data(), raw.data, MAX_GAMEOBJECT_DATA * sizeof(int32));
     stats.ContentTuningId = ContentTuningId;
