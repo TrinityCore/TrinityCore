@@ -1432,7 +1432,7 @@ struct areatrigger_pri_divine_star : AreaTriggerAI
         if (!caster)
             return;
 
-        if (advstd::ranges::contains(_affectedUnits, unit->GetGUID()))
+        if (std::ranges::contains(_affectedUnits, unit->GetGUID()))
             return;
 
         constexpr TriggerCastFlags TriggerFlags = TRIGGERED_IGNORE_GCD | TRIGGERED_IGNORE_CAST_IN_PROGRESS;
@@ -2641,7 +2641,7 @@ class spell_pri_insidious_ire : public AuraScript
             target->GetAura(SPELL_PRIEST_VAMPIRIC_TOUCH, caster->GetGUID())
         };
 
-        if (advstd::ranges::contains(requiredAuras, nullptr))
+        if (std::ranges::contains(requiredAuras, nullptr))
         {
             caster->RemoveAurasDueToSpell(SPELL_PRIEST_INSIDIOUS_IRE_AURA);
             return;
