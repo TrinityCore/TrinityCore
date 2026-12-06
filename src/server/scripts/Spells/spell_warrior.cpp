@@ -23,6 +23,7 @@
 
 #include "ScriptMgr.h"
 #include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "SpellScript.h"
 #include "Unit.h"
 
@@ -31,7 +32,9 @@ namespace Scripts::Spells::Warrior
     enum WarriorSpells
     {
         SPELL_WARRIOR_CHARGE_STUN       = 7922,
-        SPELL_WARRIOR_CHARGE_ENERGIZE   = 34846
+        SPELL_WARRIOR_CHARGE_ENERGIZE   = 34846,
+        SPELL_WARRIOR_BLOODTHIRST       = 23881,
+        SPELL_WARRIOR_BLOODTHIRST_PROC  = 23885,
     };
 
     // 78 - Heroic Strike
@@ -150,11 +153,59 @@ namespace Scripts::Spells::Warrior
             CalcDamage += SpellCalcDamageFn(spell_warr_execute::CalculateDamage);
         }
     };
+
+    // 23881 - Bloodthirst
+    class spell_warr_bloodthirst : public SpellScript
+    {
+        bool Validate(SpellInfo const* spellInfo) override
+        {
+            return ValidateSpellInfo({ SPELL_WARRIOR_BLOODTHIRST_PROC });
+        }
+
+        void CalculateDamage(SpellEffectInfo const& /*spellEffectInfo*/, Unit* /*victim*/, int32& damage, int32& /*flatMod*/, float& /*pctMod*/)
+        {
+            damage = GetCaster()->GetTotalAttackPowerValue(BASE_ATTACK) * damage / 100;
+        }
+
+        void HandleProcAura()
+        {
+            GetCaster()->CastSpell(nullptr, SPELL_WARRIOR_BLOODTHIRST_PROC, CastSpellExtraArgs(TRIGGERED_FULL_MASK));
+        }
+
+        void Register() override
+        {
+            CalcDamage += SpellCalcDamageFn(spell_warr_bloodthirst::CalculateDamage);
+            AfterCast += SpellCastFn(spell_warr_bloodthirst::HandleProcAura);
+        }
+    };
+
+    // 23880 - Bloodthirst
+    class spell_warr_bloodthirst_heal : public SpellScript
+    {
+        bool Validate(SpellInfo const* spellInfo) override
+        {
+            return ValidateSpellInfo({ SPELL_WARRIOR_BLOODTHIRST }) &&
+                ValidateSpellEffect({{ SPELL_WARRIOR_BLOODTHIRST, EFFECT_1 }});
+        }
+
+        void CalculateHeal(SpellEffectInfo const& /*spellEffectInfo*/, Unit* /*victim*/, int32& heal, int32& /*flatMod*/, float& /*pctMod*/)
+        {
+            SpellEffectValue healthPct =  sSpellMgr->GetSpellInfo(SPELL_WARRIOR_BLOODTHIRST, DIFFICULTY_NONE)->GetEffect(EFFECT_1).CalcValue(GetCaster()) / 1000;
+            heal = GetCaster()->CountPctFromMaxHealth(healthPct);
+        }
+
+        void Register() override
+        {
+            CalcHealing += SpellCalcHealingFn(spell_warr_bloodthirst_heal::CalculateHeal);
+        }
+    };
 }
 
 void AddSC_warrior_spell_scripts()
 {
     using namespace Scripts::Spells::Warrior;
+    RegisterSpellScript(spell_warr_bloodthirst);
+    RegisterSpellScript(spell_warr_bloodthirst_heal);
     RegisterSpellScript(spell_warr_charge);
     RegisterSpellScript(spell_warr_execute);
     RegisterSpellScript(spell_warr_heroic_leap);
