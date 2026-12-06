@@ -22,7 +22,36 @@
  */
 
 #include "ScriptMgr.h"
+#include "SpellAuraEffects.h"
+#include "SpellInfo.h"
+#include "SpellScript.h"
+#include "Unit.h"
+
+namespace Scripts::Spells::Warlock
+{
+    // 17962 - Conflagrate
+    class spell_warl_conflagrate : public SpellScript
+    {
+        bool Validate(SpellInfo const* spellInfo) override
+        {
+            return ValidateSpellEffect({{ spellInfo->Id, EFFECT_1 }});
+        }
+
+        void CalculateDamage(SpellEffectInfo const& /*effectInfo*/, Unit* victim, int32& damage, int32& /*flatMod*/, float& /*pctMod*/)
+        {
+            if (AuraEffect const* immolate = victim->GetAuraEffect(SPELL_AURA_PERIODIC_DAMAGE, SPELLFAMILY_WARLOCK, flag128(0x4), GetCaster()->GetGUID()))
+                damage = static_cast<int32>(CalculatePct(immolate->GetAmount() * immolate->GetTotalTicks(), GetSpellInfo()->GetEffect(EFFECT_1).CalcValue()));
+        }
+
+        void Register() override
+        {
+            CalcDamage += SpellCalcDamageFn(spell_warl_conflagrate::CalculateDamage);
+        }
+    };
+}
 
 void AddSC_warlock_spell_scripts()
 {
+    using namespace Scripts::Spells::Warlock;
+    RegisterSpellScript(spell_warl_conflagrate);
 }
