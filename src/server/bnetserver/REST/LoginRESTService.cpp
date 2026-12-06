@@ -317,52 +317,7 @@ LoginRESTService::RequestHandlerResult LoginRESTService::HandlePostLogin(std::sh
 
         if (!passwordCorrect)
         {
-            if (!isBanned)
-            {
-                std::string ip_address = session->GetRemoteIpAddress().to_string();
-                uint32 maxWrongPassword = uint32(sConfigMgr->GetIntDefault("WrongPass.MaxCount", 0));
-
-                if (sConfigMgr->GetBoolDefault("WrongPass.Logging", false))
-                    TC_LOG_DEBUG("server.http.login", "[{}, Account {}, Id {}] Attempted to connect with wrong password!", ip_address, login, accountId);
-
-                if (maxWrongPassword)
-                {
-                    LoginDatabaseTransaction trans = LoginDatabase.BeginTransaction();
-                    LoginDatabasePreparedStatement* stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_FAILED_LOGINS);
-                    stmt->setUInt32(0, accountId);
-                    trans->Append(stmt);
-
-                    ++failedLogins;
-
-                    TC_LOG_DEBUG("server.http.login", "MaxWrongPass : {}, failed_login : {}", maxWrongPassword, accountId);
-
-                    if (failedLogins >= maxWrongPassword)
-                    {
-                        BanMode banType = BanMode(sConfigMgr->GetIntDefault("WrongPass.BanType", uint16(BanMode::BAN_IP)));
-                        int32 banTime = sConfigMgr->GetIntDefault("WrongPass.BanTime", 600);
-
-                        if (banType == BanMode::BAN_ACCOUNT)
-                        {
-                            stmt = LoginDatabase.GetPreparedStatement(LOGIN_INS_BNET_ACCOUNT_AUTO_BANNED);
-                            stmt->setUInt32(0, accountId);
-                        }
-                        else
-                        {
-                            stmt = LoginDatabase.GetPreparedStatement(LOGIN_INS_IP_AUTO_BANNED);
-                            stmt->setString(0, ip_address);
-                        }
-
-                        stmt->setUInt32(1, banTime);
-                        trans->Append(stmt);
-
-                        stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_RESET_FAILED_LOGINS);
-                        stmt->setUInt32(0, accountId);
-                        trans->Append(stmt);
-                    }
-
-                    LoginDatabase.CommitTransaction(trans);
-                }
-            }
+            HandleFailedLogin(session->GetRemoteIpAddress().to_string(), login, accountId, failedLogins, isBanned);
 
             JSON::Login::LoginResult loginResult;
             loginResult.set_authentication_state(JSON::Login::DONE);
@@ -542,6 +497,55 @@ std::unique_ptr<Trinity::Crypto::SRP::BnetSRP6Base> LoginRESTService::CreateSrpI
     }
 
     return nullptr;
+}
+
+void LoginRESTService::HandleFailedLogin(std::string const& ipAddress, std::string const& login, uint32 accountId, uint32 failedLogins, bool isBanned)
+{
+    if (isBanned)
+        return;
+
+    uint32 maxWrongPassword = uint32(sConfigMgr->GetIntDefault("WrongPass.MaxCount", 0));
+
+    if (sConfigMgr->GetBoolDefault("WrongPass.Logging", false))
+        TC_LOG_DEBUG("server.http.login", "[{}, Account {}, Id {}] Attempted to connect with wrong password!", ipAddress, login, accountId);
+
+    if (maxWrongPassword)
+    {
+        LoginDatabaseTransaction trans = LoginDatabase.BeginTransaction();
+        LoginDatabasePreparedStatement* stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_FAILED_LOGINS);
+        stmt->setUInt32(0, accountId);
+        trans->Append(stmt);
+
+        ++failedLogins;
+
+        TC_LOG_DEBUG("server.http.login", "MaxWrongPass : {}, failed_login : {}", maxWrongPassword, accountId);
+
+        if (failedLogins >= maxWrongPassword)
+        {
+            BanMode banType = BanMode(sConfigMgr->GetIntDefault("WrongPass.BanType", uint16(BanMode::BAN_IP)));
+            int32 banTime = sConfigMgr->GetIntDefault("WrongPass.BanTime", 600);
+
+            if (banType == BanMode::BAN_ACCOUNT)
+            {
+                stmt = LoginDatabase.GetPreparedStatement(LOGIN_INS_BNET_ACCOUNT_AUTO_BANNED);
+                stmt->setUInt32(0, accountId);
+            }
+            else
+            {
+                stmt = LoginDatabase.GetPreparedStatement(LOGIN_INS_IP_AUTO_BANNED);
+                stmt->setString(0, ipAddress);
+            }
+
+            stmt->setUInt32(1, banTime);
+            trans->Append(stmt);
+
+            stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_BNET_RESET_FAILED_LOGINS);
+            stmt->setUInt32(0, accountId);
+            trans->Append(stmt);
+        }
+
+        LoginDatabase.CommitTransaction(trans);
+    }
 }
 
 std::shared_ptr<Trinity::Net::Http::SessionState> LoginRESTService::CreateNewSessionState(boost::asio::ip::address const& address)
