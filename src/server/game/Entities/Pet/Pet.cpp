@@ -235,7 +235,7 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petnumber, bool c
             return false;
 
         CreatureDifficulty const* creatureDifficulty = creatureInfo->GetDifficulty(DIFFICULTY_NONE);
-        if (!creatureDifficulty || !creatureInfo->IsTameable(owner->CanTameExoticPets(), owner->CanTameMechanicalPets(), creatureDifficulty))
+        if (!creatureDifficulty || !creatureInfo->IsTameable(owner->CanTameExoticPets(), creatureDifficulty))
             return false;
     }
 
@@ -823,8 +823,7 @@ bool Pet::CreateBaseAtTamed(CreatureTemplate const* cinfo, Map* map)
     ReplaceAllNpcFlags(UNIT_NPC_FLAG_NONE);
     ReplaceAllNpcFlags2(UNIT_NPC_FLAG_2_NONE);
 
-    if (cinfo->type == CREATURE_TYPE_BEAST
-        || (cinfo->type == CREATURE_TYPE_MECHANICAL && cinfo->family == CREATURE_FAMILY_MECHANICAL))
+    if (cinfo->type == CREATURE_TYPE_BEAST)
     {
         SetClass(CLASS_WARRIOR);
         SetGender(GENDER_NONE);

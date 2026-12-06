@@ -549,15 +549,9 @@ struct TC_GAME_API CreatureTemplate
         return (creatureDifficulty->TypeFlags & CREATURE_TYPE_FLAG_TAMEABLE_EXOTIC) != 0;
     }
 
-    bool IsTameable(bool canTameExotic, bool canTameMechanical, CreatureDifficulty const* creatureDifficulty) const
+    bool IsTameable(bool canTameExotic, CreatureDifficulty const* creatureDifficulty) const
     {
-        if (!creatureDifficulty || family == CREATURE_FAMILY_NONE || (creatureDifficulty->TypeFlags & CREATURE_TYPE_FLAG_TAMEABLE) == 0)
-            return false;
-
-        if (type != CREATURE_TYPE_BEAST && (type != CREATURE_TYPE_MECHANICAL || family != CREATURE_FAMILY_MECHANICAL))
-            return false;
-
-        if (family == CREATURE_FAMILY_MECHANICAL && !canTameMechanical)
+        if (type != CREATURE_TYPE_BEAST || family == CREATURE_FAMILY_NONE || (creatureDifficulty->TypeFlags & CREATURE_TYPE_FLAG_TAMEABLE) == 0)
             return false;
 
         // if can tame exotic then can tame any tameable
