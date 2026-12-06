@@ -61,9 +61,9 @@ namespace WorldPackets
 
         struct CreatureStats
         {
-            std::string Title;
-            std::string TitleAlt;
-            std::string CursorName;
+            std::string_view Title;
+            std::string_view TitleAlt;
+            std::string_view CursorName;
             int32 CreatureType = 0;
             int32 CreatureFamily = 0;
             int32 Classification = 0;
@@ -73,8 +73,8 @@ namespace WorldPackets
             float EnergyMulti = 0.0f;
             bool Civilian = false;
             bool Leader = false;
-            std::vector<int32> QuestItems;
-            std::vector<int32> QuestCurrencies;
+            std::span<uint32 const> QuestItems;
+            std::span<int32 const> QuestCurrencies;
             uint32 CreatureMovementInfoID = 0;
             int32 HealthScalingExpansion = 0;
             uint32 RequiredExpansion = 0;
@@ -85,8 +85,8 @@ namespace WorldPackets
             int32 WidgetSetUnitConditionID = 0;
             std::array<uint32, 2> Flags = { };
             std::array<uint32, 2> ProxyCreatureID = { };
-            std::array<std::string, 4> Name = { };
-            std::array<std::string, 4> NameAlt = { };
+            std::array<std::string_view, 4> Name = { };
+            std::array<std::string_view, 4> NameAlt = { };
         };
 
         class QueryCreatureResponse final : public ServerPacket
@@ -225,15 +225,15 @@ namespace WorldPackets
 
         struct GameObjectStats
         {
-            std::string Name[4];
-            std::string IconName;
-            std::string CastBarCaption;
-            std::string UnkString;
+            std::array<std::string_view, 4> Name;
+            std::string_view IconName;
+            std::string_view CastBarCaption;
+            std::string_view UnkString;
             uint32 Type = 0;
             uint32 DisplayID = 0;
             std::array<uint32, MAX_GAMEOBJECT_DATA> Data = { };
             float Size = 0.0f;
-            std::vector<int32> QuestItems;
+            std::span<uint32 const> QuestItems;
             uint32 ContentTuningId = 0;
         };
 
