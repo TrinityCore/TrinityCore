@@ -594,10 +594,7 @@ SpellEffectValue SpellEffectInfo::CalcValue(WorldObject const* caster /*= nullpt
         // base amount modification based on spell lvl vs caster lvl
         if (casterUnit && basePointsPerLevel != 0.0)
         {
-            int32 level = _spellInfo->SpellLevel;
-            if (!level)
-                level = int32(casterUnit->GetLevel());
-
+            int32 level = int32(casterUnit->GetLevel());
             if (_spellInfo->MaxLevel > 0 && level > static_cast<int32>(_spellInfo->MaxLevel))
                 level = static_cast<int32>(_spellInfo->MaxLevel);
 
