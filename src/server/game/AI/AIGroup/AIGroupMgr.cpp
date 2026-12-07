@@ -722,17 +722,15 @@ bool AIGroupMgr::IsActionValid(ActionSetActionHolder const& action)
     if (!IsActionTypeValid(action))
         return false;
 
+    if (!IsTargetTypeValid(action))
+        return false;
+
     if (!IsActionPathMarksValid(action))
         return false;
 
     LogUselessActionParams(action);
 
-    if (action.TargetType >= AIGROUP_TARGET_END)
-    {
-        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) has invalid target type {}, skipped.",
-            action.Id, action.Index, action.TargetType);
-        return false;
-    }
+    LogUselessTargetParams(action);
 
     return true;
 }
@@ -763,6 +761,23 @@ void AIGroupMgr::LogUselessActionParams(ActionSetActionHolder const& action)
     LogIfUseless(typeInfo.HasExtra2, action.Extra2 != 0, "Extra2", action.Extra2);
     LogIfUseless(typeInfo.HasExtra3, action.Extra3 != 0, "Extra3", action.Extra3);
     LogIfUseless(typeInfo.HasExtra4, action.Extra4 != 0, "Extra4", action.Extra4);
+}
+
+void AIGroupMgr::LogUselessTargetParams(ActionSetActionHolder const& action)
+{
+    TargetTypeInfo const& typeInfo = StaticTargetTypeData[action.TargetType];
+
+    auto LogIfUseless = [&action, &typeInfo](bool isUsed, bool hasValue, char const* name, auto const& value)
+    {
+        if (hasValue && !isUsed)
+            TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} has useless data in {} ({}).",
+                action.Id, action.Index, typeInfo.Name, name, value);
+    };
+
+    LogIfUseless(typeInfo.HasTargetParam1, action.TargetParam1 != 0, "TargetParam1", action.TargetParam1);
+    LogIfUseless(typeInfo.HasTargetParam2, action.TargetParam2 != 0, "TargetParam2", action.TargetParam2);
+    LogIfUseless(typeInfo.HasTargetParam3, action.TargetParam3 != 0, "TargetParam3", action.TargetParam3);
+    LogIfUseless(typeInfo.HasTargetParam4, action.TargetParam4 != 0, "TargetParam4", action.TargetParam4);
 }
 
 bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
@@ -2264,6 +2279,160 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
     }
 }
 
+bool AIGroupMgr::IsTargetTypeValid(ActionSetActionHolder const& action)
+{
+    if (action.TargetType >= AIGROUP_TARGET_MAX)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) has invalid target type {}, skipped.",
+            action.Id, action.Index, action.TargetType);
+        return false;
+    }
+
+    TargetTypeInfo const& typeInfo = StaticTargetTypeData[action.TargetType];
+
+    switch (action.TargetType)
+    {
+        case AIGROUP_TARGET_CREATURE_GUID:
+            if (!sObjectMgr->GetCreatureData(action.TargetParam1))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing creature spawn {}, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            if (action.TargetParam2 && !sObjectMgr->GetCreatureTemplate(action.TargetParam2))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing creature entry {}, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_CREATURE_DISTANCE:
+            if (!sObjectMgr->GetCreatureTemplate(action.TargetParam1))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing creature entry {}, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            if (action.TargetParam2 > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses invalid search radius {} (must be between 0 and 500), skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_GAMEOBJECT_GUID:
+            if (!sObjectMgr->GetGameObjectData(action.TargetParam1))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing gameobject spawn {}, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            if (action.TargetParam2 && !sObjectMgr->GetGameObjectTemplate(action.TargetParam2))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing gameobject entry {}, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_GAMEOBJECT_DISTANCE:
+            if (!sObjectMgr->GetGameObjectTemplate(action.TargetParam1))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing gameobject entry {}, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            if (action.TargetParam2 > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses invalid search radius {} (must be between 0 and 500), skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_PLAYER_DISTANCE:
+            if (action.TargetParam1 > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses invalid search radius {} (must be between 0 and 500), skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_CLOSEST_CREATURE:
+            if (!sObjectMgr->GetCreatureTemplate(action.TargetParam1))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing creature entry {}, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            if (action.TargetParam2 > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses invalid search radius {} (must be between 0 and 500), skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
+                return false;
+            }
+            if (action.TargetParam3 > 1)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} has invalid Dead value {}, expected 0 or 1, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam3);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_CLOSEST_GAMEOBJECT:
+            if (!sObjectMgr->GetGameObjectTemplate(action.TargetParam1))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing gameobject entry {}, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            if (action.TargetParam2 > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses invalid search radius {} (must be between 0 and 500), skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_CLOSEST_PLAYER:
+            if (action.TargetParam1 > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses invalid search radius {} (must be between 0 and 500), skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_CLOSEST_ENEMY:
+            if (action.TargetParam1 > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses invalid search radius {} (must be between 0 and 500), skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            if (action.TargetParam2 > 1)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} has invalid PlayerOnly value {}, expected 0 or 1, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
+                return false;
+            }
+            break;
+        case AIGROUP_TARGET_CLOSEST_FRIENDLY:
+            if (action.TargetParam1 > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses invalid search radius {} (must be between 0 and 500), skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam1);
+                return false;
+            }
+            if (action.TargetParam2 > 1)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} has invalid PlayerOnly value {}, expected 0 or 1, skipped.",
+                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
+                return false;
+            }
+            break;
+        default:
+            break;
+    }
+
+    return true;
+}
+
 bool AIGroupMgr::IsActionPathMarksValid(ActionSetActionHolder const& action)
 {
     if ((action.LinearPath && action.CircularPath) || (action.LinearPath && action.FlightPath) || (action.CircularPath && action.FlightPath))
@@ -3512,6 +3681,28 @@ char const* AIGroupMgr::GetActionName(uint16 actionType)
 
     return StaticActionSetTypeData[actionType].Name;
 }
+
+AIGroupMgr::TargetTypeInfo const AIGroupMgr::StaticTargetTypeData[AIGROUP_TARGET_MAX] =
+{
+    { "AIGROUP_TARGET_NONE",                 false, false, false, false },
+    { "AIGROUP_TARGET_SELF",                 false, false, false, false },
+    { "AIGROUP_TARGET_ACTION_INVOKER",       false, false, false, false },
+    { "AIGROUP_TARGET_CREATURE_GUID",        true,  true,  false, false },
+    { "AIGROUP_TARGET_CREATURE_DISTANCE",    true,  true,  false, false },
+    { "AIGROUP_TARGET_GAMEOBJECT_GUID",      true,  true,  false, false },
+    { "AIGROUP_TARGET_GAMEOBJECT_DISTANCE",  true,  true,  false, false },
+    { "AIGROUP_TARGET_INVOKER_PARTY",        false, false, false, false },
+    { "AIGROUP_TARGET_PLAYER_DISTANCE",      true,  false, false, false },
+    { "AIGROUP_TARGET_CLOSEST_CREATURE",     true,  true,  true,  false },
+    { "AIGROUP_TARGET_CLOSEST_GAMEOBJECT",   true,  true,  false, false },
+    { "AIGROUP_TARGET_CLOSEST_PLAYER",       true,  false, false, false },
+    { "AIGROUP_TARGET_OWNER_OR_SUMMONER",    false, false, false, false },
+    { "AIGROUP_TARGET_THREAT_LIST",          true,  false, false, false },
+    { "AIGROUP_TARGET_CLOSEST_ENEMY",        true,  true,  false, false },
+    { "AIGROUP_TARGET_CLOSEST_FRIENDLY",     true,  true,  false, false },
+    { "AIGROUP_TARGET_LOOT_RECIPIENTS",      false, false, false, false },
+    { "AIGROUP_TARGET_VEHICLE_PASSENGER",    true,  false, false, false }
+};
 
 AIGroupMgr::ActionTriggerTypeInfo const AIGroupMgr::StaticActionTriggerTypeData[ActionTriggers::Max] =
 {

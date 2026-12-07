@@ -1838,9 +1838,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
 
     WorldObject* baseObject = GetBaseObject();
 
-    AIGroupTarget target(AIGroupTargetType(action.TargetType), action.TargetParam1, action.TargetParam2, action.TargetParam3, action.TargetParam4);
-
-    switch (target.Type)
+    switch (AIGroupTargetType(action.TargetType))
     {
         case AIGROUP_TARGET_NONE:
             break;
@@ -1857,15 +1855,15 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
             if (!baseObject)
                 break;
 
-            if (Creature* creature = FindCreatureNear(baseObject, target.UnitGuid.DbGuid))
-                if (!target.UnitGuid.Entry || creature->GetEntry() == target.UnitGuid.Entry)
+            if (Creature* creature = FindCreatureNear(baseObject, action.TargetParam1))
+                if (!action.TargetParam2 || creature->GetEntry() == action.TargetParam2)
                     targets.push_back(creature);
             break;
         }
         case AIGROUP_TARGET_CREATURE_DISTANCE:
         {
             AIGroupObjectVector units;
-            GetWorldObjectsInDist(units, float(target.UnitDistance.Dist));
+            GetWorldObjectsInDist(units, float(action.TargetParam2));
 
             for (WorldObject* unit : units)
             {
@@ -1875,7 +1873,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 if (me && me->GetGUID() == unit->GetGUID())
                     continue;
 
-                if (unit->ToCreature()->GetEntry() == target.UnitDistance.Creature)
+                if (unit->ToCreature()->GetEntry() == action.TargetParam1)
                     targets.push_back(unit);
 
             }
@@ -1886,15 +1884,15 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
             if (!baseObject)
                 break;
 
-            if (GameObject* gameObject = FindGameObjectNear(baseObject, target.GameObjectGuid.DbGuid))
-                if (!target.GameObjectGuid.Entry || gameObject->GetEntry() == target.GameObjectGuid.Entry)
+            if (GameObject* gameObject = FindGameObjectNear(baseObject, action.TargetParam1))
+                if (!action.TargetParam2 || gameObject->GetEntry() == action.TargetParam2)
                     targets.push_back(gameObject);
             break;
         }
         case AIGROUP_TARGET_GAMEOBJECT_DISTANCE:
         {
             AIGroupObjectVector units;
-            GetWorldObjectsInDist(units, float(target.GameObjectDistance.Dist));
+            GetWorldObjectsInDist(units, float(action.TargetParam2));
 
             for (WorldObject* unit : units)
             {
@@ -1904,7 +1902,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 if (go && go->GetGUID() == unit->GetGUID())
                     continue;
 
-                if (unit->ToGameObject()->GetEntry() == target.GameObjectDistance.Entry)
+                if (unit->ToGameObject()->GetEntry() == action.TargetParam1)
                     targets.push_back(unit);
             }
             break;
@@ -1932,7 +1930,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
         case AIGROUP_TARGET_PLAYER_DISTANCE:
         {
             AIGroupObjectVector units;
-            GetWorldObjectsInDist(units, float(target.PlayerDistance.Dist));
+            GetWorldObjectsInDist(units, float(action.TargetParam1));
             for (WorldObject* unit : units)
                 if (IsPlayerAndExists(unit))
                     targets.push_back(unit);
@@ -1940,17 +1938,17 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
         }
         case AIGROUP_TARGET_CLOSEST_CREATURE:
             if (baseObject)
-                if (Creature* creature = baseObject->FindNearestCreature(target.ClosestCreature.Entry, float(target.ClosestCreature.Dist ? target.ClosestCreature.Dist : 100), !target.ClosestCreature.Dead))
+                if (Creature* creature = baseObject->FindNearestCreature(action.TargetParam1, float(action.TargetParam2 ? action.TargetParam2 : 100), !action.TargetParam3))
                     targets.push_back(creature);
             break;
         case AIGROUP_TARGET_CLOSEST_GAMEOBJECT:
             if (baseObject)
-                if (GameObject* gameObject = baseObject->FindNearestGameObject(target.ClosestGameObject.Entry, float(target.ClosestGameObject.Dist ? target.ClosestGameObject.Dist : 100)))
+                if (GameObject* gameObject = baseObject->FindNearestGameObject(action.TargetParam1, float(action.TargetParam2 ? action.TargetParam2 : 100)))
                     targets.push_back(gameObject);
             break;
         case AIGROUP_TARGET_CLOSEST_PLAYER:
             if (baseObject)
-                if (Player* player = baseObject->SelectNearestPlayer(float(target.PlayerDistance.Dist)))
+                if (Player* player = baseObject->SelectNearestPlayer(float(action.TargetParam1)))
                     targets.push_back(player);
             break;
         case AIGROUP_TARGET_OWNER_OR_SUMMONER:
@@ -1975,30 +1973,20 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 if (Unit* owner = ObjectAccessor::GetUnit(*go, go->GetOwnerGUID()))
                     targets.push_back(owner);
             }
-
-            // Get owner of owner
-            if (target.Owner.UseCharmerOrOwner && !targets.empty())
-            {
-                WorldObject* owner = targets.front();
-                targets.clear();
-
-                if (Unit* base = ObjectAccessor::GetUnit(*owner, owner->GetCharmerOrOwnerGUID()))
-                    targets.push_back(base);
-            }
             break;
         }
         case AIGROUP_TARGET_THREAT_LIST:
         {
             if (me && me->CanHaveThreatList())
                 for (auto* ref : me->GetThreatManager().GetUnsortedThreatList())
-                    if (!target.ThreatList.MaxDist || me->IsWithinCombatRange(ref->GetVictim(), float(target.ThreatList.MaxDist)))
+                    if (!action.TargetParam1 || me->IsWithinCombatRange(ref->GetVictim(), float(action.TargetParam1)))
                         targets.push_back(ref->GetVictim());
             break;
         }
         case AIGROUP_TARGET_CLOSEST_ENEMY:
         {
             if (me)
-                if (Unit* selected = me->SelectNearestTarget(target.ClosestUnit.MaxDist, target.ClosestUnit.PlayerOnly != 0))
+                if (Unit* selected = me->SelectNearestTarget(action.TargetParam1, action.TargetParam2 != 0))
                     targets.push_back(selected);
             break;
         }
@@ -2008,9 +1996,9 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 break;
 
             Unit* selected = nullptr;
-            Trinity::AnyFriendlyUnitInObjectRangeCheck checker(me, me, target.ClosestUnit.MaxDist, target.ClosestUnit.PlayerOnly);
+            Trinity::AnyFriendlyUnitInObjectRangeCheck checker(me, me, action.TargetParam1, action.TargetParam2 != 0);
             Trinity::UnitLastSearcher<Trinity::AnyFriendlyUnitInObjectRangeCheck> searcher(me, selected, checker);
-            Cell::VisitAllObjects(me, searcher, target.ClosestUnit.MaxDist);
+            Cell::VisitAllObjects(me, searcher, action.TargetParam1);
             if (selected)
                 targets.push_back(selected);
             break;
@@ -2038,7 +2026,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
         {
             if (me && me->IsVehicle())
                 for (std::pair<int8 const, VehicleSeat>& seat : me->GetVehicleKit()->Seats)
-                    if (!target.Vehicle.SeatMask || (target.Vehicle.SeatMask & (1 << seat.first)))
+                    if (!action.TargetParam1 || (action.TargetParam1 & (1 << seat.first)))
                         if (Unit* unit = ObjectAccessor::GetUnit(*me, seat.second.Passenger.Guid))
                             targets.push_back(unit);
             break;

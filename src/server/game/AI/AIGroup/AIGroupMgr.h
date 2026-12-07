@@ -1133,118 +1133,26 @@ enum class AIActionUnitModeFlag : uint8
 // Custom
 enum AIGroupTargetType : uint8
 {
-    AIGROUP_TARGET_NONE                           = 0,    // NONE
-    AIGROUP_TARGET_SELF                           = 1,    // Self
-    AIGROUP_TARGET_ACTION_INVOKER                 = 7,    // Unit who caused this Event to occur
-    AIGROUP_TARGET_CREATURE_GUID                  = 10,   // guid, entry
-    AIGROUP_TARGET_CREATURE_DISTANCE              = 11,   // CreatureEntry, maxDist
-    AIGROUP_TARGET_GAMEOBJECT_GUID                = 14,   // guid, entry
-    AIGROUP_TARGET_GAMEOBJECT_DISTANCE            = 15,   // entry, maxDist
-    AIGROUP_TARGET_INVOKER_PARTY                  = 16,   // invoker's party members
-    AIGROUP_TARGET_PLAYER_DISTANCE                = 18,   // maxDist
-    AIGROUP_TARGET_CLOSEST_CREATURE               = 19,   // CreatureEntry, maxDist, dead?
-    AIGROUP_TARGET_CLOSEST_GAMEOBJECT             = 20,   // entry, maxDist
-    AIGROUP_TARGET_CLOSEST_PLAYER                 = 21,   // maxDist
-    AIGROUP_TARGET_OWNER_OR_SUMMONER              = 23,   // Unit's owner or summoner, Use Owner/Charmer of this unit
-    AIGROUP_TARGET_THREAT_LIST                    = 24,   // All units on creature's threat list, maxdist
-    AIGROUP_TARGET_CLOSEST_ENEMY                  = 25,   // maxDist, playerOnly
-    AIGROUP_TARGET_CLOSEST_FRIENDLY               = 26,   // maxDist, playerOnly
-    AIGROUP_TARGET_LOOT_RECIPIENTS                = 27,   // all players that have tagged this creature (for kill credit)
-    AIGROUP_TARGET_VEHICLE_PASSENGER              = 29,   // seatMask (0 - all seats)
+    AIGROUP_TARGET_NONE                           = 0,    // None
+    AIGROUP_TARGET_SELF                           = 1,    // None
+    AIGROUP_TARGET_ACTION_INVOKER                 = 2,    // None
+    AIGROUP_TARGET_CREATURE_GUID                  = 3,    // Guid, Entry
+    AIGROUP_TARGET_CREATURE_DISTANCE              = 4,    // Entry, MaxDist
+    AIGROUP_TARGET_GAMEOBJECT_GUID                = 5,    // Guid, Entry
+    AIGROUP_TARGET_GAMEOBJECT_DISTANCE            = 6,    // Entry, MaxDist
+    AIGROUP_TARGET_INVOKER_PARTY                  = 7,    // None
+    AIGROUP_TARGET_PLAYER_DISTANCE                = 8,    // MaxDist
+    AIGROUP_TARGET_CLOSEST_CREATURE               = 9,    // Entry, MaxDist, Dead
+    AIGROUP_TARGET_CLOSEST_GAMEOBJECT             = 10,   // Entry, MaxDist
+    AIGROUP_TARGET_CLOSEST_PLAYER                 = 11,   // MaxDist
+    AIGROUP_TARGET_OWNER_OR_SUMMONER              = 12,   // None
+    AIGROUP_TARGET_THREAT_LIST                    = 13,   // MaxDist
+    AIGROUP_TARGET_CLOSEST_ENEMY                  = 14,   // MaxDist, PlayerOnly
+    AIGROUP_TARGET_CLOSEST_FRIENDLY               = 15,   // MaxDist, PlayerOnly
+    AIGROUP_TARGET_LOOT_RECIPIENTS                = 16,   // None
+    AIGROUP_TARGET_VEHICLE_PASSENGER              = 17,   // SeatMask (0 - all seats)
 
-    AIGROUP_TARGET_END                            = 30
-};
-
-struct AIGroupTarget
-{
-    AIGroupTarget(AIGroupTargetType targetType = AIGROUP_TARGET_NONE, uint32 param1 = 0, uint32 param2 = 0, uint32 param3 = 0, uint32 param4 = 0) : Type(targetType)
-    {
-        Raw.Param1 = param1;
-        Raw.Param2 = param2;
-        Raw.Param3 = param3;
-        Raw.Param4 = param4;
-    }
-
-    AIGroupTargetType Type;
-
-    union
-    {
-        struct
-        {
-            uint32 DbGuid;
-            uint32 Entry;
-        } UnitGuid;
-
-        struct
-        {
-            uint32 Creature;
-            uint32 Dist;
-        } UnitDistance;
-
-        struct
-        {
-            uint32 Id;
-        } Stored;
-
-        struct
-        {
-            uint32 DbGuid;
-            uint32 Entry;
-        } GameObjectGuid;
-
-        struct
-        {
-            uint32 Entry;
-            uint32 Dist;
-        } GameObjectDistance;
-
-        struct
-        {
-            uint32 Dist;
-        } PlayerDistance;
-
-        struct
-        {
-            uint32 Entry;
-            uint32 Dist;
-            bool Dead;
-        } ClosestCreature;
-
-        struct
-        {
-            uint32 Entry;
-            uint32 Dist;
-        } ClosestGameObject;
-
-        struct
-        {
-            uint32 MaxDist;
-            bool PlayerOnly;
-        } ClosestUnit;
-
-        struct
-        {
-            bool UseCharmerOrOwner;
-        } Owner;
-
-        struct
-        {
-            uint32 MaxDist;
-        } ThreatList;
-
-        struct
-        {
-            uint32 SeatMask;
-        } Vehicle;
-
-        struct
-        {
-            uint32 Param1;
-            uint32 Param2;
-            uint32 Param3;
-            uint32 Param4;
-        } Raw;
-    };
+    AIGROUP_TARGET_MAX                            = 18
 };
 
 struct ActionTriggersHolder
@@ -1387,8 +1295,10 @@ class TC_GAME_API AIGroupMgr
 
         static bool IsActionValid(ActionSetActionHolder const& action);
         static bool IsActionTypeValid(ActionSetActionHolder const& action);
+        static bool IsTargetTypeValid(ActionSetActionHolder const& action);
         static bool IsActionPathMarksValid(ActionSetActionHolder const& action);
         static void LogUselessActionParams(ActionSetActionHolder const& action);
+        static void LogUselessTargetParams(ActionSetActionHolder const& action);
 
         static bool IsSpellValid(ActionSetActionHolder const& action, double entry);
         static bool IsBroadcastTextValid(ActionSetActionHolder const& action, double entry);
@@ -1511,6 +1421,16 @@ class TC_GAME_API AIGroupMgr
             }
         };
         static ActionSetTypeInfo const StaticActionSetTypeData[AI_GROUP_MAX];
+
+        struct TargetTypeInfo
+        {
+            char const* Name;
+            bool HasTargetParam1;
+            bool HasTargetParam2;
+            bool HasTargetParam3;
+            bool HasTargetParam4;
+        };
+        static TargetTypeInfo const StaticTargetTypeData[AIGROUP_TARGET_MAX];
 
         struct ActionTriggerTypeInfo
         {
