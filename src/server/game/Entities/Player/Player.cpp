@@ -4730,8 +4730,8 @@ inline float GetGameTableColumnForCombatRating(GtCombatRatingsEntry const* row, 
             return row->Expertise;
         case CR_MASTERY:
             return row->Mastery;
-        case CR_ARMOR_PENETRATION:
-            return row->ArmorPenetration;
+        case CR_RESILIENCE_PLAYER_DAMAGE:
+            return row->ResiliencePlayerDamageTaken;
         default:
             break;
     }
