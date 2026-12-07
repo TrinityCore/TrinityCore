@@ -2344,6 +2344,10 @@ bool AIGroupMgr::IsTargetTypeValid(ActionSetActionHolder const& action)
             if (!IsTargetBooleanValid(action, action.TargetParam2))
                 return false;
             break;
+        case AIGROUP_TARGET_VEHICLE_PASSENGER:
+            if (!IsTargetSeatIndexValid(action, action.TargetParam1))
+                return false;
+            break;
         default:
             break;
     }
@@ -2783,6 +2787,18 @@ bool AIGroupMgr::IsTargetSpawnValid(ActionSetActionHolder const& action, uint32 
     {
         TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing {} spawn {}, skipped.",
             action.Id, action.Index, GetTargetName(action.TargetType), creature ? "creature" : "gameobject", value);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsTargetSeatIndexValid(ActionSetActionHolder const& action, uint32 value)
+{
+    if (value > MAX_VEHICLE_SEATS)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} ({}) uses invalid seat index {} (must be 0 for all seats or between 1 and {}), skipped.",
+            action.Id, action.Index, GetTargetName(action.TargetType), action.TargetType, value, MAX_VEHICLE_SEATS);
         return false;
     }
 

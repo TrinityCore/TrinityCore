@@ -2024,7 +2024,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
         {
             if (me && me->IsVehicle())
                 for (std::pair<int8 const, VehicleSeat>& seat : me->GetVehicleKit()->Seats)
-                    if (!action.TargetParam1 || (action.TargetParam1 & (1 << seat.first)))
+                    if (!action.TargetParam1 || action.TargetParam1 == uint32(seat.first) + 1)
                         if (Unit* unit = ObjectAccessor::GetUnit(*me, seat.second.Passenger.Guid))
                             targets.push_back(unit);
             break;

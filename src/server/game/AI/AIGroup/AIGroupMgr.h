@@ -1150,7 +1150,7 @@ enum AIGroupTargetType : uint8
     AIGROUP_TARGET_CLOSEST_ENEMY                  = 14,   // MaxDist, PlayerOnly
     AIGROUP_TARGET_CLOSEST_FRIENDLY               = 15,   // MaxDist, PlayerOnly
     AIGROUP_TARGET_LOOT_RECIPIENTS                = 16,   // None
-    AIGROUP_TARGET_VEHICLE_PASSENGER              = 17,   // SeatMask (0 - all seats)
+    AIGROUP_TARGET_VEHICLE_PASSENGER              = 17,   // SeatIndex (0 for all seats, otherwise 1-based)
 
     AIGROUP_TARGET_MAX                            = 18
 };
@@ -1334,6 +1334,7 @@ class TC_GAME_API AIGroupMgr
         static bool IsTargetCreatureValid(ActionSetActionHolder const& action, uint32 value);
         static bool IsTargetGameObjectValid(ActionSetActionHolder const& action, uint32 value);
         static bool IsTargetSpawnValid(ActionSetActionHolder const& action, uint32 value, bool creature = true);
+        static bool IsTargetSeatIndexValid(ActionSetActionHolder const& action, uint32 value);
 
         static bool IsPointOrStringIdFilled(ActionSetActionHolder const& action);
         static bool IsPathFieldFilled(ActionSetActionHolder const& action);
