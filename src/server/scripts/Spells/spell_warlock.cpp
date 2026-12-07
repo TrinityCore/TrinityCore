@@ -32,7 +32,8 @@ namespace Scripts::Spells::Warlock
 {
     enum WarlockSpells
     {
-        SPELL_SHADOWFLAME_PERIODIC_DAMAGE = 47960
+        SPELL_WARLOCK_SHADOWFLAME_PERIODIC_DAMAGE   = 47960,
+        SPELL_WARLOCK_DRAIN_LIFE_HEALTH_ENERGIZE    = 89653
     };
 
     // 17962 - Conflagrate
@@ -60,12 +61,12 @@ namespace Scripts::Spells::Warlock
     {
         bool Validate(SpellInfo const* /*spellInfo*/) override
         {
-            return ValidateSpellInfo({SPELL_SHADOWFLAME_PERIODIC_DAMAGE});
+            return ValidateSpellInfo({SPELL_WARLOCK_SHADOWFLAME_PERIODIC_DAMAGE});
         }
 
         void HandlePeriodicEffect(SpellEffIndex /*effIndex*/)
         {
-            GetCaster()->CastSpell(GetHitUnit(), SPELL_SHADOWFLAME_PERIODIC_DAMAGE, TRIGGERED_FULL_MASK);
+            GetCaster()->CastSpell(GetHitUnit(), SPELL_WARLOCK_SHADOWFLAME_PERIODIC_DAMAGE, TRIGGERED_FULL_MASK);
         }
 
         void Register() override
@@ -91,12 +92,33 @@ namespace Scripts::Spells::Warlock
             OnEffectHitTarget += SpellEffectFn(spell_warl_incinerate::HandleDamageBonus, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
         }
     };
+
+    // 689 - Drain Life
+    // 89420 - Drain Life (Soulburn)
+    class spell_warl_drain_life : public AuraScript
+    {
+        bool Validate(SpellInfo const* /*spellInfo*/) override
+        {
+            return ValidateSpellInfo({ SPELL_WARLOCK_DRAIN_LIFE_HEALTH_ENERGIZE });
+        }
+
+        void HandlePeriodicHeal(AuraEffect const* aurEff)
+        {
+            GetCaster()->CastSpell(nullptr, SPELL_WARLOCK_DRAIN_LIFE_HEALTH_ENERGIZE, aurEff);
+        }
+
+        void Register() override
+        {
+            OnEffectPeriodic += AuraEffectPeriodicFn(spell_warl_drain_life::HandlePeriodicHeal, EFFECT_0, SPELL_AURA_PERIODIC_DAMAGE);
+        }
+    };
 }
 
 void AddSC_warlock_spell_scripts()
 {
     using namespace Scripts::Spells::Warlock;
     RegisterSpellScript(spell_warl_conflagrate);
+    RegisterSpellScript(spell_warl_drain_life);
     RegisterSpellScript(spell_warl_incinerate);
     RegisterSpellScript(spell_warl_shadowflame);
 }
