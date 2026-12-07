@@ -1329,6 +1329,12 @@ class TC_GAME_API AIGroupMgr
         static bool IsTaxiPathValid(ActionSetActionHolder const& action, double path);
         static bool IsDisplayTimeValid(ActionSetActionHolder const& action, double time);
 
+        static bool IsTargetBooleanValid(ActionSetActionHolder const& action, uint32 value);
+        static bool IsTargetSearchDistValid(ActionSetActionHolder const& action, uint32 value);
+        static bool IsTargetCreatureValid(ActionSetActionHolder const& action, uint32 value);
+        static bool IsTargetGameObjectValid(ActionSetActionHolder const& action, uint32 value);
+        static bool IsTargetSpawnValid(ActionSetActionHolder const& action, uint32 value, bool creature = true);
+
         static bool IsPointOrStringIdFilled(ActionSetActionHolder const& action);
         static bool IsPathFieldFilled(ActionSetActionHolder const& action);
         static bool IsNonOptionalTimeAFilled(ActionSetActionHolder const& action);
@@ -1474,6 +1480,7 @@ class TC_GAME_API AIGroupMgr
         static ObjectTypeMask GetObjectTypeMask(AI_GROUP_ACTION action);
 
         static char const* GetActionName(uint16 actionType);
+        static char const* GetTargetName(uint16 targetType);
 
         std::string GetTriggersName(uint32 triggersId) const;
         std::string GetActionSetName(uint32 actionSetId) const;
