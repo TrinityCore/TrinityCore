@@ -1136,9 +1136,9 @@ enum AIGroupTargetType : uint8
     AIGROUP_TARGET_NONE                           = 0,    // None
     AIGROUP_TARGET_SELF                           = 1,    // None
     AIGROUP_TARGET_ACTION_INVOKER                 = 2,    // None
-    AIGROUP_TARGET_CREATURE_GUID                  = 3,    // Guid, Entry
+    AIGROUP_TARGET_CREATURE_GUID                  = 3,    // GUID
     AIGROUP_TARGET_CREATURE_DISTANCE              = 4,    // Entry, MaxDist
-    AIGROUP_TARGET_GAMEOBJECT_GUID                = 5,    // Guid, Entry
+    AIGROUP_TARGET_GAMEOBJECT_GUID                = 5,    // GUID
     AIGROUP_TARGET_GAMEOBJECT_DISTANCE            = 6,    // Entry, MaxDist
     AIGROUP_TARGET_INVOKER_PARTY                  = 7,    // None
     AIGROUP_TARGET_PLAYER_DISTANCE                = 8,    // MaxDist

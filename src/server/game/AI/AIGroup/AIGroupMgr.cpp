@@ -2299,12 +2299,6 @@ bool AIGroupMgr::IsTargetTypeValid(ActionSetActionHolder const& action)
                     action.Id, action.Index, typeInfo.Name, action.TargetParam1);
                 return false;
             }
-            if (action.TargetParam2 && !sObjectMgr->GetCreatureTemplate(action.TargetParam2))
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing creature entry {}, skipped.",
-                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
-                return false;
-            }
             break;
         case AIGROUP_TARGET_CREATURE_DISTANCE:
             if (!sObjectMgr->GetCreatureTemplate(action.TargetParam1))
@@ -2325,12 +2319,6 @@ bool AIGroupMgr::IsTargetTypeValid(ActionSetActionHolder const& action)
             {
                 TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing gameobject spawn {}, skipped.",
                     action.Id, action.Index, typeInfo.Name, action.TargetParam1);
-                return false;
-            }
-            if (action.TargetParam2 && !sObjectMgr->GetGameObjectTemplate(action.TargetParam2))
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with target type {} uses non-existing gameobject entry {}, skipped.",
-                    action.Id, action.Index, typeInfo.Name, action.TargetParam2);
                 return false;
             }
             break;
@@ -3687,9 +3675,9 @@ AIGroupMgr::TargetTypeInfo const AIGroupMgr::StaticTargetTypeData[AIGROUP_TARGET
     { "AIGROUP_TARGET_NONE",                 false, false, false, false },
     { "AIGROUP_TARGET_SELF",                 false, false, false, false },
     { "AIGROUP_TARGET_ACTION_INVOKER",       false, false, false, false },
-    { "AIGROUP_TARGET_CREATURE_GUID",        true,  true,  false, false },
+    { "AIGROUP_TARGET_CREATURE_GUID",        true,  false, false, false },
     { "AIGROUP_TARGET_CREATURE_DISTANCE",    true,  true,  false, false },
-    { "AIGROUP_TARGET_GAMEOBJECT_GUID",      true,  true,  false, false },
+    { "AIGROUP_TARGET_GAMEOBJECT_GUID",      true,  false, false, false },
     { "AIGROUP_TARGET_GAMEOBJECT_DISTANCE",  true,  true,  false, false },
     { "AIGROUP_TARGET_INVOKER_PARTY",        false, false, false, false },
     { "AIGROUP_TARGET_PLAYER_DISTANCE",      true,  false, false, false },

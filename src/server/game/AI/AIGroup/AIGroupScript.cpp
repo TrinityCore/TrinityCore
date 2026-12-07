@@ -1856,8 +1856,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 break;
 
             if (Creature* creature = FindCreatureNear(baseObject, action.TargetParam1))
-                if (!action.TargetParam2 || creature->GetEntry() == action.TargetParam2)
-                    targets.push_back(creature);
+                targets.push_back(creature);
             break;
         }
         case AIGROUP_TARGET_CREATURE_DISTANCE:
@@ -1885,8 +1884,7 @@ void AIGroupScript::GetActionTargets(AIGroupObjectVector& targets, ActionSetActi
                 break;
 
             if (GameObject* gameObject = FindGameObjectNear(baseObject, action.TargetParam1))
-                if (!action.TargetParam2 || gameObject->GetEntry() == action.TargetParam2)
-                    targets.push_back(gameObject);
+                targets.push_back(gameObject);
             break;
         }
         case AIGROUP_TARGET_GAMEOBJECT_DISTANCE:
