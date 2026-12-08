@@ -988,8 +988,9 @@ LearnResult ValidateConfig(WorldPackets::Traits::TraitConfig& traitConfig, Playe
             if (!grantedAmount)
                 continue;
 
-            SpentCurrency* spentAmount = Trinity::Containers::MapGetValuePtr(*spentCurrencies, traitCurrencyId);
-            if (!spentAmount || spentAmount->Total != *grantedAmount)
+            // a currency with nothing granted yet (spec points at level 10) has no spent entry either
+            SpentCurrency const* spentAmount = Trinity::Containers::MapGetValuePtr(*spentCurrencies, traitCurrencyId);
+            if ((spentAmount ? spentAmount->Total : 0) != *grantedAmount)
                 return LearnResult::UnspentTalentPoints;
         }
 
@@ -1004,8 +1005,8 @@ LearnResult ValidateConfig(WorldPackets::Traits::TraitConfig& traitConfig, Playe
                 if (!grantedAmount)
                     continue;
 
-                SpentCurrency* spentAmount = Trinity::Containers::MapGetValuePtr(*spentCurrencies, subTreeCurrency->ID);
-                if (!spentAmount || spentAmount->Total != *grantedAmount)
+                SpentCurrency const* spentAmount = Trinity::Containers::MapGetValuePtr(*spentCurrencies, subTreeCurrency->ID);
+                if ((spentAmount ? spentAmount->Total : 0) != *grantedAmount)
                     return LearnResult::UnspentTalentPoints;
             }
         }
