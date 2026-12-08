@@ -1,8 +1,8 @@
--- A Druid's Form (Alliance 59350 / Horde 59951) must be druid-only.
--- CLASS_DRUID=11, so its class mask is 1 << (11-1) = 1024.
--- Update only the class restriction; preserve existing prerequisites and all
--- other addon fields. Missing rows receive the schema defaults for those fields.
-INSERT INTO `quest_template_addon` (`ID`, `AllowableClasses`) VALUES
-(59350, 1024),
-(59951, 1024)
-ON DUPLICATE KEY UPDATE `AllowableClasses`=1024;
+-- A Druid's Form: restrict both factions to druids without changing prerequisites.
+UPDATE `quest_template_addon` SET `AllowableClasses`=1024 WHERE `ID` IN (59350,59951);
+
+INSERT INTO `quest_template_addon` (`ID`, `AllowableClasses`)
+SELECT 59350,1024 WHERE NOT EXISTS (SELECT 1 FROM `quest_template_addon` WHERE `ID`=59350);
+
+INSERT INTO `quest_template_addon` (`ID`, `AllowableClasses`)
+SELECT 59951,1024 WHERE NOT EXISTS (SELECT 1 FROM `quest_template_addon` WHERE `ID`=59951);
