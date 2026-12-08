@@ -154,7 +154,7 @@ namespace Scripts::Spells::Warlock
             OnEffectHitTarget += SpellEffectFn(spell_warl_life_tap::HandleDummyEffect, EFFECT_0, SPELL_EFFECT_DUMMY);
         }
     private:
-        uint64 _takenHealth = 0;
+        int64 _takenHealth = 0;
         uint64 _restoredMana = 0;
     };
 }
