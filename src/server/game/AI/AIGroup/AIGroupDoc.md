@@ -89,17 +89,27 @@ To create a new action, follow these steps:
 
 * **0 - AI_GROUP_SPAWN - (Spawn)**
 
+**Description:**
+
 `TimeA`
 
 `Extra2`: Creature Display Info Index (0 = random)
 
 * **1 - AI_GROUP_IDLE - (Idle)**
 
+**Description:** Group waits for a specified time. The next action is executed only after the timer expires.
+
 `TimeA`
+
+Minimum wait time (in milliseconds).
 
 `TimeB`
 
+Maximum wait time (in milliseconds).
+
 * **2 - AI_GROUP_MOVETO - (Move within distance of a point)**
+
+**Description:** Group members move within a specified distance of a named point.
 
 `Point`
 
@@ -117,6 +127,8 @@ To create a new action, follow these steps:
 
 * **3 - AI_GROUP_TELEPORT - (Teleport to a point in the world)**
 
+**Description:** Group members teleport to a named point.
+
 `Point`
 
 `StringId`
@@ -124,6 +136,8 @@ To create a new action, follow these steps:
 `Extra0`: StringID Search Radius
 
 * **4 - AI_GROUP_WANDER - (Wander)**
+
+**Description:** Group members start wandering.
 
 `Point`
 
@@ -137,11 +151,15 @@ To create a new action, follow these steps:
 
 `Extra2`: (Wander)
 
-* **5 - AI_GROUP_ATTACK_ALL - (Attack all players within a given radius; old AI_GROUP_WANDER_SPAWNRELATIVE_OBSOLETE)**
+* **5 - AI_GROUP_ATTACK_ALL - (Attack all players within a given radius)**
+
+**Description:** Group members attack all players within a given radius.
 
 `Extra0`: Attack Radius
 
 * **7 - AI_GROUP_FOLLOW_GUID - (Follow a unit)**
+
+**Description:** Group members follow a unit.
 
 `TimeA`
 
@@ -153,6 +171,8 @@ To create a new action, follow these steps:
 
 * **8 - AI_GROUP_FOLLOW_PATH - (Follow a path)**
 
+**Description:** Group members follow a linear path.
+
 `Path`
 
 `MoveSpeed`
@@ -162,6 +182,8 @@ To create a new action, follow these steps:
 `Extra3`: Speed Multiplier
 
 * **9 - AI_GROUP_PATROL_LINE - (Patrol back and forth along a path)**
+
+**Description:** Group members move back and forth along a linear path.
 
 `Path`
 
@@ -183,6 +205,8 @@ To create a new action, follow these steps:
 
 * **10 - AI_GROUP_PATROL_CIRCLE - (Patrol in a circular path)**
 
+**Description:** Group members follow a circular path.
+
 `Path`
 
 `TimeA`
@@ -194,6 +218,8 @@ To create a new action, follow these steps:
 `Extra3`: Speed Multiplier
 
 * **11 - AI_GROUP_GUARD_GUID - (Guard a unit)**
+
+**Description:** Group members follow a unit.
 
 `TimeA`
 
@@ -207,6 +233,8 @@ To create a new action, follow these steps:
 
 * **13 - AI_GROUP_SET_FORMATION - (Set a specific formation and spread)**
 
+**Description:** Sets the formation and spread for group members.
+
 `Extra0`: Num Columns (Marching only)
 
 `Extra1`: Spread / Spacing
@@ -216,6 +244,8 @@ To create a new action, follow these steps:
 `Extra4`: (Formation) Formation
 
 * **15 - AI_GROUP_UNIT_SAY - (Unit(s) say something)**
+
+**Description:** The specified unit sends a text using the say chat type.
 
 `Unit`
 
@@ -227,6 +257,8 @@ To create a new action, follow these steps:
 
 * **16 - AI_GROUP_UNIT_CAST - (Unit(s) cast a spell)**
 
+**Description:** The specified unit casts a spell.
+
 `Unit`
 
 `StringId`
@@ -236,6 +268,8 @@ To create a new action, follow these steps:
 `Extra2`: (Spell)
 
 * **17 - AI_GROUP_UNIT_ACTIVATE_OBJECT - (Unit(s) activate a game object)**
+
+**Description:** The specified unit activates a game object using GameObjectActions.
 
 `Unit`
 
@@ -249,13 +283,19 @@ To create a new action, follow these steps:
 
 * **18 - AI_GROUP_GENERATE_EVENT - (Generate an event)**
 
+**Description:** Group sends a GameEvent.
+
 `Extra2`: (Event)
 
 * **19 - AI_GROUP_DESPAWN - (Despawn)**
 
+**Description:** Group members despawn. Creature action only; for game objects, use GameObjectActions::Despawn (15).
+
 *No parameters*
 
 * **20 - AI_GROUP_SET_RADIUS_OBSOLETE - (Unit(s) start a conversation (public unless target is a player))**
+
+**! DO NOT USE ON 3.3.5**
 
 `Unit`
 
@@ -263,17 +303,23 @@ To create a new action, follow these steps:
 
 * **21 - AI_GROUP_SET_FACTION_OBSOLETE - (Unit(s) cancel a conversation (public unless target is a player))**
 
+**! DO NOT USE ON 3.3.5**
+
 `Unit`
 
 `Extra2`: (Conversation) Conversation ID
 
 * **22 - AI_GROUP_UNIT_SET_FACING - (Unit(s) face a particular angle)**
 
+**Description:** The specified unit changes orientation.
+
 `Unit`
 
 `Extra2`: world angle (degs)
 
 * **23 - AI_GROUP_UNIT_FACE_GUID - (Unit(s) face a unit or game object or point)**
+
+**Description:** The specified unit changes orientation toward a unit or game object.
 
 `Unit`
 
@@ -283,11 +329,15 @@ To create a new action, follow these steps:
 
 * **24 - AI_GROUP_UNIT_EMOTE - (Emote State - Set and Forget (formerly perform an emote))**
 
+**Description:** The specified unit plays an emote.
+
 `Unit`
 
 `Extra2`: (Emote)
 
 * **25 - AI_GROUP_MOVETO_GUID - (Move within distance of a unit or game object)**
+
+**Description:** Group members move within a specified distance of a unit or game object.
 
 `TimeA`
 
@@ -305,6 +355,8 @@ To create a new action, follow these steps:
 
 * **26 - AI_GROUP_ATTACK_GUID - (Attack unit)**
 
+**Description:** Group members attack a specified unit.
+
 `StringId`
 
 `Extra0`: StringID Search Radius
@@ -313,25 +365,35 @@ To create a new action, follow these steps:
 
 * **27 - AI_GROUP_UNIT_MOUNT - (Unit(s) mount a creature)**
 
+**Description:** The specified unit mounts a creature.
+
 `Unit`
 
 `Extra2`: (Creature)
 
 * **28 - AI_GROUP_UNIT_DISMOUNT - (Unit(s) dismount)**
 
+**Description:** The specified unit dismounts.
+
 `Unit`
 
-* **29 - AI_GROUP_UNIT_UNINTERACTIBLE - (Set "Uninteractible" flag for unit(s); old AI_GROUP_BEASTMASTER_ON)**
+* **29 - AI_GROUP_UNIT_UNINTERACTIBLE - (Set "Uninteractible" flag for unit(s))**
+
+**Description:** The specified unit sets (1) or unsets (0) the "Uninteractible" flag.
 
 `Unit`
 
 `Extra2`: 1 = set, 0 = unset
 
-* **30 - AI_GROUP_UNIT_UNINTERACTIBLE_RESET - (Reset "Uninteractible" flag for unit(s); old AI_GROUP_BEASTMASTER_OFF)**
+* **30 - AI_GROUP_UNIT_UNINTERACTIBLE_RESET - (Reset "Uninteractible" flag for unit(s))**
+
+**Description:** The specified unit resets the "Uninteractible" flag to its default value.
 
 `Unit`
 
 * **31 - AI_GROUP_UNIT_MODE - (Change mode for unit(s))**
+
+**Description:** The specified unit changes its entry to the provided one.
 
 `Unit`
 
@@ -341,9 +403,13 @@ To create a new action, follow these steps:
 
 * **32 - AI_GROUP_UNIT_MODE_RESET - (Reset mode for unit(s))**
 
+**Description:** The specified unit changes its entry to the original one.
+
 `Unit`
 
 * **33 - AI_GROUP_UNIT_FACTION - (Change faction template for unit(s))**
+
+**Description:** The specified unit changes its faction to the provided one.
 
 `Unit`
 
@@ -351,9 +417,13 @@ To create a new action, follow these steps:
 
 * **34 - AI_GROUP_UNIT_FACTION_RESET - (Reset faction template for unit(s))**
 
+**Description:** The specified unit changes its faction to the original one.
+
 `Unit`
 
 * **35 - AI_GROUP_UNIT_RADIUS - (Change radius record for unit(s))**
+
+**Description:** The specified unit changes its radius record to the provided one.
 
 `Unit`
 
@@ -361,13 +431,19 @@ To create a new action, follow these steps:
 
 * **36 - AI_GROUP_UNIT_RADIUS_RESET - (Reset radius record for unit(s))**
 
+**Description:** The specified unit changes its radius record to the original one.
+
 `Unit`
 
 * **37 - AI_GROUP_QUEST_COMPLETE - (Escort quest actions completed)**
 
+**Description:**
+
 *No parameters*
 
 * **38 - AI_GROUP_UNIT_QUESTGIVER - (Unit(s) become a quest giver)**
+
+**Description:**
 
 `Unit`
 
@@ -375,11 +451,15 @@ To create a new action, follow these steps:
 
 * **39 - AI_GROUP_UNIT_TRAINER - (Unit(s) become a trainer)**
 
+**Description:**
+
 `Unit`
 
 `Extra2`: (Trainer)
 
 * **40 - AI_GROUP_SPLINE_PATH - (Follow a short path exactly (no pathing))**
+
+**Description:**
 
 `Path`
 
@@ -391,11 +471,15 @@ To create a new action, follow these steps:
 
 * **42 - AI_GROUP_RETURN_HOME - (Move everybody back to spawn positions)**
 
+**Description:** Group members move to their spawn positions.
+
 `TimeA`
 
 `MoveSpeed`
 
 * **43 - AI_GROUP_UNIT_SAY_RANDOM - (Unit(s) say something random)**
+
+**Description:** The specified unit sends a random text using the say chat type.
 
 `Unit`
 
@@ -407,6 +491,8 @@ To create a new action, follow these steps:
 
 * **44 - AI_GROUP_UNIT_YELL - (Unit(s) yell something)**
 
+**Description:** The specified unit sends a text using the yell chat type.
+
 `Unit`
 
 `Extra0`
@@ -416,6 +502,8 @@ To create a new action, follow these steps:
 `Extra4`: 1 = ignore invisibility
 
 * **45 - AI_GROUP_UNIT_YELL_RANDOM - (Unit(s) yell something random)**
+
+**Description:** The specified unit sends a random text using the yell chat type.
 
 `Unit`
 
@@ -427,6 +515,8 @@ To create a new action, follow these steps:
 
 * **46 - AI_GROUP_UNIT_SET_ITEM_MAINHAND - (Set the item in the mainhand slot for unit(s))**
 
+**Description:** The specified unit sets a specified item in its mainhand slot.
+
 `Unit`
 
 `Extra2`: (Item)
@@ -435,9 +525,13 @@ To create a new action, follow these steps:
 
 * **47 - AI_GROUP_UNIT_RESET_ITEM_MAINHAND - (Reset the item in the mainhand slot for unit(s))**
 
+**Description:** The specified unit resets the item in its mainhand slot to its default.
+
 `Unit`
 
 * **48 - AI_GROUP_UNIT_CHAT_EMOTE - (Unit(s) chat emote something)**
+
+**Description:** The specified unit sends a text using the chat emote type.
 
 `Unit`
 
@@ -447,6 +541,8 @@ To create a new action, follow these steps:
 
 * **49 - AI_GROUP_UNIT_CHAT_EMOTE_RANDOM - (Unit(s) chat emote something random)**
 
+**Description:** The specified unit sends a random text using the chat emote type.
+
 `Unit`
 
 `Extra0`
@@ -455,15 +551,21 @@ To create a new action, follow these steps:
 
 * **50 - AI_GROUP_UNIT_GENERATE_EVENT - (Unit(s) in the group generates an event)**
 
+**Description:** The specified unit sends a GameEvent.
+
 `Unit`
 
 `Extra2`: (Event)
 
 * **52 - AI_GROUP_QUEST_FAILED - (Escort quest actions failed)**
 
+**Description:**
+
 *No parameters*
 
 * **53 - AI_GROUP_UNIT_TRIGGERS - (Change action triggers for unit(s))**
+
+**Description:** The specified unit changes its action triggers.
 
 `Unit`
 
@@ -473,13 +575,24 @@ To create a new action, follow these steps:
 
 * **54 - AI_GROUP_UNIT_TRIGGERS_RESET - (Reset action triggers for unit(s))**
 
+**Description:** The specified unit changes its action triggers to default value.
+
 `Unit`
 
 * **55 - AI_GROUP_UNIT_LEAVE_COMBAT - (Leave combat (combat action only))**
 
+**Description:** Group members leave combat. Combat action only.
+
 `Extra2`: (Options (((#45)))) options
 
+```txt
+1 - ActionWaits (action waits until return is complete)
+2 - DontReturn (don't return, just leave combat)
+```
+
 * **56 - AI_GROUP_IDLE_COMBAT_START - (Idle until group goes into combat)**
+
+**Description:** When no timers are provided, the group waits until all members enter combat. When timers are set, it waits for the timer to expire.
 
 `TimeA`
 
@@ -487,11 +600,15 @@ To create a new action, follow these steps:
 
 * **57 - AI_GROUP_IDLE_COMBAT_STOP - (Idle until group returns from combat)**
 
+**Description:** When no timers are provided, the group waits until all members are out of combat, no longer engaged, and out of evade mode. When timers are set, it waits for the timer to expire.
+
 `TimeA`
 
 `TimeB`
 
 * **58 - AI_GROUP_UNIT_IMMUNEPC - (Set "ImmunePC" flag for unit(s))**
+
+**Description:** The specified unit sets (1) or unsets (0) the "ImmunePC" flag.
 
 `Unit`
 
@@ -499,9 +616,13 @@ To create a new action, follow these steps:
 
 * **59 - AI_GROUP_UNIT_IMMUNEPC_RESET - (Reset "ImmunePC" flag for unit(s))**
 
+**Description:** The specified unit resets the "ImmunePC" flag to its default value.
+
 `Unit`
 
 * **60 - AI_GROUP_UNIT_IMMUNENPC - (Set "ImmuneNPC" flag for unit(s))**
+
+**Description:** The specified unit sets (1) or unsets (0) the "ImmuneNPC" flag.
 
 `Unit`
 
@@ -509,9 +630,13 @@ To create a new action, follow these steps:
 
 * **61 - AI_GROUP_UNIT_IMMUNENPC_RESET - (Reset "ImmuneNPC" flag for unit(s))**
 
+**Description:** The specified unit resets the "ImmuneNPC" flag to its default value.
+
 `Unit`
 
 * **62 - AI_GROUP_UNIT_UNKILLABLE - (Set "Unkillable" flag for unit(s))**
+
+**Description:** The specified unit sets (1) or unsets (0) the "Unkillable" flag.
 
 `Unit`
 
@@ -519,9 +644,13 @@ To create a new action, follow these steps:
 
 * **63 - AI_GROUP_UNIT_UNKILLABLE_RESET - (Reset "Unkillable" flag for unit(s))**
 
+**Description:** The specified unit resets the "Unkillable" flag to its default value.
+
 `Unit`
 
 * **64 - AI_GROUP_UNIT_SPELLS - (Set the spells record for unit(s))**
+
+**Description:** The specified unit changes its spells record to the provided one.
 
 `Unit`
 
@@ -529,13 +658,19 @@ To create a new action, follow these steps:
 
 * **65 - AI_GROUP_UNIT_SPELLS_RESET - (Reset the spells record for unit(s))**
 
+**Description:** The specified unit changes its spells record to the original one.
+
 `Unit`
 
 * **66 - AI_GROUP_ATTACK_ALL_INSTANCE - (Attack everybody in the instance)**
 
+**Description:** Group members enter combat with every player in the instance.
+
 *No parameters*
 
 * **67 - AI_GROUP_UNIT_SEND_LOCAL_EVENT - (Unit(s) send a local event)**
+
+**Description:** The specified unit sends a GameEvent to a single nearest target.
 
 `Unit`
 
@@ -546,6 +681,8 @@ To create a new action, follow these steps:
 `Extra2`: (Event)
 
 * **68 - AI_GROUP_UNIT_BROADCAST_LOCAL_EVENT - (Unit(s) broadcast a local event)**
+
+**Description:** The specified unit sends a GameEvent to multiple targets in range.
 
 `Unit`
 
@@ -559,13 +696,19 @@ To create a new action, follow these steps:
 
 * **69 - AI_GROUP_UNIT_FLEE - (Flee combat (combat action only))**
 
+**Description:** Group members flee combat (combat action only).
+
 `TimeA`
 
 * **70 - AI_GROUP_UNIT_RETREAT - (Retreat (combat action only))**
 
+**Description:**
+
 `TimeA`
 
 * **71 - AI_GROUP_OBJECT_CHAT_EMOTE - (Object(s) chat emote something)**
+
+**Description:** The specified object sends a text using the chat emote type.
 
 `Unit`
 
@@ -575,6 +718,8 @@ To create a new action, follow these steps:
 
 * **72 - AI_GROUP_OBJECT_CHAT_EMOTE_RANDOM - (Object(s) chat emote something random)**
 
+**Description:** The specified object sends a random text using the chat emote type.
+
 `Unit`
 
 `Extra0`
@@ -582,6 +727,8 @@ To create a new action, follow these steps:
 `Extra2`: (Random Text)
 
 * **73 - AI_GROUP_AVOID - (Move outside a certain distance of a point)**
+
+**Description:** Group members move outside a certain distance of a point.
 
 `Point`
 
@@ -597,6 +744,8 @@ To create a new action, follow these steps:
 
 * **74 - AI_GROUP_AVOID_GUID - (Move outside a certain distance of a unit or game object)**
 
+**Description:** Group members move outside a certain distance of a unit or game object.
+
 `TimeA`
 
 `MoveSpeed`
@@ -611,11 +760,15 @@ To create a new action, follow these steps:
 
 * **75 - AI_GROUP_OBJECT_ACTIVATE - (Activate object(s) in the group)**
 
+**Description:** The specified object activates a game object using GameObjectActions (works only on itself).
+
 `Unit`
 
 `Extra2`: (Game Object Action)
 
 * **76 - AI_GROUP_UNIT_ACTIVATE_OBJECTS - (Unit(s) activate nearby game objects)**
+
+**Description:** The specified unit activates game objects using GameObjectActions.
 
 `Unit`
 
@@ -627,6 +780,8 @@ To create a new action, follow these steps:
 
 * **77 - AI_GROUP_UNIT_STRINGID - (Set the string ID for unit(s))**
 
+**Description:**
+
 `Unit`
 
 `StringId`
@@ -635,17 +790,23 @@ To create a new action, follow these steps:
 
 * **78 - AI_GROUP_UNIT_STRINGID_RESET - (Reset the string ID for unit(s))**
 
+**Description:**
+
 `Unit`
 
 `Extra2`: StringID slot 0 or 3?
 
 * **79 - AI_GROUP_PERIODIC_EVENT - (Set a periodic event for the group)**
 
+**Description:** Set a periodic GameEvent for the group.
+
 `TimeA`
 
 `Extra2`: (Event)
 
 * **80 - AI_GROUP_UNIT_SET_ITEM_OFFHAND - (Set the item in the offhand slot for unit(s))**
+
+**Description:** The specified unit sets a specified item in its offhand slot.
 
 `Unit`
 
@@ -655,9 +816,13 @@ To create a new action, follow these steps:
 
 * **81 - AI_GROUP_UNIT_RESET_ITEM_OFFHAND - (Reset the item in the offhand slot for unit(s))**
 
+**Description:** The specified unit resets the item in its offhand slot to its default.
+
 `Unit`
 
 * **82 - AI_GROUP_UNIT_SET_ITEM_RANGED - (Set the item in the ranged slot for unit(s))**
+
+**Description:** The specified unit sets a specified item in its ranged slot.
 
 `Unit`
 
@@ -667,17 +832,25 @@ To create a new action, follow these steps:
 
 * **83 - AI_GROUP_UNIT_RESET_ITEM_RANGED - (Reset the item in the ranged slot for unit(s))**
 
+**Description:** The specified unit resets the item in its ranged slot to its default.
+
 `Unit`
 
 * **84 - AI_GROUP_UNIT_SHEATHE - (Unit(s) sheathe their weapons)**
+
+**Description:** The specified unit sheathes its weapons.
 
 `Unit`
 
 * **85 - AI_GROUP_UNIT_UNSHEATHE - (Unit(s) unsheathe their melee weapons)**
 
+**Description:** The specified unit unsheathes its weapons.
+
 `Unit`
 
 * **86 - AI_GROUP_UNIT_CANCEL_CAST - (Unit(s) cancel casting a spell)**
+
+**Description:** The specified unit cancels casting the provided spell.
 
 `Unit`
 
@@ -685,11 +858,15 @@ To create a new action, follow these steps:
 
 * **87 - AI_GROUP_UNIT_CANCEL_AURA - (Unit(s) cancel an aura on themselves)**
 
+**Description:** The specified unit cancels the provided aura on itself.
+
 `Unit`
 
 `Extra2`: (Spell)
 
 * **88 - AI_GROUP_UNIT_FINISH_CAST - (Unit(s) wait until they finish casting)**
+
+**Description:** When no timers are provided, the group waits until all members finish casting. When timers are set, it waits for the timer to expire.
 
 `Unit`
 
@@ -699,6 +876,8 @@ To create a new action, follow these steps:
 
 * **89 - AI_GROUP_EMOTE_STATE - (Emote State with Idle (formerly continually emote))**
 
+**Description:** Group members set an emote state and wait until the timer expires; afterwards, the emote state is cleared and the next action starts.
+
 `TimeA`
 
 `TimeB`
@@ -707,11 +886,15 @@ To create a new action, follow these steps:
 
 * **90 - AI_GROUP_UNIT_CALL_FOR_HELP - (Call for help (combat action only))**
 
+**Description:** Group members call for help (combat action only).
+
 `StringId`
 
 `Extra0`: StringID Search Radius
 
 * **91 - AI_GROUP_FLIGHT_PATH - (Follow a flight spline path exactly)**
+
+**Description:**
 
 `Path`
 
@@ -724,6 +907,8 @@ To create a new action, follow these steps:
 `Extra3`: Speed Multiplier
 
 * **92 - AI_GROUP_UNIT_COMBAT_TRIGGER - (Trigger actions on units in combat)**
+
+**Description:** `SendCombatTrigger` is called on all targets in combat with the specified `Trigger Param` value (1 to 500). This triggers `OnCombatTrigger` on each receiver's AI, which can be used to call an action set.
 
 `Unit`
 
