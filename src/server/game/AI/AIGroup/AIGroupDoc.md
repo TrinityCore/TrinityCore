@@ -11,6 +11,7 @@
 * [Creating a New Action Trigger](#creating-a-new-action-trigger)
 * [Creating a New Object Trigger](#creating-a-new-object-trigger)
 * [Creating a New Action](#creating-a-new-action)
+* [Creating a New Custom Target](#creating-a-new-custom-target)
 
 --------------
 
@@ -84,6 +85,15 @@ To create a new action, follow these steps:
 **IMPORTANT:** If your `extra` parameter uses an integer, always use `IsIntegerDouble` or `IsNonNegativeInteger` or `IsPositiveInteger`.
 6. Implement the action behavior in `AIGroupScript::ExecuteActionForActor`. If your action uses the `StringId` field, ensure you also add your action to the section where `StringId` target selection is handled. Additionally, add your action to `AIGroupScript::GetStringIdSearchRadius`.<br>
 **IMPORTANT:** By default, the action targets both creatures and game objects with the specified `StringId` within a 100-yard range.
+
+## Creating a New Custom Target
+
+To create a new custom target, follow these steps:
+
+1. Add a new custom target to the `AIGroupTargetType` enum.
+2. Add your target to `AIGroupMgr::StaticTargetTypeData`. The first field is the name of your target, and all other fields are target parameters. Set each unused parameter field to `false` and each used one to `true`.
+3. If parameters need validation, add the checks to `AIGroupMgr::IsTargetTypeValid`.
+4. Implement your target in `AIGroupScript::GetActionTargets`.
 
 ## Actions, Fields
 
