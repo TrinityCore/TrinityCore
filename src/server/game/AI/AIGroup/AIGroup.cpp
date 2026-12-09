@@ -27,19 +27,19 @@
 
 AIGroupCreature::AIGroupCreature(Creature* creature) : CreatureAI(creature) { }
 
-AIGroup* AIGroupCreature::GetGroup() const
-{
-    return AIGroup::GetAIGroup(me);
-}
-
 AIGroupScript* AIGroupCreature::GetScript()
 {
     return &_script;
 }
 
+AIGroup* AIGroupCreature::GetGroup() const
+{
+    return AIGroup::GetAIGroup(me);
+}
+
 void AIGroupCreature::InitializeAI()
 {
-    _script.OnInitialize(me);
+    GetScript()->OnInitialize(me);
 }
 
 void AIGroupCreature::OnActionTriggersChange(uint32 /*triggersId*/)
@@ -186,7 +186,7 @@ AIGroup* AIGroupGameObject::GetGroup() const
 
 void AIGroupGameObject::InitializeAI()
 {
-    _script.OnInitialize(me);
+    GetScript()->OnInitialize(me);
 }
 
 void AIGroupGameObject::UpdateAI(uint32 diff)
