@@ -4411,7 +4411,6 @@ struct npc_briarpatch_prisoner : public ScriptedAI
         }
     }
 
-
     void DoAction(int32 param) override
     {
         if (param == ACTION_FREE_PRISONER)
