@@ -4376,20 +4376,16 @@ private:
 
 enum BriarpatchPrisonerData
 {
-    EVENT_RUN_TO_PLAINS                 = 1,
+    EVENT_RUN_TO_PLAINS = 1,
 
-    SAY_GET_OUT_OF_HERE                 = 0,
-
-    NPC_LINDIE_SPRINGSTOCK_BRIARPATCH   = 154301,
-    NPC_CORK_FIZZLEPOP_BRIARPATCH       = 167008,
-
-    PHASE_LINDIE_SPRINGSTOCK_BRIARPATCH = 15276,
-    PHASE_CORK_FIZZLEPOP_BRIARPATCH     = 15314
+    SAY_GET_OUT_OF_HERE = 0
 };
 
 static constexpr Position BriarpatchPrisonerJumpToPosition = { 19.5174f, -2513.75f, 74.0545f };
 static constexpr Position PrisonerBriarpatchDespawnPosition = { 51.005207f, -2485.644f, 78.15223f };
 
+// 167008 - Cork Fizzlepop
+// 154301 - Lindie Springstock
 struct npc_briarpatch_prisoner : public ScriptedAI
 {
     npc_briarpatch_prisoner(Creature* creature) : ScriptedAI(creature) { }
@@ -4399,16 +4395,6 @@ struct npc_briarpatch_prisoner : public ScriptedAI
         me->SetDisableGravity(true);
         me->SetControlled(true, UNIT_STATE_ROOT);
         me->CastSpell(me, SPELL_NECROTIC_RITUAL_DNT);
-
-        if (me->GetEntry() == NPC_CORK_FIZZLEPOP_BRIARPATCH)
-        {
-            PhasingHandler::RemovePhase(me, PHASE_LINDIE_SPRINGSTOCK_BRIARPATCH, false);
-            PhasingHandler::AddPhase(me, PHASE_CORK_FIZZLEPOP_BRIARPATCH, true);
-        }
-        else if (me->GetEntry() == NPC_LINDIE_SPRINGSTOCK_BRIARPATCH)
-        {
-            PhasingHandler::AddPhase(me, PHASE_LINDIE_SPRINGSTOCK_BRIARPATCH, true);
-        }
     }
 
     void DoAction(int32 param) override
