@@ -64,6 +64,7 @@ void AIGroupCreature::UpdateAI(uint32 diff)
 
 void AIGroupCreature::JustEngagedWith(Unit* enemy)
 {
+    GetScript()->CancelActionsOnCombat();
     GetScript()->NotifyTriggers(ActionTriggers::OnEnterCombat, enemy);
 }
 
@@ -119,6 +120,7 @@ void AIGroupCreature::OnSpellCast(SpellInfo const* spellInfo)
 
 void AIGroupCreature::JustReachedHome()
 {
+    GetScript()->RestartActionsAtHome();
     GetScript()->NotifyTriggers(ActionTriggers::OnCombatReturn);
 }
 

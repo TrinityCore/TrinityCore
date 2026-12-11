@@ -25,6 +25,20 @@
 class Creature;
 class AIGroup;
 
+enum class ActionCancelOrRestartMethod : uint8
+{
+    None                        = 0,
+    MovementPoint               = 1,
+    MovementWander              = 2,
+    MovementFollow              = 3,
+    MovementPath                = 4,
+    MovementJump                = 5,
+    MovementTaxiPath            = 6,
+    MovementTurnInPlace         = 7,
+    MovementCircle              = 8,
+    MiscEmoteState              = 9
+};
+
 class TC_GAME_API AIGroupScript
 {
     public:
@@ -40,6 +54,8 @@ class TC_GAME_API AIGroupScript
         void UpdateTimer(ActionTriggersHolder& holder, uint32 const diff);
         void OnUpdate(const uint32 diff);
         void MovementInform(uint32 type, uint32 id);
+        void CancelActionsOnCombat();
+        void RestartActionsAtHome();
         void PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid = ObjectGuid::Empty, bool triggerActions = false, bool allowWhileDead = false);
         void PerformRandomActionSet(uint32 randomActionSetId, ObjectGuid invokerGuid = ObjectGuid::Empty);
         void TerminateActionSets();
@@ -74,6 +90,8 @@ class TC_GAME_API AIGroupScript
         bool ShouldStopMovementForAction(uint16 action);
         bool IsActionWaitable(ActionSetActionHolder const& action);
         bool IsActionGroupWide(uint16 action);
+        bool IsCancelledOnCombatAndRestartedAtHome(uint16 action) const;
+        static ActionCancelOrRestartMethod GetActionCancelOrRestartMethod(uint16 action);
         bool IsActionSetPaused(AIGroupActiveActionSet const& actionSet) const;
         uint32 GetActionDuration(ActionSetActionHolder const& action) const;
         float GetStringIdSearchRadius(ActionSetActionHolder const& action) const;

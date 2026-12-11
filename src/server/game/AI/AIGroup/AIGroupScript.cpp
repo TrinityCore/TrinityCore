@@ -1497,18 +1497,108 @@ bool AIGroupScript::IsActionGroupWide(uint16 action)
     }
 }
 
+bool AIGroupScript::IsCancelledOnCombatAndRestartedAtHome(uint16 action) const
+{
+    switch (action)
+    {
+        case AI_GROUP_MOVETO:
+        case AI_GROUP_WANDER:
+        case AI_GROUP_FOLLOW_GUID:
+        case AI_GROUP_FOLLOW_PATH:
+        case AI_GROUP_PATROL_LINE:
+        case AI_GROUP_PATROL_CIRCLE:
+        case AI_GROUP_GUARD_GUID:
+        case AI_GROUP_MOVETO_GUID:
+        case AI_GROUP_SPLINE_PATH:
+        case AI_GROUP_AVOID:
+        case AI_GROUP_AVOID_GUID:
+        case AI_GROUP_EMOTE_STATE:
+        case AI_GROUP_FLIGHT_PATH:
+        case AI_GROUP_SPLINE_PATH_LOOP:
+        case AI_GROUP_MOVE_RELATIVE_CURRENT_FACING:
+        case AI_GROUP_JUMP_POINT:
+        case AI_GROUP_JUMP_GUID:
+        case AI_GROUP_MOVETO_THEN_JUMP:
+        case AI_GROUP_TIER_TRANSITION_MOVETO:
+        case AI_GROUP_TIER_TRANSITION_MOVETO_GUID:
+        case AI_GROUP_TIER_TRANSITION_FOLLOW_PATH:
+        case AI_GROUP_MOVE_CIRCLE_RELATIVE:
+        case AI_GROUP_FOLLOW_TAXI_PATH:
+        case AI_GROUP_FOLLOW_TAXI_PATH_RELATIVE:
+        case AI_GROUP_CIRCLE_UNIT:
+        case AI_GROUP_TURN_IN_PLACE_TIMED:
+        case AI_GROUP_MOVE_ON_PATH_GRAPH_TO_POINT:
+        case AI_GROUP_MOVE_ON_PATH_GRAPH_TO_GUID:
+        case AI_GROUP_MOVE_ON_PATH_GRAPH_MULTIPLE_POINTS:
+            return true;
+        default:
+            return false;
+    }
+}
+
+ActionCancelOrRestartMethod AIGroupScript::GetActionCancelOrRestartMethod(uint16 action)
+{
+    switch (action)
+    {
+        case AI_GROUP_MOVETO:
+        case AI_GROUP_MOVETO_GUID:
+        case AI_GROUP_AVOID:
+        case AI_GROUP_AVOID_GUID:
+        case AI_GROUP_MOVE_RELATIVE_CURRENT_FACING:
+        case AI_GROUP_TIER_TRANSITION_MOVETO:
+        case AI_GROUP_TIER_TRANSITION_MOVETO_GUID:
+        case AI_GROUP_MOVE_ON_PATH_GRAPH_TO_POINT:
+        case AI_GROUP_MOVE_ON_PATH_GRAPH_TO_GUID:
+            return ActionCancelOrRestartMethod::MovementPoint;
+        case AI_GROUP_WANDER:
+            return ActionCancelOrRestartMethod::MovementWander;
+        case AI_GROUP_FOLLOW_GUID:
+        case AI_GROUP_GUARD_GUID:
+            return ActionCancelOrRestartMethod::MovementFollow;
+        case AI_GROUP_FOLLOW_PATH:
+        case AI_GROUP_PATROL_LINE:
+        case AI_GROUP_PATROL_CIRCLE:
+        case AI_GROUP_SPLINE_PATH:
+        case AI_GROUP_FLIGHT_PATH:
+        case AI_GROUP_SPLINE_PATH_LOOP:
+        case AI_GROUP_MOVETO_THEN_JUMP:
+        case AI_GROUP_TIER_TRANSITION_FOLLOW_PATH:
+        case AI_GROUP_MOVE_ON_PATH_GRAPH_MULTIPLE_POINTS:
+            return ActionCancelOrRestartMethod::MovementPath;
+        case AI_GROUP_JUMP_POINT:
+        case AI_GROUP_JUMP_GUID:
+            return ActionCancelOrRestartMethod::MovementJump;
+        case AI_GROUP_FOLLOW_TAXI_PATH:
+        case AI_GROUP_FOLLOW_TAXI_PATH_RELATIVE:
+            return ActionCancelOrRestartMethod::MovementTaxiPath;
+        case AI_GROUP_TURN_IN_PLACE_TIMED:
+            return ActionCancelOrRestartMethod::MovementTurnInPlace;
+        case AI_GROUP_CIRCLE_UNIT:
+        case AI_GROUP_MOVE_CIRCLE_RELATIVE:
+            return ActionCancelOrRestartMethod::MovementCircle;
+        case AI_GROUP_EMOTE_STATE:
+            return ActionCancelOrRestartMethod::MiscEmoteState;
+        default:
+            return ActionCancelOrRestartMethod::None;
+    }
+}
+
 bool AIGroupScript::IsActionSetPaused(AIGroupActiveActionSet const& actionSet) const
 {
     if (actionSet.SuspendTimer)
         return true;
 
+    uint32 flags = sAIGroupMgr->GetActionSetFlags(actionSet.Id);
+    bool resumeAtHome = (flags & uint32(ActionSetFlags::PauseForCombat)) &&
+        (flags & uint32(ActionSetFlags::Resumable)) && actionSet.CurrentAction < actionSet.Actions.size() &&
+        IsCancelledOnCombatAndRestartedAtHome(actionSet.Actions[actionSet.CurrentAction].Type);
+
     if (m_group)
     {
-        uint32 flags = sAIGroupMgr->GetActionSetFlags(actionSet.Id);
         for (WorldObject* member : m_group->GetMembers(AIGroupUnit::AllUnits, AIGroupMemberType::Creature))
             if (IsCreatureAndExists(member))
                 if ((member->ToCreature()->IsInCombat() && (flags & uint32(ActionSetFlags::PauseForCombat))) ||
-                    (member->ToCreature()->IsReturningHome() && (flags & uint32(ActionSetFlags::PauseUntilAllMembersAreDoneReturning))))
+                    (member->ToCreature()->IsReturningHome() && ((flags & uint32(ActionSetFlags::PauseUntilAllMembersAreDoneReturning)) || resumeAtHome)))
                     return true;
 
         return false;
@@ -1517,9 +1607,8 @@ bool AIGroupScript::IsActionSetPaused(AIGroupActiveActionSet const& actionSet) c
     if (!me)
         return false;
 
-    uint32 flags = sAIGroupMgr->GetActionSetFlags(actionSet.Id);
     return (me->IsInCombat() && (flags & uint32(ActionSetFlags::PauseForCombat))) ||
-        (me->IsReturningHome() && (flags & uint32(ActionSetFlags::PauseUntilAllMembersAreDoneReturning)));
+        (me->IsReturningHome() && ((flags & uint32(ActionSetFlags::PauseUntilAllMembersAreDoneReturning)) || resumeAtHome));
 }
 
 void AIGroupScript::UpdateActionSets(uint32 diff)
@@ -2055,6 +2144,57 @@ Creature* AIGroupScript::FindCreatureNear(WorldObject* searchObject, ObjectGuid:
     });
 
     return creatureItr != bounds.second ? creatureItr->second : bounds.first->second;
+}
+
+void AIGroupScript::CancelActionsOnCombat()
+{
+    if (!me || !me->currentRunningActionSet)
+        return;
+
+    auto actionSet = std::find_if(mActionSets.begin(), mActionSets.end(), [this](AIGroupActiveActionSet const& candidate)
+    {
+        return candidate.Id == me->currentRunningActionSet;
+    });
+    if (actionSet == mActionSets.end() || !(sAIGroupMgr->GetActionSetFlags(actionSet->Id) & uint32(ActionSetFlags::PauseForCombat)) ||
+        !actionSet->ActionStarted || actionSet->CurrentAction >= actionSet->Actions.size())
+        return;
+
+    ActionCancelOrRestartMethod cancelMethod = GetActionCancelOrRestartMethod(actionSet->Actions[actionSet->CurrentAction].Type);
+    switch (cancelMethod)
+    {
+        case ActionCancelOrRestartMethod::None:
+            break;
+        case ActionCancelOrRestartMethod::MovementPoint:
+        case ActionCancelOrRestartMethod::MovementWander:
+        case ActionCancelOrRestartMethod::MovementFollow:
+        case ActionCancelOrRestartMethod::MovementPath:
+        case ActionCancelOrRestartMethod::MovementJump:
+        case ActionCancelOrRestartMethod::MovementTaxiPath:
+        case ActionCancelOrRestartMethod::MovementTurnInPlace:
+        case ActionCancelOrRestartMethod::MovementCircle:
+            me->GetMotionMaster()->Clear(MOTION_SLOT_ACTIVE);
+            me->StopMoving();
+            me->GetMotionMaster()->MoveIdle();
+            break;
+        case ActionCancelOrRestartMethod::MiscEmoteState:
+            ResetEmoteState();
+            break;
+    }
+}
+
+void AIGroupScript::RestartActionsAtHome()
+{
+    for (AIGroupActiveActionSet& actionSet : mActionSets)
+    {
+        uint32 flags = sAIGroupMgr->GetActionSetFlags(actionSet.Id);
+        if ((flags & uint32(ActionSetFlags::PauseForCombat)) && (flags & uint32(ActionSetFlags::Resumable)) &&
+            actionSet.CurrentAction < actionSet.Actions.size() &&
+            IsCancelledOnCombatAndRestartedAtHome(actionSet.Actions[actionSet.CurrentAction].Type))
+        {
+            actionSet.ActionStarted = false;
+            actionSet.ActionTimer = 0;
+        }
+    }
 }
 
 void AIGroupScript::NotifyTriggers(ActionTriggers trigger, WorldObject* object, uint32 triggerParam1, uint32 triggerParam2)
