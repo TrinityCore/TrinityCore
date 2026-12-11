@@ -27,6 +27,7 @@
 #include <cmath>
 #include <initializer_list>
 #include <limits>
+#include <optional>
 #include <string_view>
 #include <unordered_map>
 
@@ -1159,7 +1160,8 @@ struct ActionTriggersHolder
 {
     ActionTriggersHolder() : Id(0), Index(0), Chance(0), Flags(0), CombatCondition(-1), TriggerId(0),
     TriggerParam1(0), TriggerParam2(0), ActionSetId(0), RepeatMin(0), RepeatMax(0),
-    RepeatTimer(0), HealthRangeMin(0), HealthRangeMax(0), EnergyRangeMin(0), EnergyRangeMax(0), IsTriggerActive(true), IsTriggerUsed(false) { }
+    RepeatTimer(0), HealthRangeMin(std::nullopt), HealthRangeMax(std::nullopt), EnergyRangeMin(std::nullopt), EnergyRangeMax(std::nullopt),
+    IsTriggerActive(true), IsTriggerUsed(false) { }
 
     uint32 Id;
     uint16 Index;
@@ -1174,10 +1176,10 @@ struct ActionTriggersHolder
     uint32 RepeatMax;
 
     uint32 RepeatTimer;
-    uint32 HealthRangeMin;
-    uint32 HealthRangeMax;
-    uint32 EnergyRangeMin;
-    uint32 EnergyRangeMax;
+    std::optional<uint32> HealthRangeMin;
+    std::optional<uint32> HealthRangeMax;
+    std::optional<uint32> EnergyRangeMin;
+    std::optional<uint32> EnergyRangeMax;
     bool IsTriggerActive;
     bool IsTriggerUsed;
 };

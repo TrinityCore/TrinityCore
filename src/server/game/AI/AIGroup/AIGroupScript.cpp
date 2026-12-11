@@ -2242,7 +2242,8 @@ void AIGroupScript::TryPerformActionSet(ActionTriggersHolder& holder, WorldObjec
             if (me && me->IsEngaged() && me->GetMaxHealth())
             {
                 uint32 healthPercent = uint32(me->GetHealthPct());
-                if (healthPercent >= holder.HealthRangeMin && healthPercent <= holder.HealthRangeMax)
+                if ((!holder.HealthRangeMin || healthPercent >= *holder.HealthRangeMin) &&
+                    (!holder.HealthRangeMax || healthPercent <= *holder.HealthRangeMax))
                 {
                     shouldPerformActionSet = true;
                     RandomizeHealthRange(holder);
@@ -2254,7 +2255,8 @@ void AIGroupScript::TryPerformActionSet(ActionTriggersHolder& holder, WorldObjec
             if (me && me->IsEngaged() && me->GetMaxPower(POWER_MANA))
             {
                 uint32 manaPercent = uint32(me->GetPowerPct(POWER_MANA));
-                if (manaPercent >= holder.EnergyRangeMin && manaPercent <= holder.EnergyRangeMax)
+                if ((!holder.EnergyRangeMin || manaPercent >= *holder.EnergyRangeMin) &&
+                    (!holder.EnergyRangeMax || manaPercent <= *holder.EnergyRangeMax))
                 {
                     shouldPerformActionSet = true;
                     RandomizeEnergyRange(holder);
@@ -2316,7 +2318,7 @@ void AIGroupScript::RandomizeHealthRange(ActionTriggersHolder& holder)
 {
     holder.HealthRangeMin = urand(holder.TriggerParam1, holder.TriggerParam2);
     holder.HealthRangeMax = urand(holder.TriggerParam1, holder.TriggerParam2);
-    if (holder.HealthRangeMin > holder.HealthRangeMax)
+    if (*holder.HealthRangeMin > *holder.HealthRangeMax)
         std::swap(holder.HealthRangeMin, holder.HealthRangeMax);
 }
 
@@ -2324,7 +2326,7 @@ void AIGroupScript::RandomizeEnergyRange(ActionTriggersHolder& holder)
 {
     holder.EnergyRangeMin = urand(holder.TriggerParam1, holder.TriggerParam2);
     holder.EnergyRangeMax = urand(holder.TriggerParam1, holder.TriggerParam2);
-    if (holder.EnergyRangeMin > holder.EnergyRangeMax)
+    if (*holder.EnergyRangeMin > *holder.EnergyRangeMax)
         std::swap(holder.EnergyRangeMin, holder.EnergyRangeMax);
 }
 
