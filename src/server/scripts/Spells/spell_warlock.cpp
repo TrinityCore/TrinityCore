@@ -136,7 +136,7 @@ namespace Scripts::Spells::Warlock
 
         SpellCastResult CheckCast()
         {
-            if (GetCaster()->GetHealth() <= _takenHealth)
+            if (static_cast<int64>(GetCaster()->GetHealth()) <= _takenHealth)
                 return SPELL_FAILED_FIZZLE;
 
             return SPELL_CAST_OK;
