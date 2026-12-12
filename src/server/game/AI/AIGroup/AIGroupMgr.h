@@ -1350,6 +1350,11 @@ class TC_GAME_API AIGroupMgr
         static bool IsNonOptionalTimeAFilled(ActionSetActionHolder const& action);
         static bool IsStringIdFieldFilled(ActionSetActionHolder const& action);
 
+        static bool IsLinearPathFieldFilled(ActionSetActionHolder const& action);
+        static bool IsCircularPathFieldFilled(ActionSetActionHolder const& action);
+        static bool IsFlightPathFieldFilled(ActionSetActionHolder const& action);
+        static bool IsLinearOrFlightPathFieldFilled(ActionSetActionHolder const& action);
+
         static bool IsIntegerDouble(double value) { return std::floor(value) == value; }
 
         static bool IsNonNegativeIntegerInUint8Range(double value) { return value >= 0 && value <= std::numeric_limits<uint8>::max() && std::floor(value) == value; }

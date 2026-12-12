@@ -849,11 +849,15 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_FOLLOW_PATH:
             if (!IsPathFieldFilled(action))
                 return false;
+            if (!IsLinearPathFieldFilled(action))
+                return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
             break;
         case AI_GROUP_PATROL_LINE:
             if (!IsPathFieldFilled(action))
+                return false;
+            if (!IsLinearPathFieldFilled(action))
                 return false;
             if (action.Extra0 > action.Extra1)
             {
@@ -873,6 +877,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             break;
         case AI_GROUP_PATROL_CIRCLE:
             if (!IsPathFieldFilled(action))
+                return false;
+            if (!IsCircularPathFieldFilled(action))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
@@ -985,6 +991,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             break;
         case AI_GROUP_SPLINE_PATH:
             if (!IsPathFieldFilled(action))
+                return false;
+            if (!IsLinearPathFieldFilled(action))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
@@ -1151,6 +1159,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             break;
         case AI_GROUP_FLIGHT_PATH:
             if (!IsPathFieldFilled(action))
+                return false;
+            if (!IsLinearOrFlightPathFieldFilled(action))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
@@ -1323,6 +1333,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_SPLINE_PATH_LOOP:
             if (!IsPathFieldFilled(action))
                 return false;
+            if (!IsLinearOrFlightPathFieldFilled(action))
+                return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
             break;
@@ -1467,6 +1479,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_MOVETO_THEN_JUMP:
             if (!IsPathFieldFilled(action))
                 return false;
+            if (!IsLinearPathFieldFilled(action))
+                return false;
             /// @todo Extra0 field
             /// @todo Extra1 field
             if (!IsSpeedMultiplierValid(action, action.Extra3))
@@ -1529,6 +1543,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_TIER_TRANSITION_MOVETO:
             if (!IsPointOrStringIdFilled(action))
                 return false;
+            if (!IsFlightPathFieldFilled(action))
+                return false;
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
             if (!IsAnimTierValid(action, action.Extra2))
@@ -1537,6 +1553,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_TIER_TRANSITION_MOVETO_GUID:
+            if (!IsFlightPathFieldFilled(action))
+                return false;
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
             if (!IsApproachDistValid(action, action.Extra1))
@@ -1548,6 +1566,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             break;
         case AI_GROUP_TIER_TRANSITION_FOLLOW_PATH:
             if (!IsPathFieldFilled(action))
+                return false;
+            if (!IsLinearOrFlightPathFieldFilled(action))
                 return false;
             if (!IsAnimTierValid(action, action.Extra2))
                 return false;
@@ -1789,6 +1809,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_FOLLOW_TAXI_PATH:
+            if (!IsLinearPathFieldFilled(action))
+                return false;
             if (!IsTaxiPathValid(action, action.Extra2))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
@@ -1796,6 +1818,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             /// @todo Extra4 field
             break;
         case AI_GROUP_FOLLOW_TAXI_PATH_RELATIVE:
+            if (!IsLinearPathFieldFilled(action))
+                return false;
             if (!IsStandardAngleValid(action, action.Extra0))
                 return false;
             if (!IsStandardAngleValid(action, action.Extra1))
@@ -1989,6 +2013,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             break;
         case AI_GROUP_MOVE_ON_PATH_GRAPH_MULTIPLE_POINTS:
             if (!IsPathFieldFilled(action))
+                return false;
+            if (!IsLinearPathFieldFilled(action))
                 return false;
             if (!IsNonNegativeIntegerInUint8Range(action.Extra2) || action.Extra2 >= static_cast<uint8>(AIActionMovetomultiGraphParam::Max))
             {
@@ -2846,6 +2872,54 @@ bool AIGroupMgr::IsStringIdFieldFilled(ActionSetActionHolder const& action)
     if (action.StringId.empty())
     {
         TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) requires StringId, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsLinearPathFieldFilled(ActionSetActionHolder const& action)
+{
+    if (!action.LinearPath)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) requires LinearPath mark, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsCircularPathFieldFilled(ActionSetActionHolder const& action)
+{
+    if (!action.CircularPath)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) requires CircularPath mark, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsFlightPathFieldFilled(ActionSetActionHolder const& action)
+{
+    if (!action.FlightPath)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) requires FlightPath mark, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsLinearOrFlightPathFieldFilled(ActionSetActionHolder const& action)
+{
+    if (!action.LinearPath && !action.FlightPath)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) requires LinearPath or FlightPath mark, skipped.",
             action.Id, action.Index, GetActionName(action.Type), action.Type);
         return false;
     }
