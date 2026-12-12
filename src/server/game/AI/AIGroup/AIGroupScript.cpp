@@ -251,7 +251,7 @@ uint32 AIGroupScript::GetActionDuration(ActionSetActionHolder const& action) con
     return action.TimeA;
 }
 
-void AIGroupScript::ResetEmoteState()
+void AIGroupScript::CancelEmoteState()
 {
     if (m_group)
     {
@@ -261,6 +261,25 @@ void AIGroupScript::ResetEmoteState()
     }
     else if (me)
         me->SetEmoteState(static_cast<Emote>(0));
+}
+
+void AIGroupScript::CancelCreatureMovement()
+{
+    auto StopMovement = [](Creature* creature)
+    {
+        creature->GetMotionMaster()->Clear(MOTION_SLOT_ACTIVE);
+        creature->StopMoving();
+        creature->GetMotionMaster()->MoveIdle();
+    };
+
+    if (m_group)
+    {
+        for (WorldObject* member : m_group->GetMembers(AIGroupUnit::AllUnits, AIGroupMemberType::Creature))
+            if (IsCreatureAndExists(member))
+                StopMovement(member->ToCreature());
+    }
+    else if (me)
+        StopMovement(me);
 }
 
 float AIGroupScript::GetStringIdSearchRadius(ActionSetActionHolder const& action) const
@@ -1743,7 +1762,7 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
             }
 
             if (action.Type == AI_GROUP_EMOTE_STATE)
-                ResetEmoteState();
+                CancelEmoteState();
 
             if (ShouldStopMovementForAction(action.Type))
             {
@@ -1809,7 +1828,7 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
             (activeActionSet->ActionTimer == 0 && !CanActionBeInfinite(action.Type) && !IsActionWaitable(action)))
         {
             if (action.Type == AI_GROUP_EMOTE_STATE)
-                ResetEmoteState();
+                CancelEmoteState();
 
             activeActionSet->ActionStarted = false;
             ++activeActionSet->CurrentAction;
@@ -2184,12 +2203,10 @@ void AIGroupScript::CancelActionsOnCombat()
         case ActionCancelOrRestartMethod::MovementTaxiPath:
         case ActionCancelOrRestartMethod::MovementTurnInPlace:
         case ActionCancelOrRestartMethod::MovementCircle:
-            me->GetMotionMaster()->Clear(MOTION_SLOT_ACTIVE);
-            me->StopMoving();
-            me->GetMotionMaster()->MoveIdle();
+            CancelCreatureMovement();
             break;
         case ActionCancelOrRestartMethod::MiscEmoteState:
-            ResetEmoteState();
+            CancelEmoteState();
             break;
     }
 }

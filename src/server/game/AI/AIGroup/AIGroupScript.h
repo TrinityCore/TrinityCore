@@ -97,7 +97,8 @@ class TC_GAME_API AIGroupScript
         uint32 GetActionDuration(ActionSetActionHolder const& action) const;
         float GetStringIdSearchRadius(ActionSetActionHolder const& action) const;
 
-        void ResetEmoteState();
+        void CancelEmoteState();
+        void CancelCreatureMovement();
 
         AIGroupTriggerList mTriggers;
         AIGroupObjectTriggerList mObjectTriggers;
