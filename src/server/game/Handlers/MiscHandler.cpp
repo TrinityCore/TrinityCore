@@ -234,8 +234,8 @@ void WorldSession::HandleWhoOpcode(WorldPackets::Who::WhoRequestPkt& whoRequest)
         if (request.RaceFilter >= 0 && !(request.RaceFilter & (1 << target.GetRace())))
             continue;
 
-        if (!whoRequest.Request.Areas.empty())
-            if (std::ranges::find(whoRequest.Request.Areas, int32(target.GetZoneId())) == whoRequest.Request.Areas.end())
+        if (!request.Areas.empty())
+            if (std::ranges::find(request.Areas, int32(target.GetZoneId())) == request.Areas.end())
                 continue;
 
         std::wstring const& wTargetName = target.GetWidePlayerName();

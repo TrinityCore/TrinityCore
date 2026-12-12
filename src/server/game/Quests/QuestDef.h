@@ -227,10 +227,10 @@ class TC_GAME_API Quest
         // table data accessors:
         uint32 GetQuestId() const { return _id; }
         uint32 GetQuestType() const { return _type; }
-        int32  GetZoneOrSort() const { return _zoneOrSort; }
+        int32  GetQuestLevel() const { return _level; }
         uint32 GetMinLevel() const { return _minLevel; }
         uint32 GetMaxLevel() const { return _maxLevel; }
-        int32  GetQuestLevel() const { return _level; }
+        int32  GetZoneOrSort() const { return _zoneOrSort; }
         uint32 GetQuestInfoID() const { return _questInfoID; }
         uint32 GetAllowableClasses() const { return _allowableClasses; }
         uint32 GetAllowableRaces() const { return _allowableRaces; }
@@ -353,9 +353,9 @@ class TC_GAME_API Quest
         // table data
         uint32 _id = 0;
         uint32 _type = 0;
-        int32 _zoneOrSort = 0;
-        uint32 _minLevel = 0;
         int32 _level = 0;
+        uint32 _minLevel = 0;
+        int32 _zoneOrSort = 0;
         uint32 _questInfoID = 0;
         uint32 _allowableRaces = 0;
         uint32 _requiredFactionId1 = 0;
