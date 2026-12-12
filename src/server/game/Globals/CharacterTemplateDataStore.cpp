@@ -77,20 +77,21 @@ void CharacterTemplateDataStore::LoadCharacterTemplates()
     {
         Field* fields = templates->Fetch();
 
-        CharacterTemplate templ;
-        templ.TemplateSetId = fields[0].GetUInt32();
-        templ.Name = fields[1].GetString();
-        templ.Description = fields[2].GetString();
-        templ.Level = fields[3].GetUInt8();
-        templ.Classes = std::move(characterTemplateClasses[templ.TemplateSetId]);
+        uint32 templateId = fields[0].GetUInt32();
 
-        if (templ.Classes.empty())
+        auto classes = characterTemplateClasses.extract(templateId);
+        if (!classes || classes.mapped().empty())
         {
-            TC_LOG_ERROR("sql.sql", "Character template {} does not have any classes defined in `character_template_class`. Skipped.", templ.TemplateSetId);
+            TC_LOG_ERROR("sql.sql", "Character template {} does not have any classes defined in `character_template_class`. Skipped.", templateId);
             continue;
         }
 
-        _characterTemplateStore[templ.TemplateSetId] = templ;
+        CharacterTemplate& templ = _characterTemplateStore[templateId];
+        templ.TemplateSetId = templateId;
+        templ.Name = fields[1].GetStringView();
+        templ.Description = fields[2].GetStringView();
+        templ.Level = fields[3].GetUInt8();
+        templ.Classes = std::move(classes.mapped());
     }
     while (templates->NextRow());
 
