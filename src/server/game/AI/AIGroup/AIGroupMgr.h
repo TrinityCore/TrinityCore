@@ -27,12 +27,14 @@
 #include <cmath>
 #include <initializer_list>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <unordered_map>
 
 class WorldObject;
 class GameObject;
+struct WaypointPath;
 
 // EnumeratedString's EnumID 1158 and g_groupActionsList
 enum AI_GROUP_ACTION
@@ -1188,7 +1190,8 @@ struct ActionSetActionHolder
 {
     ActionSetActionHolder() : Id(0), Index(0), Type(0), Unit(0), Point(0), Path(0), TimeA(0), MoveSpeed(0),
     StringId(""), TimeB(0), LinearPath(0), CircularPath(0), FlightPath(0), Extra0(0), Extra1(0), Extra2(0),
-    Extra3(0), Extra4(0), Flags(0), TargetType(0), TargetParam1(0), TargetParam2(0), TargetParam3(0), TargetParam4(0) { }
+    Extra3(0), Extra4(0), Flags(0), TargetType(0), TargetParam1(0), TargetParam2(0), TargetParam3(0), TargetParam4(0),
+    PathStartNode(0), RestartPath() { }
 
     uint32 Id;
     uint16 Index;
@@ -1214,6 +1217,9 @@ struct ActionSetActionHolder
     uint32 TargetParam2;
     uint32 TargetParam3;
     uint32 TargetParam4;
+
+    uint32 PathStartNode;
+    std::shared_ptr<WaypointPath> RestartPath;
 };
 
 struct ActionSetHolder
@@ -1264,7 +1270,7 @@ typedef std::vector<WorldObject*> AIGroupObjectVector;
 struct AIGroupActiveActionSet
 {
     AIGroupActiveActionSet(uint32 id, AIGroupActionSet actions, ObjectGuid invokerGuid, bool triggerActions = false) :
-        Id(id), Actions(std::move(actions)), InvokerGuid(invokerGuid), CurrentAction(0), ActionTimer(0), SuspendTimer(0),
+        Id(id), Actions(std::move(actions)), InvokerGuid(invokerGuid), CurrentAction(0), ActionTimer(0), SuspendTimer(0), LastPathNode(0),
         ActionStarted(false), IsTriggerActions(triggerActions) { }
 
     uint32 Id;
@@ -1273,6 +1279,7 @@ struct AIGroupActiveActionSet
     uint16 CurrentAction;
     uint32 ActionTimer;
     uint32 SuspendTimer;
+    uint32 LastPathNode;
     bool ActionStarted;
     bool IsTriggerActions;
 };

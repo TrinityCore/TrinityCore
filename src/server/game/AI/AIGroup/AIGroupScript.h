@@ -80,6 +80,7 @@ class TC_GAME_API AIGroupScript
     private:
         void UpdateActionSets(uint32 diff);
         void SetCurrentRunningActionSet(uint32 actionSetId);
+        void RestartPathAtLastNode(AIGroupActiveActionSet& actionSet);
         void RandomizeHealthRange(ActionTriggersHolder& holder);
         void RandomizeEnergyRange(ActionTriggersHolder& holder);
         bool ExecuteAction(ActionSetActionHolder const& action, ObjectGuid const& invokerGuid);

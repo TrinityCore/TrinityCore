@@ -155,12 +155,18 @@ void AIGroupScript::MovementInform(uint32 type, uint32 id)
 
         if (type == WAYPOINT_MOTION_TYPE)
         {
-            if (action.Type != AI_GROUP_FOLLOW_PATH)
+            if (GetActionCancelOrRestartMethod(action.Type) != ActionCancelOrRestartMethod::MovementPath)
                 return;
 
-            WaypointPath const* path = sWaypointMgr->GetPath(action.Path);
-            if (!path || path->nodes.empty() || id != path->nodes.size() - 1)
+            WaypointPath const* path = action.RestartPath && action.PathStartNode ? action.RestartPath.get() : sWaypointMgr->GetPath(action.Path);
+            if (!path || path->nodes.empty() || id >= path->nodes.size())
                 return;
+
+            activeActionSet->LastPathNode = action.PathStartNode + id + 1;
+            if (id != path->nodes.size() - 1)
+                return;
+
+            activeActionSet->Actions[activeActionSet->CurrentAction].PathStartNode = 0;
         }
         else if (type == POINT_MOTION_TYPE)
         {
@@ -651,7 +657,10 @@ bool AIGroupScript::ExecuteActionForActor(ActionSetActionHolder const& action, O
             return false;
         case AI_GROUP_FOLLOW_PATH:
             /// @todo "MoveSpeed, LinearPath, Speed Multiplier" params
-            me->GetMotionMaster()->MovePath(action.Path, false);
+            if (action.RestartPath && action.PathStartNode)
+                me->GetMotionMaster()->MovePath(*action.RestartPath, false);
+            else
+                me->GetMotionMaster()->MovePath(action.Path, false);
             return false;
         case AI_GROUP_PATROL_LINE:
             /// @todo
@@ -1771,6 +1780,9 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
             continue;
         }
 
+        if (GetActionCancelOrRestartMethod(action.Type) == ActionCancelOrRestartMethod::MovementPath && !action.PathStartNode)
+            activeActionSet->LastPathNode = 0;
+
         activeActionSet->ActionStarted = true;
         activeActionSet->ActionTimer = GetActionDuration(action);
         uint32 activeActionSetId = activeActionSet->Id;
@@ -2191,10 +2203,44 @@ void AIGroupScript::RestartActionsAtHome()
             actionSet.CurrentAction < actionSet.Actions.size() &&
             IsCancelledOnCombatAndRestartedAtHome(actionSet.Actions[actionSet.CurrentAction].Type))
         {
-            actionSet.ActionStarted = false;
-            actionSet.ActionTimer = 0;
+            switch (GetActionCancelOrRestartMethod(actionSet.Actions[actionSet.CurrentAction].Type))
+            {
+                case ActionCancelOrRestartMethod::MovementPath:
+                    RestartPathAtLastNode(actionSet);
+                    break;
+                default:
+                    actionSet.ActionStarted = false;
+                    actionSet.ActionTimer = 0;
+                    break;
+            }
         }
     }
+}
+
+void AIGroupScript::RestartPathAtLastNode(AIGroupActiveActionSet& actionSet)
+{
+    if (actionSet.CurrentAction >= actionSet.Actions.size() ||
+        GetActionCancelOrRestartMethod(actionSet.Actions[actionSet.CurrentAction].Type) != ActionCancelOrRestartMethod::MovementPath)
+        return;
+
+    ActionSetActionHolder& action = actionSet.Actions[actionSet.CurrentAction];
+    action.RestartPath.reset();
+    action.PathStartNode = 0;
+
+    if (actionSet.LastPathNode)
+    {
+        WaypointPath const* path = sWaypointMgr->GetPath(action.Path);
+        uint32 nextPathNode = actionSet.LastPathNode;
+        if (path && nextPathNode < path->nodes.size())
+        {
+            action.RestartPath = std::make_shared<WaypointPath>(*path);
+            action.RestartPath->nodes.erase(action.RestartPath->nodes.begin(), action.RestartPath->nodes.begin() + nextPathNode);
+            action.PathStartNode = nextPathNode;
+        }
+    }
+
+    actionSet.ActionStarted = false;
+    actionSet.ActionTimer = 0;
 }
 
 void AIGroupScript::NotifyTriggers(ActionTriggers trigger, WorldObject* object, uint32 triggerParam1, uint32 triggerParam2)
