@@ -1,4 +1,4 @@
-set(CLANG_EXPECTED_VERSION 18.0.0)
+set(CLANG_EXPECTED_VERSION 19.0.0)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "AppleClang")
   # apple doesnt like to do the sane thing which would be to use the same version numbering as regular clang
