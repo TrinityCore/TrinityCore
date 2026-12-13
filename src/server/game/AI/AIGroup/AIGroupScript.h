@@ -102,6 +102,32 @@ class TC_GAME_API AIGroupScript
         bool IsCancelledOnCombatAndRestartedAtHome(uint16 action) const;
         static ActionCancelOrRestartMethod GetActionCancelOrRestartMethod(uint16 action);
         bool IsActionSetPaused(AIGroupActiveActionSet const& actionSet) const;
+
+        bool IsLooping(uint32 actionSetId) const
+        {
+            return sAIGroupMgr->GetActionSetFlags(actionSetId) & uint32(ActionSetFlags::Looping);
+        }
+
+        bool IsResumable(uint32 actionSetId) const
+        {
+            return sAIGroupMgr->GetActionSetFlags(actionSetId) & uint32(ActionSetFlags::Resumable);
+        }
+
+        bool IsPausedForCombat(uint32 actionSetId) const
+        {
+            return sAIGroupMgr->GetActionSetFlags(actionSetId) & uint32(ActionSetFlags::PauseForCombat);
+        }
+
+        bool IsPausedUntilAllMembersAreDoneReturning(uint32 actionSetId) const
+        {
+            return sAIGroupMgr->GetActionSetFlags(actionSetId) & uint32(ActionSetFlags::PauseUntilAllMembersAreDoneReturning);
+        }
+
+        bool IsAllowsAllActionsWhileDead(uint32 actionSetId) const
+        {
+            return sAIGroupMgr->GetActionSetFlags(actionSetId) & uint32(ActionSetFlags::AllowAllActionsWhileDead);
+        }
+
         uint32 GetActionDuration(ActionSetActionHolder const& action) const;
         float GetStringIdSearchRadius(ActionSetActionHolder const& action) const;
 

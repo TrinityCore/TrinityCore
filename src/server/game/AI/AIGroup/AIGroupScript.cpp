@@ -195,7 +195,7 @@ void AIGroupScript::PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid,
     AIGroupMemberType const actionMemberType = m_group ? m_group->GetMainMemberType() :
         (me ? AIGroupMemberType::Creature : AIGroupMemberType::GameObject);
     if (actionMemberType == AIGroupMemberType::Creature && me && !me->IsAlive() && !allowWhileDead &&
-        !(sAIGroupMgr->GetActionSetFlags(actionSetId) & uint32(ActionSetFlags::AllowAllActionsWhileDead)))
+        !IsAllowsAllActionsWhileDead(actionSetId))
         return;
 
     AIGroupActionSet actionSet = sAIGroupMgr->GetActionSet(actionSetId);
@@ -215,7 +215,7 @@ void AIGroupScript::PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid,
     {
         for (AIGroupActiveActionSet& activeActionSet : mActionSets)
         {
-            if ((sAIGroupMgr->GetActionSetFlags(activeActionSet.Id) & uint32(ActionSetFlags::Resumable)) &&
+            if (IsResumable(activeActionSet.Id) &&
                 activeActionSet.ActionStarted && activeActionSet.CurrentAction < activeActionSet.Actions.size())
             {
                 activeActionSet.ActionInterrupted = true;
@@ -226,9 +226,9 @@ void AIGroupScript::PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid,
         CancelNonImmediateActionsForReason(ActionsCancelOrRestartReason::Priority);
     }
 
-    mActionSets.erase(std::remove_if(mActionSets.begin(), mActionSets.end(), [actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
+    mActionSets.erase(std::remove_if(mActionSets.begin(), mActionSets.end(), [this, actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
     {
-        if (sAIGroupMgr->GetActionSetFlags(activeActionSet.Id) & uint32(ActionSetFlags::Resumable))
+        if (IsResumable(activeActionSet.Id))
             return false;
 
         return actionSetPriority > sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(activeActionSet.Id)));
@@ -253,9 +253,9 @@ void AIGroupScript::PerformRandomActionSet(uint32 randomActionSetId, ObjectGuid 
 
 void AIGroupScript::TerminateActionSets()
 {
-    mActionSets.erase(std::remove_if(mActionSets.begin(), mActionSets.end(), [](AIGroupActiveActionSet const& actionSet)
+    mActionSets.erase(std::remove_if(mActionSets.begin(), mActionSets.end(), [this](AIGroupActiveActionSet const& actionSet)
     {
-        return !(sAIGroupMgr->GetActionSetFlags(actionSet.Id) & uint32(ActionSetFlags::AllowAllActionsWhileDead));
+        return !IsAllowsAllActionsWhileDead(actionSet.Id);
     }), mActionSets.end());
 
     if (mActionSets.empty())
@@ -1463,7 +1463,7 @@ bool AIGroupScript::ExecuteActionForActor(ActionSetActionHolder const& action, O
 
 void AIGroupScript::FinishActionSet(AIGroupActiveActionSet& actionSet)
 {
-    if (sAIGroupMgr->GetActionSetFlags(actionSet.Id) & uint32(ActionSetFlags::Looping))
+    if (IsLooping(actionSet.Id))
         actionSet.CurrentAction = 0;
     else
         actionSet.CurrentAction = actionSet.Actions.size();
@@ -1635,17 +1635,15 @@ bool AIGroupScript::IsActionSetPaused(AIGroupActiveActionSet const& actionSet) c
     if (actionSet.SuspendTimer)
         return true;
 
-    uint32 flags = sAIGroupMgr->GetActionSetFlags(actionSet.Id);
-    bool resumeAtHome = (flags & uint32(ActionSetFlags::PauseForCombat)) &&
-        (flags & uint32(ActionSetFlags::Resumable)) && actionSet.CurrentAction < actionSet.Actions.size() &&
+    bool resumeAtHome = IsPausedForCombat(actionSet.Id) && IsResumable(actionSet.Id) && actionSet.CurrentAction < actionSet.Actions.size() &&
         IsCancelledOnCombatAndRestartedAtHome(actionSet.Actions[actionSet.CurrentAction].Type);
 
     if (m_group)
     {
         for (WorldObject* member : m_group->GetMembers(AIGroupUnit::AllUnits, AIGroupMemberType::Creature))
             if (IsCreatureAndExists(member))
-                if ((member->ToCreature()->IsInCombat() && (flags & uint32(ActionSetFlags::PauseForCombat))) ||
-                    (member->ToCreature()->IsReturningHome() && ((flags & uint32(ActionSetFlags::PauseUntilAllMembersAreDoneReturning)) || resumeAtHome)))
+                if ((member->ToCreature()->IsInCombat() && IsPausedForCombat(actionSet.Id)) ||
+                    (member->ToCreature()->IsReturningHome() && (IsPausedUntilAllMembersAreDoneReturning(actionSet.Id) || resumeAtHome)))
                     return true;
 
         return false;
@@ -1654,8 +1652,8 @@ bool AIGroupScript::IsActionSetPaused(AIGroupActiveActionSet const& actionSet) c
     if (!me)
         return false;
 
-    return (me->IsInCombat() && (flags & uint32(ActionSetFlags::PauseForCombat))) ||
-        (me->IsReturningHome() && ((flags & uint32(ActionSetFlags::PauseUntilAllMembersAreDoneReturning)) || resumeAtHome));
+    return (me->IsInCombat() && IsPausedForCombat(actionSet.Id)) ||
+        (me->IsReturningHome() && (IsPausedUntilAllMembersAreDoneReturning(actionSet.Id) || resumeAtHome));
 }
 
 void AIGroupScript::UpdateActionSets(uint32 diff)
@@ -2224,7 +2222,7 @@ void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelOrRestartRea
         case ActionsCancelOrRestartReason::EnterCombat:
             for (AIGroupActiveActionSet const& actionSet : mActionSets)
             {
-                if (!(sAIGroupMgr->GetActionSetFlags(actionSet.Id) & uint32(ActionSetFlags::PauseForCombat)) ||
+                if (!IsPausedForCombat(actionSet.Id) ||
                     !actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
                     continue;
 
@@ -2292,14 +2290,13 @@ void AIGroupScript::RestartNonImmediateActionsForReason(ActionsCancelOrRestartRe
                 continue;
         }
 
-        uint32 flags = sAIGroupMgr->GetActionSetFlags(actionSet.Id);
-        if (!(flags & uint32(ActionSetFlags::Resumable)) || actionSet.CurrentAction >= actionSet.Actions.size())
+        if (!IsResumable(actionSet.Id) || actionSet.CurrentAction >= actionSet.Actions.size())
             continue;
 
         ActionSetActionHolder const& action = actionSet.Actions[actionSet.CurrentAction];
         ActionCancelOrRestartMethod const restartMethod = GetActionCancelOrRestartMethod(action.Type);
         if (reason == ActionsCancelOrRestartReason::CombatReturn &&
-            (!(flags & uint32(ActionSetFlags::PauseForCombat)) || !IsCancelledOnCombatAndRestartedAtHome(action.Type)))
+            (!IsPausedForCombat(actionSet.Id) || !IsCancelledOnCombatAndRestartedAtHome(action.Type)))
             continue;
 
         if (reason == ActionsCancelOrRestartReason::Priority && restartMethod == ActionCancelOrRestartMethod::None)
