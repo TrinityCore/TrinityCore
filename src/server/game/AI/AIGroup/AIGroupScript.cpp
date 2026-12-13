@@ -2179,35 +2179,30 @@ Creature* AIGroupScript::FindCreatureNear(WorldObject* searchObject, ObjectGuid:
 
 void AIGroupScript::CancelActionsOnCombat()
 {
-    if (!me || !me->currentRunningActionSet)
-        return;
-
-    auto actionSet = std::find_if(mActionSets.begin(), mActionSets.end(), [this](AIGroupActiveActionSet const& candidate)
+    for (AIGroupActiveActionSet const& actionSet : mActionSets)
     {
-        return candidate.Id == me->currentRunningActionSet;
-    });
-    if (actionSet == mActionSets.end() || !(sAIGroupMgr->GetActionSetFlags(actionSet->Id) & uint32(ActionSetFlags::PauseForCombat)) ||
-        !actionSet->ActionStarted || actionSet->CurrentAction >= actionSet->Actions.size())
-        return;
+        if (!(sAIGroupMgr->GetActionSetFlags(actionSet.Id) & uint32(ActionSetFlags::PauseForCombat)) ||
+            !actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
+            continue;
 
-    ActionCancelOrRestartMethod cancelMethod = GetActionCancelOrRestartMethod(actionSet->Actions[actionSet->CurrentAction].Type);
-    switch (cancelMethod)
-    {
-        case ActionCancelOrRestartMethod::None:
-            break;
-        case ActionCancelOrRestartMethod::MovementPoint:
-        case ActionCancelOrRestartMethod::MovementWander:
-        case ActionCancelOrRestartMethod::MovementFollow:
-        case ActionCancelOrRestartMethod::MovementPath:
-        case ActionCancelOrRestartMethod::MovementJump:
-        case ActionCancelOrRestartMethod::MovementTaxiPath:
-        case ActionCancelOrRestartMethod::MovementTurnInPlace:
-        case ActionCancelOrRestartMethod::MovementCircle:
-            CancelCreatureMovement();
-            break;
-        case ActionCancelOrRestartMethod::MiscEmoteState:
-            CancelEmoteState();
-            break;
+        switch (GetActionCancelOrRestartMethod(actionSet.Actions[actionSet.CurrentAction].Type))
+        {
+            case ActionCancelOrRestartMethod::None:
+                break;
+            case ActionCancelOrRestartMethod::MovementPoint:
+            case ActionCancelOrRestartMethod::MovementWander:
+            case ActionCancelOrRestartMethod::MovementFollow:
+            case ActionCancelOrRestartMethod::MovementPath:
+            case ActionCancelOrRestartMethod::MovementJump:
+            case ActionCancelOrRestartMethod::MovementTaxiPath:
+            case ActionCancelOrRestartMethod::MovementTurnInPlace:
+            case ActionCancelOrRestartMethod::MovementCircle:
+                CancelCreatureMovement();
+                break;
+            case ActionCancelOrRestartMethod::MiscEmoteState:
+                CancelEmoteState();
+                break;
+        }
     }
 }
 
