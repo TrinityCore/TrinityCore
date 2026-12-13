@@ -64,7 +64,7 @@ void AIGroupCreature::UpdateAI(uint32 diff)
 
 void AIGroupCreature::JustEngagedWith(Unit* enemy)
 {
-    GetScript()->CancelActionsOnCombat();
+    GetScript()->CancelNonImmediateActionsForReason(ActionsCancelReason::EnterCombat);
     GetScript()->NotifyTriggers(ActionTriggers::OnEnterCombat, enemy);
 }
 
