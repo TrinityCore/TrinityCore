@@ -207,6 +207,12 @@ void AIGroupScript::PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid,
             return;
 
     uint8 actionSetPriority = sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(actionSetId)));
+    if (!mActionSets.empty() && std::all_of(mActionSets.begin(), mActionSets.end(), [actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
+    {
+        return actionSetPriority > sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(activeActionSet.Id)));
+    }))
+        CancelNonImmediateActionsForReason(ActionsCancelReason::Priority);
+
     mActionSets.erase(std::remove_if(mActionSets.begin(), mActionSets.end(), [actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
     {
         if (sAIGroupMgr->GetActionSetFlags(activeActionSet.Id) & uint32(ActionSetFlags::Resumable))
@@ -2186,6 +2192,32 @@ void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelReason reaso
             {
                 if (!(sAIGroupMgr->GetActionSetFlags(actionSet.Id) & uint32(ActionSetFlags::PauseForCombat)) ||
                     !actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
+                    continue;
+
+                switch (GetActionCancelOrRestartMethod(actionSet.Actions[actionSet.CurrentAction].Type))
+                {
+                    case ActionCancelOrRestartMethod::None:
+                        break;
+                    case ActionCancelOrRestartMethod::MovementPoint:
+                    case ActionCancelOrRestartMethod::MovementWander:
+                    case ActionCancelOrRestartMethod::MovementFollow:
+                    case ActionCancelOrRestartMethod::MovementPath:
+                    case ActionCancelOrRestartMethod::MovementJump:
+                    case ActionCancelOrRestartMethod::MovementTaxiPath:
+                    case ActionCancelOrRestartMethod::MovementTurnInPlace:
+                    case ActionCancelOrRestartMethod::MovementCircle:
+                        CancelCreatureMovement();
+                        break;
+                    case ActionCancelOrRestartMethod::MiscEmoteState:
+                        CancelEmoteState();
+                        break;
+                }
+            }
+            break;
+        case ActionsCancelReason::Priority:
+            for (AIGroupActiveActionSet const& actionSet : mActionSets)
+            {
+                if (!actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
                     continue;
 
                 switch (GetActionCancelOrRestartMethod(actionSet.Actions[actionSet.CurrentAction].Type))
