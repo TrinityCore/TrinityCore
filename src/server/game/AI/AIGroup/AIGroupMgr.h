@@ -1271,7 +1271,7 @@ struct AIGroupActiveActionSet
 {
     AIGroupActiveActionSet(uint32 id, AIGroupActionSet actions, ObjectGuid invokerGuid, bool triggerActions = false) :
         Id(id), Actions(std::move(actions)), InvokerGuid(invokerGuid), CurrentAction(0), ActionTimer(0), SuspendTimer(0), LastPathNode(0),
-        ActionStarted(false), IsTriggerActions(triggerActions) { }
+        ActionStarted(false), ActionInterrupted(false), InterruptedAction(0), IsTriggerActions(triggerActions) { }
 
     uint32 Id;
     AIGroupActionSet Actions;
@@ -1281,6 +1281,8 @@ struct AIGroupActiveActionSet
     uint32 SuspendTimer;
     uint32 LastPathNode;
     bool ActionStarted;
+    bool ActionInterrupted;
+    uint16 InterruptedAction;
     bool IsTriggerActions;
 };
 

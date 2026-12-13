@@ -64,7 +64,7 @@ void AIGroupCreature::UpdateAI(uint32 diff)
 
 void AIGroupCreature::JustEngagedWith(Unit* enemy)
 {
-    GetScript()->CancelNonImmediateActionsForReason(ActionsCancelReason::EnterCombat);
+    GetScript()->CancelNonImmediateActionsForReason(ActionsCancelOrRestartReason::EnterCombat);
     GetScript()->NotifyTriggers(ActionTriggers::OnEnterCombat, enemy);
 }
 
@@ -120,7 +120,7 @@ void AIGroupCreature::OnSpellCast(SpellInfo const* spellInfo)
 
 void AIGroupCreature::JustReachedHome()
 {
-    GetScript()->RestartActionsAtHome();
+    GetScript()->RestartNonImmediateActionsForReason(ActionsCancelOrRestartReason::CombatReturn);
     GetScript()->NotifyTriggers(ActionTriggers::OnCombatReturn);
 }
 

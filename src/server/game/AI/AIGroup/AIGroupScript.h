@@ -39,11 +39,12 @@ enum class ActionCancelOrRestartMethod : uint8
     MiscEmoteState              = 9
 };
 
-enum class ActionsCancelReason : uint8
+enum class ActionsCancelOrRestartReason : uint8
 {
     None                        = 0,
     EnterCombat                 = 1,
-    Priority                    = 2
+    CombatReturn                = 2,
+    Priority                    = 3
 };
 
 class TC_GAME_API AIGroupScript
@@ -61,8 +62,8 @@ class TC_GAME_API AIGroupScript
         void UpdateTimer(ActionTriggersHolder& holder, uint32 const diff);
         void OnUpdate(const uint32 diff);
         void MovementInform(uint32 type, uint32 id);
-        void CancelNonImmediateActionsForReason(ActionsCancelReason reason);
-        void RestartActionsAtHome();
+        void CancelNonImmediateActionsForReason(ActionsCancelOrRestartReason reason);
+        void RestartNonImmediateActionsForReason(ActionsCancelOrRestartReason reason, uint32 actionSetId = 0);
         void PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid = ObjectGuid::Empty, bool triggerActions = false, bool allowWhileDead = false);
         void PerformRandomActionSet(uint32 randomActionSetId, ObjectGuid invokerGuid = ObjectGuid::Empty);
         void TerminateActionSets();

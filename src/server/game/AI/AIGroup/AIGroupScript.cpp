@@ -207,11 +207,24 @@ void AIGroupScript::PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid,
             return;
 
     uint8 actionSetPriority = sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(actionSetId)));
-    if (!mActionSets.empty() && std::all_of(mActionSets.begin(), mActionSets.end(), [actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
+    bool const preemptsActiveActionSets = !mActionSets.empty() && std::all_of(mActionSets.begin(), mActionSets.end(), [actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
     {
         return actionSetPriority > sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(activeActionSet.Id)));
-    }))
-        CancelNonImmediateActionsForReason(ActionsCancelReason::Priority);
+    });
+    if (preemptsActiveActionSets)
+    {
+        for (AIGroupActiveActionSet& activeActionSet : mActionSets)
+        {
+            if ((sAIGroupMgr->GetActionSetFlags(activeActionSet.Id) & uint32(ActionSetFlags::Resumable)) &&
+                activeActionSet.ActionStarted && activeActionSet.CurrentAction < activeActionSet.Actions.size())
+            {
+                activeActionSet.ActionInterrupted = true;
+                activeActionSet.InterruptedAction = activeActionSet.CurrentAction;
+            }
+        }
+
+        CancelNonImmediateActionsForReason(ActionsCancelOrRestartReason::Priority);
+    }
 
     mActionSets.erase(std::remove_if(mActionSets.begin(), mActionSets.end(), [actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
     {
@@ -1675,6 +1688,9 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
         return;
     }
 
+    if (activeActionSet->ActionInterrupted)
+        RestartNonImmediateActionsForReason(ActionsCancelOrRestartReason::Priority, activeActionSet->Id);
+
     SetCurrentRunningActionSet(activeActionSet->Id);
 
     enum class PauseReason
@@ -1845,13 +1861,31 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
     }
 
     FinishActionSet(*activeActionSet);
-    uint32 activeActionSetId = activeActionSet->Id;
     mActionSets.erase(std::remove_if(mActionSets.begin(), mActionSets.end(), [](AIGroupActiveActionSet const& actionSet)
     {
         return actionSet.CurrentAction >= actionSet.Actions.size();
     }), mActionSets.end());
 
-    SetCurrentRunningActionSet(mActionSets.empty() ? 0 : activeActionSetId);
+    uint32 currentActionSetId = 0;
+    if (!mActionSets.empty())
+    {
+        auto nextActiveActionSet = std::max_element(mActionSets.begin(), mActionSets.end(), [this](AIGroupActiveActionSet const& left, AIGroupActiveActionSet const& right)
+        {
+            if (IsActionSetPaused(left))
+                return !IsActionSetPaused(right);
+
+            if (IsActionSetPaused(right))
+                return false;
+
+            return sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(left.Id))) <
+                sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(right.Id)));
+        });
+
+        if (!IsActionSetPaused(*nextActiveActionSet))
+            currentActionSetId = nextActiveActionSet->Id;
+    }
+
+    SetCurrentRunningActionSet(currentActionSetId);
 }
 
 void AIGroupScript::SetCurrentRunningActionSet(uint32 actionSetId)
@@ -2183,11 +2217,11 @@ Creature* AIGroupScript::FindCreatureNear(WorldObject* searchObject, ObjectGuid:
     return creatureItr != bounds.second ? creatureItr->second : bounds.first->second;
 }
 
-void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelReason reason)
+void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelOrRestartReason reason)
 {
     switch (reason)
     {
-        case ActionsCancelReason::EnterCombat:
+        case ActionsCancelOrRestartReason::EnterCombat:
             for (AIGroupActiveActionSet const& actionSet : mActionSets)
             {
                 if (!(sAIGroupMgr->GetActionSetFlags(actionSet.Id) & uint32(ActionSetFlags::PauseForCombat)) ||
@@ -2214,8 +2248,8 @@ void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelReason reaso
                 }
             }
             break;
-        case ActionsCancelReason::Priority:
-            for (AIGroupActiveActionSet const& actionSet : mActionSets)
+        case ActionsCancelOrRestartReason::Priority:
+            for (AIGroupActiveActionSet& actionSet : mActionSets)
             {
                 if (!actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
                     continue;
@@ -2243,26 +2277,44 @@ void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelReason reaso
     }
 }
 
-void AIGroupScript::RestartActionsAtHome()
+void AIGroupScript::RestartNonImmediateActionsForReason(ActionsCancelOrRestartReason reason, uint32 actionSetId)
 {
     for (AIGroupActiveActionSet& actionSet : mActionSets)
     {
-        uint32 flags = sAIGroupMgr->GetActionSetFlags(actionSet.Id);
-        if ((flags & uint32(ActionSetFlags::PauseForCombat)) && (flags & uint32(ActionSetFlags::Resumable)) &&
-            actionSet.CurrentAction < actionSet.Actions.size() &&
-            IsCancelledOnCombatAndRestartedAtHome(actionSet.Actions[actionSet.CurrentAction].Type))
+        if (actionSetId && actionSet.Id != actionSetId)
+            continue;
+
+        if (reason == ActionsCancelOrRestartReason::Priority)
         {
-            switch (GetActionCancelOrRestartMethod(actionSet.Actions[actionSet.CurrentAction].Type))
-            {
-                case ActionCancelOrRestartMethod::MovementPath:
-                    RestartPathAtLastNode(actionSet);
-                    break;
-                default:
-                    actionSet.ActionStarted = false;
-                    actionSet.ActionTimer = 0;
-                    break;
-            }
+            bool const interruptedActionIsCurrent = actionSet.ActionInterrupted && actionSet.InterruptedAction == actionSet.CurrentAction;
+            actionSet.ActionInterrupted = false;
+            if (!interruptedActionIsCurrent || !actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
+                continue;
         }
+
+        uint32 flags = sAIGroupMgr->GetActionSetFlags(actionSet.Id);
+        if (!(flags & uint32(ActionSetFlags::Resumable)) || actionSet.CurrentAction >= actionSet.Actions.size())
+            continue;
+
+        ActionSetActionHolder const& action = actionSet.Actions[actionSet.CurrentAction];
+        ActionCancelOrRestartMethod const restartMethod = GetActionCancelOrRestartMethod(action.Type);
+        if (reason == ActionsCancelOrRestartReason::CombatReturn &&
+            (!(flags & uint32(ActionSetFlags::PauseForCombat)) || !IsCancelledOnCombatAndRestartedAtHome(action.Type)))
+            continue;
+
+        if (reason == ActionsCancelOrRestartReason::Priority && restartMethod == ActionCancelOrRestartMethod::None)
+            continue;
+
+        if (restartMethod == ActionCancelOrRestartMethod::MovementPath)
+            RestartPathAtLastNode(actionSet);
+        else
+        {
+            actionSet.ActionStarted = false;
+            actionSet.ActionTimer = 0;
+        }
+
+        actionSet.ActionInterrupted = false;
+
     }
 }
 
