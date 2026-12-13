@@ -167,7 +167,7 @@ CreatureModel const* CreatureTemplate::GetFirstVisibleModel() const
 
 void CreatureTemplate::InitializeQueryData()
 {
-    QueryData = std::make_unique<WorldPacket[]>(TOTAL_LOCALES);
+    QueryData = std::make_unique<std::vector<uint8>[]>(TOTAL_LOCALES);
 
     for (uint8 loc = LOCALE_enUS; loc < TOTAL_LOCALES; ++loc)
     {
@@ -178,17 +178,11 @@ void CreatureTemplate::InitializeQueryData()
     }
 }
 
-WorldPacket CreatureTemplate::BuildQueryData(LocaleConstant loc, Difficulty difficulty) const
+std::vector<uint8> CreatureTemplate::BuildQueryData(LocaleConstant loc, Difficulty difficulty) const
 {
     CreatureDifficulty const* creatureDifficulty = GetDifficulty(difficulty);
 
-    WorldPackets::Query::QueryCreatureResponse queryTemp;
-
-    queryTemp.CreatureID = Entry;
-
-    queryTemp.Allow = true;
-
-    WorldPackets::Query::CreatureStats& stats = queryTemp.Stats;
+    WorldPackets::Query::CreatureStats stats;
 
     stats.Leader = RacialLeader;
 
@@ -241,9 +235,10 @@ WorldPacket CreatureTemplate::BuildQueryData(LocaleConstant loc, Difficulty diff
             ObjectMgr::GetLocaleString(creatureLocale->TitleAlt, loc, stats.TitleAlt);
         }
 
-    queryTemp.Write();
-    queryTemp.ShrinkToFit();
-    return queryTemp.Move();
+    ByteBuffer queryTemp;
+    queryTemp << stats;
+    queryTemp.shrink_to_fit();
+    return std::move(queryTemp).Release();
 }
 
 CreatureDifficulty const* CreatureTemplate::GetDifficulty(Difficulty difficulty) const

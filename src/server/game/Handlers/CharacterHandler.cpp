@@ -802,6 +802,13 @@ void WorldSession::HandleCharCreateOpcode(WorldPackets::Character::CreateCharact
         return;
     }
 
+    // surnames are not supported in this game version
+    if (!charCreate.CreateInfo->Surname.empty())
+    {
+        SendCharCreate(CHAR_NAME_FAILURE);
+        return;
+    }
+
     if (charCreate.CreateInfo->TimerunningSeasonID)
     {
         SendCharCreate(CHAR_CREATE_TIMERUNNING);
@@ -1654,6 +1661,13 @@ void WorldSession::HandleCheckCharacterNameAvailability(WorldPackets::Character:
     if (!HasPermission(rbac::RBAC_PERM_SKIP_CHECK_CHARACTER_CREATION_RESERVEDNAME) && sObjectMgr->IsReservedName(checkCharacterNameAvailability.Name))
     {
         SendPacket(WorldPackets::Character::CheckCharacterNameAvailabilityResult(checkCharacterNameAvailability.SequenceIndex, CHAR_NAME_RESERVED).Write());
+        return;
+    }
+
+    // surnames are not supported in this game version
+    if (!checkCharacterNameAvailability.Surname.empty())
+    {
+        SendPacket(WorldPackets::Character::CheckCharacterNameAvailabilityResult(checkCharacterNameAvailability.SequenceIndex, CHAR_NAME_FAILURE).Write());
         return;
     }
 
@@ -2747,7 +2761,8 @@ void WorldSession::HandleRandomizeCharNameOpcode(WorldPackets::Character::Genera
 
     WorldPackets::Character::GenerateRandomCharacterNameResult result;
     result.Success = true;
-    result.Name = sDB2Manager.GetNameGenEntry(packet.Race, packet.Sex);
+    result.Name = sDB2Manager.GetNameGenEntry(packet.Race, packet.Sex, NameType::Name);
+    result.Surname = sDB2Manager.GetNameGenEntry(packet.Race, packet.Sex, NameType::Surname);
 
     SendPacket(result.Write());
 }
@@ -2953,6 +2968,7 @@ void WorldSession::SendCharRename(ResponseCodes result, WorldPackets::Character:
     WorldPackets::Character::CharacterRenameResult packet;
     packet.Result = result;
     packet.Name = renameInfo->NewName;
+    packet.Surname = renameInfo->NewSurname;
     if (result == RESPONSE_SUCCESS)
         packet.Guid = renameInfo->Guid;
 
@@ -2985,6 +3001,7 @@ void WorldSession::SendCharFactionChange(ResponseCodes result, WorldPackets::Cha
     {
         packet.Display.emplace();
         packet.Display->Name = factionChangeInfo->Name;
+        packet.Display->Surname = factionChangeInfo->Surname;
         packet.Display->SexID = factionChangeInfo->SexID;
         packet.Display->Customizations = &factionChangeInfo->Customizations;
         packet.Display->RaceID = factionChangeInfo->RaceID;

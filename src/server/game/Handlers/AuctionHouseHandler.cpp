@@ -177,12 +177,14 @@ void WorldSession::HandleAuctionGetCommodityQuote(WorldPackets::AuctionHouse::Au
 
     WorldPackets::AuctionHouse::AuctionGetCommodityQuoteResult commodityQuoteResult;
 
-    if (CommodityQuote const* quote = auctionHouse->CreateCommodityQuote(_player, getCommodityQuote.ItemID, getCommodityQuote.Quantity))
+    if (std::expected<CommodityQuote const*, AuctionHouseError> quote = auctionHouse->CreateCommodityQuote(_player, getCommodityQuote.ItemID, getCommodityQuote.Quantity))
     {
-        commodityQuoteResult.TotalPrice = quote->TotalPrice;
-        commodityQuoteResult.Quantity = quote->Quantity;
-        commodityQuoteResult.QuoteDuration = std::chrono::duration_cast<Milliseconds>(quote->ValidTo - GameTime::Now());
+        commodityQuoteResult.TotalPrice = (*quote)->TotalPrice;
+        commodityQuoteResult.Quantity = (*quote)->Quantity;
+        commodityQuoteResult.QuoteDuration = std::chrono::duration_cast<Milliseconds>((*quote)->ValidTo - GameTime::Now());
     }
+    else
+        commodityQuoteResult.Error = quote.error();
 
     commodityQuoteResult.ItemID = getCommodityQuote.ItemID;
     commodityQuoteResult.DesiredDelay = uint32(throttle.DelayUntilNext.count());

@@ -2141,6 +2141,14 @@ enum class MountFlags : int32
 
 DEFINE_ENUM_FLAG(MountFlags);
 
+enum class NameType : uint8
+{
+    Name    = 0,
+    Surname = 1,
+
+    Max
+};
+
 enum class PathPropertyIndex : uint8
 {
     UseNewLiquidGenerateCode    = 0,
@@ -2305,7 +2313,9 @@ enum class PlayerInteractionType : int32
     OpenNeighborhoodCharterConfirmation = 77,
     OpenHouseFinder                     = 78,
     TieredEntrance                      = 79,
-    RewardsShop                         = 80,
+    PetUntrainer                        = 80,
+    RewardsShop                         = 81,
+    TrainingRoomConsole                 = 82,
 };
 
 enum class PowerTypeFlags : int32
@@ -2654,6 +2664,10 @@ enum class TransmogOutfitSlotOption : uint8
     ArtifactSpecTwo     = 9,
     ArtifactSpecThree   = 10,
     ArtifactSpecFour    = 11,
+    ArmorCloth          = 12,
+    ArmorLeather        = 13,
+    ArmorMail           = 14,
+    ArmorPlate          = 15,
 
     Max
 };
@@ -2729,6 +2743,9 @@ enum class TransmogSituationTrigger : uint8
     EquipmentSet    = 6,
     Forms           = 7,
     EventOutfit     = 8,
+    Weather         = 9,
+    TimeOfDay       = 10,
+    SettingsUpdate  = 11,
 
     Max
 };
@@ -2844,17 +2861,19 @@ enum class TraitCombatConfigFlags : int32
     None                = 0x0,
     ActiveForSpec       = 0x1,
     StarterBuild        = 0x2,
-    SharedActionBars    = 0x4
+    SharedActionBars    = 0x4,
+    SecondarySpec       = 0x8
 };
 
 DEFINE_ENUM_FLAG(TraitCombatConfigFlags);
 
 enum class TraitCondFlags : int32
 {
-    None            = 0x0,
-    IsGate          = 0x1,
-    IsAlwaysMet     = 0x2,
-    IsSufficient    = 0x4,
+    None                        = 0x0,
+    IsGate                      = 0x1,
+    IsAlwaysMet                 = 0x2,
+    IsSufficient                = 0x4,
+    SuppressGrantIfPurchased    = 0x8
 };
 
 DEFINE_ENUM_FLAG(TraitCondFlags);

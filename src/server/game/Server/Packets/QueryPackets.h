@@ -29,6 +29,7 @@
 #include "SharedDefines.h"
 #include "UnitDefines.h"
 #include <array>
+#include <variant>
 
 class Player;
 struct QuestPOIData;
@@ -45,7 +46,7 @@ namespace WorldPackets
 
             void Read() override;
 
-            uint32 CreatureID = 0;
+            Array<uint32, 64> CreatureIDs;
         };
 
         struct CreatureXDisplay
@@ -89,6 +90,23 @@ namespace WorldPackets
             std::array<std::string_view, 4> NameAlt = { };
         };
 
+        ByteBuffer& operator<<(ByteBuffer& data, CreatureStats const& stats);
+
+        struct CreatureQueryResult
+        {
+            CreatureQueryResult() = default;
+            CreatureQueryResult(uint32 creatureId, std::span<uint8 const> cachedStats)
+                : CreatureID(creatureId), SerializedStats(cachedStats) { }
+            CreatureQueryResult(uint32 creatureId, std::vector<uint8>&& stats)
+                : CreatureID(creatureId), SerializedStats(std::move(stats)) { }
+            CreatureQueryResult(uint32 creatureId, uint8 result)
+                : CreatureID(creatureId), Result(result) { }
+
+            uint32 CreatureID = 0;
+            uint8 Result = 0;
+            std::variant<std::span<uint8 const>, std::vector<uint8>> SerializedStats;
+        };
+
         class QueryCreatureResponse final : public ServerPacket
         {
         public:
@@ -96,9 +114,7 @@ namespace WorldPackets
 
             WorldPacket const* Write() override;
 
-            bool Allow = false;
-            CreatureStats Stats;
-            uint32 CreatureID = 0;
+            std::vector<CreatureQueryResult> Results;
         };
 
         class QueryPlayerNames final : public ClientPacket
@@ -120,6 +136,8 @@ namespace WorldPackets
             ObjectGuid BnetAccountID;
             ObjectGuid GuidActual;
             std::string Name;
+            std::string Surname;
+            std::string Unknown1217;
             uint64 GuildClubMemberID = 0;   // same as bgs.protocol.club.v1.MemberId.unique_id
             uint32 VirtualRealmAddress = 0;
             uint8 Race = RACE_NONE;

@@ -66,7 +66,7 @@ void CharacterTemplateDataStore::LoadCharacterTemplates()
         TC_LOG_INFO("server.loading", ">> Loaded 0 character template classes. DB table `character_template_class` is empty.");
     }
 
-    QueryResult templates = WorldDatabase.Query("SELECT Id, Name, Description, Level FROM character_template");
+    QueryResult templates = WorldDatabase.Query("SELECT Id, Purpose, Name, Description, Level FROM character_template");
     if (!templates)
     {
         TC_LOG_INFO("server.loading", ">> Loaded 0 character templates. DB table `character_template` is empty.");
@@ -88,9 +88,10 @@ void CharacterTemplateDataStore::LoadCharacterTemplates()
 
         CharacterTemplate& templ = _characterTemplateStore[templateId];
         templ.TemplateSetId = templateId;
-        templ.Name = fields[1].GetStringView();
-        templ.Description = fields[2].GetStringView();
-        templ.Level = fields[3].GetUInt8();
+        templ.Purpose = fields[1].GetUInt32();
+        templ.Name = fields[2].GetStringView();
+        templ.Description = fields[3].GetStringView();
+        templ.Level = fields[4].GetUInt8();
         templ.Classes = std::move(classes.mapped());
     }
     while (templates->NextRow());

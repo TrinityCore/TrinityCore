@@ -89,7 +89,7 @@ void WorldSession::HandleWhoOpcode(WorldPackets::Who::WhoRequestPkt& whoRequest)
 
     TC_LOG_DEBUG("network", "WorldSession::HandleWhoOpcode: MinLevel: {}, MaxLevel: {}, Name: {} (VirtualRealmName: {}), Guild: {} (GuildVirtualRealmName: {}), RaceFilter: 0x{:X}{:08X}, ClassFilter: {}, Areas: {}, Words: {}.",
         request.MinLevel, request.MaxLevel, request.Name, request.VirtualRealmName, request.Guild, request.GuildVirtualRealmName,
-        request.RaceFilter.RawValue[1], request.RaceFilter.RawValue[0], request.ClassFilter, whoRequest.Areas.size(), request.Words.size());
+        request.RaceFilter.RawValue[1], request.RaceFilter.RawValue[0], request.ClassFilter, request.Areas.size(), request.Words.size());
 
     /// @todo: handle following packet values
     /// VirtualRealmNames
@@ -161,8 +161,8 @@ void WorldSession::HandleWhoOpcode(WorldPackets::Who::WhoRequestPkt& whoRequest)
         if (!request.RaceFilter.HasRace(target.GetRace()))
             continue;
 
-        if (!whoRequest.Areas.empty())
-            if (std::ranges::find(whoRequest.Areas, int32(target.GetZoneId())) == whoRequest.Areas.end())
+        if (!request.Areas.empty())
+            if (std::ranges::find(request.Areas, int32(target.GetZoneId())) == request.Areas.end())
                 continue;
 
         std::wstring const& wTargetName = target.GetWidePlayerName();

@@ -173,12 +173,12 @@ WorldPacket const* TrainerList::Write()
     for (TrainerListSpell const& spell : Spells)
     {
         _worldPacket << int32(spell.SpellID);
+        _worldPacket << int32(spell.Usable);
         _worldPacket << uint32(spell.MoneyCost);
+        _worldPacket << uint8(spell.ReqLevel);
         _worldPacket << uint32(spell.ReqSkillLine);
         _worldPacket << uint32(spell.ReqSkillRank);
         _worldPacket.append(spell.ReqAbility.data(), spell.ReqAbility.size());
-        _worldPacket << uint8(spell.Usable);
-        _worldPacket << uint8(spell.ReqLevel);
     }
 
     _worldPacket << SizedString::BitsSize<11>(Greeting);
