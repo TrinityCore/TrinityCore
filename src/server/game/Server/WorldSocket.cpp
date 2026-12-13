@@ -63,7 +63,7 @@ std::array<uint8, 32> const WorldSocket::EncryptionKeySeed = { 0x71, 0xC9, 0xED,
 
 WorldSocket::WorldSocket(Trinity::Net::IoContextTcpSocket&& socket) : BaseSocket(std::move(socket)),
     _type(CONNECTION_TYPE_REALM), _key(0), _serverChallenge(), _sessionKey(), _encryptKey(), _OverSpeedPings(0),
-    _worldSession(nullptr), _authed(false), _canRequestHotfixes(true), _headerBuffer(sizeof(IncomingPacketHeader)), _sendBufferSize(4096), _compressionStream(nullptr)
+    _worldSession(nullptr), _authState(AuthState::None), _canRequestHotfixes(true), _headerBuffer(sizeof(IncomingPacketHeader)), _sendBufferSize(4096), _compressionStream(nullptr)
 {
 }
 
@@ -253,6 +253,7 @@ void WorldSocket::SendAuthSession()
     memcpy(challenge.DosChallenge.data(), Trinity::Crypto::GetRandomBytes<32>().data(), 32);
     challenge.DosZeroBits = 1;
 
+    _authState = AuthState::WaitingForClientAuth;
     SendPacketAndLogOpcode(*challenge.Write());
 }
 
@@ -331,7 +332,6 @@ void WorldSocket::SetWorldSession(WorldSession* session)
 {
     std::scoped_lock sessionGuard(_worldSessionLock);
     _worldSession = session;
-    _authed = true;
 }
 
 bool WorldSocket::ReadHeaderHandler()
@@ -404,11 +404,11 @@ WorldSocket::ReadDataHandlerResult WorldSocket::ReadDataHandler()
         case CMSG_AUTH_SESSION:
         {
             LogOpcodeText(opcode, sessionGuard);
-            if (_authed)
+            if (_authState != AuthState::WaitingForClientAuth)
             {
                 // locking just to safely log offending user is probably overkill but we are disconnecting him anyway
                 if (sessionGuard.try_lock())
-                    TC_LOG_ERROR("network", "WorldSocket::ProcessIncoming: received duplicate CMSG_AUTH_SESSION from {}", _worldSession->GetPlayerInfo());
+                    TC_LOG_ERROR("network", "WorldSocket::ProcessIncoming: received unexpected CMSG_AUTH_SESSION from {}", GetRemoteIpAddress());
                 return ReadDataHandlerResult::Error;
             }
 
@@ -424,11 +424,11 @@ WorldSocket::ReadDataHandlerResult WorldSocket::ReadDataHandler()
         case CMSG_AUTH_CONTINUED_SESSION:
         {
             LogOpcodeText(opcode, sessionGuard);
-            if (_authed)
+            if (_authState != AuthState::WaitingForClientAuth)
             {
                 // locking just to safely log offending user is probably overkill but we are disconnecting him anyway
                 if (sessionGuard.try_lock())
-                    TC_LOG_ERROR("network", "WorldSocket::ProcessIncoming: received duplicate CMSG_AUTH_CONTINUED_SESSION from {}", _worldSession->GetPlayerInfo());
+                    TC_LOG_ERROR("network", "WorldSocket::ProcessIncoming: received unexpected CMSG_AUTH_CONTINUED_SESSION from {}", _worldSession->GetPlayerInfo());
                 return ReadDataHandlerResult::Error;
             }
 
@@ -475,6 +475,13 @@ WorldSocket::ReadDataHandlerResult WorldSocket::ReadDataHandler()
         }
         case CMSG_ENTER_ENCRYPTED_MODE_ACK:
             LogOpcodeText(opcode, sessionGuard);
+
+            if (_authState != AuthState::WaitingForClientEncryptionAck)
+            {
+                TC_LOG_ERROR("network", "WorldSocket::ReadDataHandler: received unexpected CMSG_ENTER_ENCRYPTED_MODE_ACK from {}", GetRemoteIpAddress());
+                return ReadDataHandlerResult::Error;
+            }
+            _authState = AuthState::Authed;
             HandleEnterEncryptedModeAck();
             break;
         case CMSG_HOTFIX_REQUEST:
@@ -891,7 +898,6 @@ void WorldSocket::HandleAuthSessionCallback(std::shared_ptr<WorldPackets::Auth::
     // At this point, we can safely hook a successful login
     sScriptMgr->OnAccountLogin(account.Game.Id);
 
-    _authed = true;
     _worldSession = new WorldSession(account.Game.Id, std::move(*joinTicket->mutable_gameaccount()), account.BattleNet.Id,
         static_pointer_cast<WorldSocket>(shared_from_this()), account.Game.Security, account.Game.Expansion, mutetime,
         account.Game.OS, account.Game.TimezoneOffset, account.Game.Build, buildVariant, account.Game.Locale,
@@ -901,7 +907,6 @@ void WorldSocket::HandleAuthSessionCallback(std::shared_ptr<WorldPackets::Auth::
     {
         LoadSessionPermissionsCallback(std::move(result));
     }));
-    AsyncRead(Trinity::Net::InvokeReadHandlerCallback<WorldSocket>{ .Socket = this });
 }
 
 void WorldSocket::LoadSessionPermissionsCallback(PreparedQueryResult result)
@@ -909,7 +914,9 @@ void WorldSocket::LoadSessionPermissionsCallback(PreparedQueryResult result)
     // RBAC must be loaded before adding session to check for skip queue permission
     _worldSession->GetRBACData()->LoadFromDBCallback(result);
 
+    _authState = AuthState::WaitingForClientEncryptionAck;
     SendPacketAndLogOpcode(*WorldPackets::Auth::EnterEncryptedMode(_encryptKey, true).Write());
+    AsyncRead(Trinity::Net::InvokeReadHandlerCallback<WorldSocket>{ .Socket = this });
 }
 
 void WorldSocket::HandleAuthContinuedSession(std::shared_ptr<WorldPackets::Auth::AuthContinuedSession> authSession)
@@ -975,6 +982,7 @@ void WorldSocket::HandleAuthContinuedSessionCallback(std::shared_ptr<WorldPacket
     // only first 32 bytes of the hmac are used
     memcpy(_encryptKey.data(), encryptKeyGen.GetDigest().data(), 32);
 
+    _authState = AuthState::WaitingForClientEncryptionAck;
     SendPacketAndLogOpcode(*WorldPackets::Auth::EnterEncryptedMode(_encryptKey, true).Write());
     AsyncRead(Trinity::Net::InvokeReadHandlerCallback<WorldSocket>{ .Socket = this });
 }
