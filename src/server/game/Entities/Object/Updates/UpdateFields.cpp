@@ -264,7 +264,7 @@ void ItemData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteB
         }
     }
     data << uint32(DynamicFlags);
-    for (uint32 i = 0; i < 13; ++i)
+    for (uint32 i = 0; i < 14; ++i)
     {
         Enchantment[i].WriteCreate(data, receiver, owner);
     }
@@ -316,14 +316,14 @@ void ItemData::AppendAllowedFieldsMaskForFlag(Mask& allowedMaskForTarget, EnumFl
 
 void ItemData::FilterDisallowedFieldsMaskForFlag(Mask& changesMask, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags)
 {
-    Mask allowedMaskForTarget({ 0xF80A727Fu, 0x000001FFu });
+    Mask allowedMaskForTarget({ 0xF80A727Fu, 0x000003FFu });
     ItemDataAppendAllowedFieldsMaskForFlag(allowedMaskForTarget, fieldVisibilityFlags);
     changesMask &= allowedMaskForTarget;
 }
 
 void ItemData::WriteUpdate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Item const* owner) const
 {
-    Mask allowedMaskForTarget({ 0xF80A727Fu, 0x000001FFu });
+    Mask allowedMaskForTarget({ 0xF80A727Fu, 0x000003FFu });
     ItemDataAppendAllowedFieldsMaskForFlag(allowedMaskForTarget, fieldVisibilityFlags);
     WriteUpdate(_changesMask & allowedMaskForTarget, data, receiver, owner, false);
 }
@@ -460,7 +460,7 @@ void ItemData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player con
     }
     if (changesMask[27])
     {
-        for (uint32 i = 0; i < 13; ++i)
+        for (uint32 i = 0; i < 14; ++i)
         {
             if (changesMask[28 + i])
             {
@@ -841,6 +841,7 @@ bool UnitChannel::operator==(UnitChannel const& right) const
 void VisibleItem::WriteCreate(ByteBuffer& data, Player const* receiver, Unit const* owner) const
 {
     data << int32(ItemID);
+    data << int32(OriginalItemID);
     data << int32(SecondaryItemModifiedAppearanceID);
     data << int32(ConditionalItemAppearanceID);
     data << uint16(ItemAppearanceModID);
@@ -859,7 +860,7 @@ void VisibleItem::WriteUpdate(bool ignoreChangesMask, ByteBuffer& data, Player c
     if (ignoreChangesMask)
         changesMask.SetAll();
 
-    data.WriteBits(changesMask.GetBlock(0), 11);
+    data.WriteBits(changesMask.GetBlock(0), 12);
 
     if (changesMask[0])
     {
@@ -881,29 +882,33 @@ void VisibleItem::WriteUpdate(bool ignoreChangesMask, ByteBuffer& data, Player c
         }
         if (changesMask[4])
         {
-            data << int32(SecondaryItemModifiedAppearanceID);
+            data << int32(OriginalItemID);
         }
         if (changesMask[5])
         {
-            data << int32(ConditionalItemAppearanceID);
+            data << int32(SecondaryItemModifiedAppearanceID);
         }
         if (changesMask[6])
         {
-            data << uint16(ItemAppearanceModID);
+            data << int32(ConditionalItemAppearanceID);
         }
         if (changesMask[7])
         {
-            data << uint16(ItemVisual);
+            data << uint16(ItemAppearanceModID);
         }
         if (changesMask[8])
         {
-            data << uint32(ItemModifiedAppearanceID);
+            data << uint16(ItemVisual);
         }
         if (changesMask[9])
         {
-            data << uint8(TransmogSlotOption);
+            data << uint32(ItemModifiedAppearanceID);
         }
         if (changesMask[10])
+        {
+            data << uint8(TransmogSlotOption);
+        }
+        if (changesMask[11])
         {
             data << uint8(SheatheCategory);
         }
@@ -915,6 +920,7 @@ void VisibleItem::ClearChangesMask()
     Base::ClearChangesMask(HasTransmog);
     Base::ClearChangesMask(HasIllusion);
     Base::ClearChangesMask(ItemID);
+    Base::ClearChangesMask(OriginalItemID);
     Base::ClearChangesMask(SecondaryItemModifiedAppearanceID);
     Base::ClearChangesMask(ConditionalItemAppearanceID);
     Base::ClearChangesMask(ItemAppearanceModID);
@@ -1084,6 +1090,7 @@ void UnitData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteB
     }
     data << uint8(StandState);
     data << uint8(PetTalentPoints);
+    data << uint8(PetLoyalty);
     data << uint8(VisFlags);
     data << uint8(AnimTier);
     data << uint32(PetNumber);
@@ -1093,12 +1100,17 @@ void UnitData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteB
     data << float(ModCastingSpeed);
     data << float(ModCastingSpeedNeg);
     data << float(ModSpellHaste);
-    data << float(ModHaste);
+    if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::Owner))
+    {
+        data << float(ModHaste);
+    }
     data << float(ModRangedHaste);
     data << float(ModHasteRegen);
     data << float(ModTimeRate);
     data << int32(CreatedBySpell);
     data << int32(EmoteState);
+    data << uint16(PetTrainingPointsUsed);
+    data << uint16(PetTrainingPointsTotal);
     if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::Owner))
     {
         for (uint32 i = 0; i < 5; ++i)
@@ -1140,6 +1152,11 @@ void UnitData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteB
         data << int32(AttackPowerModNeg);
         data << float(AttackPowerMultiplier);
         data << int32(AttackPowerModSupport);
+        data << int32(PetSpellPower);
+        data << float(PetHitChanceModifier);
+        data << float(PetMeleeCritChance);
+        data << float(PetSpellCritChance);
+        data << int32(PetDodgeChance);
         data << int32(RangedAttackPower);
         data << int32(RangedAttackPowerModPos);
         data << int32(RangedAttackPowerModNeg);
@@ -1180,7 +1197,18 @@ void UnitData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteB
     data << int32(MaxHealthModifierFlatNeg);
     data << int32(MaxHealthModifierFlatPos);
     data << uint32(SilencedSchoolMask);
+    if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::Owner))
+    {
+        data << float(PetSpellHitChanceModifier);
+        WriteMapFieldCreate(ShapeshiftWeaponRequirements, data, receiver, owner);
+    }
     data << uint32(CurrentAreaID);
+    if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::Owner))
+    {
+        data << *ComboTarget;
+        data << int32(CombatHealthRegenPct);
+        data << float(ModQuiverHaste);
+    }
     data << float(NameplateDistanceMod);
     data << float(AutoAttackRangeMod);
     data << *NameplateAttachToGUID;
@@ -1208,11 +1236,11 @@ void UnitData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteB
 static constexpr void UnitDataAppendAllowedFieldsMaskForFlag(UnitData::Mask& allowedMaskForTarget, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags)
 {
     if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::Owner))
-        allowedMaskForTarget |= std::array<uint32, 8>{ 0x00010000u, 0x80200000u, 0xF840000Eu, 0x00003FFEu, 0x00000800u, 0xF80FFFFFu, 0xFFFFFFFFu, 0x0000003Fu };
+        allowedMaskForTarget |= std::array<uint32, 8>{ 0x00010000u, 0x80200000u, 0xC201000Eu, 0x003FFFFEu, 0x010EC000u, 0xFFFFE000u, 0xFFFFFF01u, 0x0007FFFFu };
     if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::UnitAll))
-        allowedMaskForTarget |= std::array<uint32, 8>{ 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000800u, 0x000FFFFFu, 0x00000000u, 0x00000000u };
+        allowedMaskForTarget |= std::array<uint32, 8>{ 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x01000000u, 0xFFFFE000u, 0x00000001u, 0x00000000u };
     if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::Empath))
-        allowedMaskForTarget |= std::array<uint32, 8>{ 0x00000000u, 0x80000000u, 0x0000000Eu, 0x00000000u, 0x00000000u, 0x00000000u, 0x00FF0000u, 0x00000000u };
+        allowedMaskForTarget |= std::array<uint32, 8>{ 0x00000000u, 0x80000000u, 0x0000000Eu, 0x00000000u, 0x00000000u, 0x00000000u, 0xE0000000u, 0x0000001Fu };
 }
 
 void UnitData::AppendAllowedFieldsMaskForFlag(Mask& allowedMaskForTarget, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags)
@@ -1222,14 +1250,14 @@ void UnitData::AppendAllowedFieldsMaskForFlag(Mask& allowedMaskForTarget, EnumFl
 
 void UnitData::FilterDisallowedFieldsMaskForFlag(Mask& changesMask, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags)
 {
-    Mask allowedMaskForTarget({ 0xFFFEFFFFu, 0x7FDFFFFFu, 0x07BFFFF1u, 0xFFFFC001u, 0xFFFFFFFFu, 0x07F00000u, 0x00000000u, 0x00000000u });
+    Mask allowedMaskForTarget({ 0xFFFEE03Bu, 0x7FC07FFFu, 0x35FEFFF1u, 0x7FC00001u, 0xFFF13FFFu, 0x00001FFFu, 0x000000FEu, 0x00000000u });
     UnitDataAppendAllowedFieldsMaskForFlag(allowedMaskForTarget, fieldVisibilityFlags);
     changesMask &= allowedMaskForTarget;
 }
 
 void UnitData::WriteUpdate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Unit const* owner) const
 {
-    Mask allowedMaskForTarget({ 0xFFFEFFFFu, 0x7FDFFFFFu, 0x07BFFFF1u, 0xFFFFC001u, 0xFFFFFFFFu, 0x07F00000u, 0x00000000u, 0x00000000u });
+    Mask allowedMaskForTarget({ 0xFFFEE03Bu, 0x7FC07FFFu, 0x35FEFFF1u, 0x7FC00001u, 0xFFF13FFFu, 0x00001FFFu, 0x000000FEu, 0x00000000u });
     UnitDataAppendAllowedFieldsMaskForFlag(allowedMaskForTarget, fieldVisibilityFlags);
     WriteUpdate(_changesMask & allowedMaskForTarget, data, receiver, owner, false);
 }
@@ -1243,6 +1271,7 @@ void UnitData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player con
 
     ViewerDependentValue<StateWorldEffectIDsTag>::value_type stateWorldEffectIDs = {};
 
+    bool noOwnerChangesMask = data.WriteBit(IsOwnerChangesMaskSkipped());
     if (changesMask[0])
     {
         if (changesMask[1])
@@ -1573,271 +1602,326 @@ void UnitData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player con
         }
         if (changesMask[70])
         {
-            data << uint8(VisFlags);
+            data << uint8(PetLoyalty);
         }
         if (changesMask[71])
         {
-            data << uint8(AnimTier);
+            data << uint8(VisFlags);
         }
         if (changesMask[72])
         {
-            data << uint32(PetNumber);
+            data << uint8(AnimTier);
         }
         if (changesMask[73])
         {
-            data << uint32(PetNameTimestamp);
+            data << uint32(PetNumber);
         }
         if (changesMask[74])
         {
-            data << uint32(PetExperience);
+            data << uint32(PetNameTimestamp);
         }
         if (changesMask[75])
         {
-            data << uint32(PetNextLevelExperience);
+            data << uint32(PetExperience);
         }
         if (changesMask[76])
         {
-            data << float(ModCastingSpeed);
+            data << uint32(PetNextLevelExperience);
         }
         if (changesMask[77])
         {
-            data << float(ModCastingSpeedNeg);
+            data << float(ModCastingSpeed);
         }
         if (changesMask[78])
         {
-            data << float(ModSpellHaste);
+            data << float(ModCastingSpeedNeg);
         }
         if (changesMask[79])
         {
-            data << float(ModHaste);
+            data << float(ModSpellHaste);
         }
         if (changesMask[80])
         {
-            data << float(ModRangedHaste);
+            data << float(ModHaste);
         }
         if (changesMask[81])
         {
-            data << float(ModHasteRegen);
+            data << float(ModRangedHaste);
         }
         if (changesMask[82])
         {
-            data << float(ModTimeRate);
+            data << float(ModHasteRegen);
         }
         if (changesMask[83])
         {
-            data << int32(CreatedBySpell);
+            data << float(ModTimeRate);
         }
         if (changesMask[84])
         {
-            data << int32(EmoteState);
+            data << int32(CreatedBySpell);
         }
         if (changesMask[85])
         {
-            data << int32(BaseMana);
+            data << int32(EmoteState);
         }
         if (changesMask[86])
         {
-            data << int32(BaseHealth);
+            data << uint16(PetTrainingPointsUsed);
         }
         if (changesMask[87])
         {
-            data << uint8(SheatheState);
+            data << uint16(PetTrainingPointsTotal);
         }
         if (changesMask[88])
         {
-            data << uint8(ViewerDependentValue<PvpFlagsTag>::GetValue(this, receiver, owner));
+            data << int32(BaseMana);
         }
         if (changesMask[89])
         {
-            data << uint8(PetFlags);
+            data << int32(BaseHealth);
         }
         if (changesMask[90])
         {
-            data << uint8(ShapeshiftForm);
+            data << uint8(SheatheState);
         }
         if (changesMask[91])
         {
-            data << int32(AttackPower);
+            data << uint8(ViewerDependentValue<PvpFlagsTag>::GetValue(this, receiver, owner));
         }
         if (changesMask[92])
         {
-            data << int32(AttackPowerModPos);
+            data << uint8(PetFlags);
         }
         if (changesMask[93])
         {
-            data << int32(AttackPowerModNeg);
+            data << uint8(ShapeshiftForm);
         }
         if (changesMask[94])
         {
-            data << float(AttackPowerMultiplier);
+            data << int32(AttackPower);
         }
         if (changesMask[95])
         {
-            data << int32(AttackPowerModSupport);
+            data << int32(AttackPowerModPos);
         }
     }
     if (changesMask[96])
     {
         if (changesMask[97])
         {
-            data << int32(RangedAttackPower);
+            data << int32(AttackPowerModNeg);
         }
         if (changesMask[98])
         {
-            data << int32(RangedAttackPowerModPos);
+            data << float(AttackPowerMultiplier);
         }
         if (changesMask[99])
         {
-            data << int32(RangedAttackPowerModNeg);
+            data << int32(AttackPowerModSupport);
         }
         if (changesMask[100])
         {
-            data << float(RangedAttackPowerMultiplier);
+            data << int32(PetSpellPower);
         }
         if (changesMask[101])
         {
-            data << int32(RangedAttackPowerModSupport);
+            data << float(PetHitChanceModifier);
         }
         if (changesMask[102])
         {
-            data << int32(MainHandWeaponAttackPower);
+            data << float(PetMeleeCritChance);
         }
         if (changesMask[103])
         {
-            data << int32(OffHandWeaponAttackPower);
+            data << float(PetSpellCritChance);
         }
         if (changesMask[104])
         {
-            data << int32(RangedWeaponAttackPower);
+            data << int32(PetDodgeChance);
         }
         if (changesMask[105])
         {
-            data << int32(SetAttackSpeedAura);
+            data << int32(RangedAttackPower);
         }
         if (changesMask[106])
         {
-            data << float(Lifesteal);
+            data << int32(RangedAttackPowerModPos);
         }
         if (changesMask[107])
         {
-            data << float(MinRangedDamage);
+            data << int32(RangedAttackPowerModNeg);
         }
         if (changesMask[108])
         {
-            data << float(MaxRangedDamage);
+            data << float(RangedAttackPowerMultiplier);
         }
         if (changesMask[109])
         {
-            data << float(ManaCostMultiplier);
+            data << int32(RangedAttackPowerModSupport);
         }
         if (changesMask[110])
         {
-            data << float(MaxHealthModifier);
+            data << int32(MainHandWeaponAttackPower);
         }
         if (changesMask[111])
         {
-            data << float(HoverHeight);
+            data << int32(OffHandWeaponAttackPower);
         }
         if (changesMask[112])
         {
-            data << int32(MinItemLevelCutoff);
+            data << int32(RangedWeaponAttackPower);
         }
         if (changesMask[113])
         {
-            data << int32(MinItemLevel);
+            data << int32(SetAttackSpeedAura);
         }
         if (changesMask[114])
         {
-            data << int32(MaxItemLevel);
+            data << float(Lifesteal);
         }
         if (changesMask[115])
         {
-            data << int32(AzeriteItemLevel);
+            data << float(MinRangedDamage);
         }
         if (changesMask[116])
         {
-            data << int32(WildBattlePetLevel);
+            data << float(MaxRangedDamage);
         }
         if (changesMask[117])
         {
-            data << int32(BattlePetCompanionExperience);
+            data << float(ManaCostMultiplier);
         }
         if (changesMask[118])
         {
-            data << uint32(BattlePetCompanionNameTimestamp);
+            data << float(MaxHealthModifier);
         }
         if (changesMask[119])
         {
-            data << int32(ViewerDependentValue<InteractSpellIDTag>::GetValue(this, receiver, owner));
+            data << float(HoverHeight);
         }
         if (changesMask[120])
         {
-            data << int32(ScaleDuration);
+            data << int32(MinItemLevelCutoff);
         }
         if (changesMask[121])
         {
-            data << int32(LooksLikeMountID);
+            data << int32(MinItemLevel);
         }
         if (changesMask[122])
         {
-            data << int32(LooksLikeCreatureID);
+            data << int32(MaxItemLevel);
         }
         if (changesMask[123])
         {
-            data << int32(LookAtControllerID);
+            data << int32(AzeriteItemLevel);
         }
         if (changesMask[124])
         {
-            data << int32(PerksVendorItemID);
+            data << int32(WildBattlePetLevel);
         }
         if (changesMask[125])
         {
-            data << int32(TaxiNodesID);
+            data << int32(BattlePetCompanionExperience);
         }
         if (changesMask[126])
         {
-            data << *GuildGUID;
+            data << uint32(BattlePetCompanionNameTimestamp);
         }
         if (changesMask[127])
         {
-            data << int32(FlightCapabilityID);
+            data << int32(ViewerDependentValue<InteractSpellIDTag>::GetValue(this, receiver, owner));
         }
     }
     if (changesMask[128])
     {
         if (changesMask[129])
         {
-            data << float(GlideEventSpeedDivisor);
+            data << int32(ScaleDuration);
         }
         if (changesMask[130])
         {
-            data << int32(DriveCapabilityID);
+            data << int32(LooksLikeMountID);
         }
         if (changesMask[131])
         {
-            data << int32(MaxHealthModifierFlatNeg);
+            data << int32(LooksLikeCreatureID);
         }
         if (changesMask[132])
         {
-            data << int32(MaxHealthModifierFlatPos);
+            data << int32(LookAtControllerID);
         }
         if (changesMask[133])
         {
-            data << uint32(SilencedSchoolMask);
+            data << int32(PerksVendorItemID);
         }
         if (changesMask[134])
         {
-            data << uint32(CurrentAreaID);
+            data << int32(TaxiNodesID);
         }
         if (changesMask[135])
         {
-            data << float(NameplateDistanceMod);
+            data << *GuildGUID;
         }
         if (changesMask[136])
         {
-            data << float(AutoAttackRangeMod);
+            data << int32(FlightCapabilityID);
         }
         if (changesMask[137])
+        {
+            data << float(GlideEventSpeedDivisor);
+        }
+        if (changesMask[138])
+        {
+            data << int32(DriveCapabilityID);
+        }
+        if (changesMask[139])
+        {
+            data << int32(MaxHealthModifierFlatNeg);
+        }
+        if (changesMask[140])
+        {
+            data << int32(MaxHealthModifierFlatPos);
+        }
+        if (changesMask[141])
+        {
+            data << uint32(SilencedSchoolMask);
+        }
+        if (changesMask[142])
+        {
+            data << float(PetSpellHitChanceModifier);
+        }
+        if (changesMask[143])
+        {
+            if (noOwnerChangesMask)
+                WriteMapFieldCreate(ShapeshiftWeaponRequirements, data, receiver, owner);
+            else
+                WriteMapFieldUpdate(ShapeshiftWeaponRequirements, ignoreNestedChangesMask, data, receiver, owner);
+        }
+        if (changesMask[144])
+        {
+            data << uint32(CurrentAreaID);
+        }
+        if (changesMask[145])
+        {
+            data << *ComboTarget;
+        }
+        if (changesMask[146])
+        {
+            data << int32(CombatHealthRegenPct);
+        }
+        if (changesMask[147])
+        {
+            data << float(ModQuiverHaste);
+        }
+        if (changesMask[148])
+        {
+            data << float(NameplateDistanceMod);
+        }
+        if (changesMask[149])
+        {
+            data << float(AutoAttackRangeMod);
+        }
+        if (changesMask[150])
         {
             data << *NameplateAttachToGUID;
         }
@@ -1846,7 +1930,7 @@ void UnitData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player con
     data.FlushBits();
     if (changesMask[128])
     {
-        if (changesMask[138])
+        if (changesMask[151])
         {
             if (AssistActionData.has_value())
             {
@@ -1854,83 +1938,83 @@ void UnitData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player con
             }
         }
     }
-    if (changesMask[139])
+    if (changesMask[152])
     {
         for (uint32 i = 0; i < 10; ++i)
         {
-            if (changesMask[140 + i])
+            if (changesMask[153 + i])
             {
                 data << int32(Power[i]);
             }
-            if (changesMask[150 + i])
+            if (changesMask[163 + i])
             {
                 data << int32(MaxPower[i]);
             }
-            if (changesMask[160 + i])
+            if (changesMask[173 + i])
             {
                 data << float(PowerRegenFlatModifier[i]);
             }
-            if (changesMask[170 + i])
+            if (changesMask[183 + i])
             {
                 data << float(PowerRegenInterruptedFlatModifier[i]);
             }
         }
     }
-    if (changesMask[180])
+    if (changesMask[193])
     {
         for (uint32 i = 0; i < 3; ++i)
         {
-            if (changesMask[181 + i])
+            if (changesMask[194 + i])
             {
                 VirtualItems[i].WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
     }
-    if (changesMask[184])
+    if (changesMask[197])
     {
         for (uint32 i = 0; i < 2; ++i)
         {
-            if (changesMask[185 + i])
+            if (changesMask[198 + i])
             {
                 data << uint32(AttackRoundBaseTime[i]);
             }
         }
     }
-    if (changesMask[187])
+    if (changesMask[200])
     {
         for (uint32 i = 0; i < 5; ++i)
         {
-            if (changesMask[188 + i])
+            if (changesMask[201 + i])
             {
                 data << int32(Stats[i]);
             }
-            if (changesMask[193 + i])
+            if (changesMask[206 + i])
             {
                 data << int32(StatPosBuff[i]);
             }
-            if (changesMask[198 + i])
+            if (changesMask[211 + i])
             {
                 data << int32(StatNegBuff[i]);
             }
-            if (changesMask[203 + i])
+            if (changesMask[216 + i])
             {
                 data << int32(StatSupportBuff[i]);
             }
         }
     }
-    if (changesMask[208])
+    if (changesMask[221])
     {
         for (uint32 i = 0; i < 7; ++i)
         {
-            if (changesMask[209 + i])
+            if (changesMask[222 + i])
             {
                 data << int32(Resistances[i]);
             }
-            if (changesMask[216 + i])
+            if (changesMask[229 + i])
             {
                 data << int32(BonusResistanceMods[i]);
             }
-            if (changesMask[223 + i])
+            if (changesMask[236 + i])
             {
                 data << int32(ManaCostModifier[i]);
             }
@@ -2007,6 +2091,7 @@ void UnitData::ClearChangesMask()
     Base::ClearChangesMask(MaxOffHandDamage);
     Base::ClearChangesMask(StandState);
     Base::ClearChangesMask(PetTalentPoints);
+    Base::ClearChangesMask(PetLoyalty);
     Base::ClearChangesMask(VisFlags);
     Base::ClearChangesMask(AnimTier);
     Base::ClearChangesMask(PetNumber);
@@ -2022,6 +2107,8 @@ void UnitData::ClearChangesMask()
     Base::ClearChangesMask(ModTimeRate);
     Base::ClearChangesMask(CreatedBySpell);
     Base::ClearChangesMask(EmoteState);
+    Base::ClearChangesMask(PetTrainingPointsUsed);
+    Base::ClearChangesMask(PetTrainingPointsTotal);
     Base::ClearChangesMask(BaseMana);
     Base::ClearChangesMask(BaseHealth);
     Base::ClearChangesMask(SheatheState);
@@ -2033,6 +2120,11 @@ void UnitData::ClearChangesMask()
     Base::ClearChangesMask(AttackPowerModNeg);
     Base::ClearChangesMask(AttackPowerMultiplier);
     Base::ClearChangesMask(AttackPowerModSupport);
+    Base::ClearChangesMask(PetSpellPower);
+    Base::ClearChangesMask(PetHitChanceModifier);
+    Base::ClearChangesMask(PetMeleeCritChance);
+    Base::ClearChangesMask(PetSpellCritChance);
+    Base::ClearChangesMask(PetDodgeChance);
     Base::ClearChangesMask(RangedAttackPower);
     Base::ClearChangesMask(RangedAttackPowerModPos);
     Base::ClearChangesMask(RangedAttackPowerModNeg);
@@ -2069,7 +2161,12 @@ void UnitData::ClearChangesMask()
     Base::ClearChangesMask(MaxHealthModifierFlatNeg);
     Base::ClearChangesMask(MaxHealthModifierFlatPos);
     Base::ClearChangesMask(SilencedSchoolMask);
+    Base::ClearChangesMask(PetSpellHitChanceModifier);
+    Base::ClearChangesMask(ShapeshiftWeaponRequirements);
     Base::ClearChangesMask(CurrentAreaID);
+    Base::ClearChangesMask(ComboTarget);
+    Base::ClearChangesMask(CombatHealthRegenPct);
+    Base::ClearChangesMask(ModQuiverHaste);
     Base::ClearChangesMask(NameplateDistanceMod);
     Base::ClearChangesMask(AutoAttackRangeMod);
     Base::ClearChangesMask(NameplateAttachToGUID);
@@ -2088,6 +2185,24 @@ void UnitData::ClearChangesMask()
     Base::ClearChangesMask(BonusResistanceMods);
     Base::ClearChangesMask(ManaCostModifier);
     _changesMask.ResetAll();
+}
+
+void DynamicDistrict::WriteCreate(ByteBuffer& data, Player const* receiver, Player const* owner) const
+{
+    data << uint32(ID);
+    data << uint32(SuperDistrictID);
+    data << uint32(LocaleID);
+    data << uint32(DatacenterLocalityID);
+    data << int8(PvpFaction);
+}
+
+bool DynamicDistrict::operator==(DynamicDistrict const& right) const
+{
+    return ID == right.ID
+        && SuperDistrictID == right.SuperDistrictID
+        && LocaleID == right.LocaleID
+        && DatacenterLocalityID == right.DatacenterLocalityID
+        && PvpFaction == right.PvpFaction;
 }
 
 void ChrCustomizationChoice::WriteCreate(ByteBuffer& data, Player const* receiver, Object const* owner) const
@@ -2362,7 +2477,7 @@ void DeclinedNames::WriteCreate(ByteBuffer& data, Player const* receiver, Player
 {
     for (uint32 i = 0; i < 5; ++i)
     {
-        data.WriteBits(Name[i].size(), 10);
+        data.WriteBits(Name[i].size(), 7);
     }
     for (uint32 i = 0; i < 5; ++i)
     {
@@ -2386,7 +2501,7 @@ void DeclinedNames::WriteUpdate(bool ignoreChangesMask, ByteBuffer& data, Player
         {
             if (changesMask[1 + i])
             {
-                data.WriteBits(Name[i].size(), 10);
+                data.WriteBits(Name[i].size(), 7);
             }
         }
     }
@@ -2494,6 +2609,7 @@ void PlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, Byt
     data << uint32(GuildRankID);
     data << uint32(GuildDeleteDate);
     data << int32(GuildLevel);
+    GuildDistrict->WriteCreate(data, receiver, owner);
     data << uint32(Customizations.size());
     data << uint32(RandomCustomizations.size());
     for (uint32 i = 0; i < 2; ++i)
@@ -2559,6 +2675,7 @@ void PlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, Byt
     }
     PersonalTabard->WriteCreate(data, receiver, owner);
     NpcAsPlayerInfo->WriteCreate(data, receiver, owner);
+    District->WriteCreate(data, receiver, owner);
     for (uint32 i = 0; i < Customizations.size(); ++i)
     {
         Customizations[i].WriteCreate(data, receiver, owner);
@@ -2587,24 +2704,31 @@ void PlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, Byt
         data << int32(VisualItemReplacements[i]);
     }
     data.WriteBits(Name->size(), 6);
+    data.WriteBits(Surname->size(), 9);
     if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::PartyMember))
     {
         data.WriteBit(HasQuestSession);
     }
     data.WriteBit(HasLevelLink);
     data.WriteBit(DeclinedNames.has_value());
+    data.WriteBit(DeclinedSurnames.has_value());
     data.FlushBits();
     data << WorldPackets::SizedString::Data(*Name);
+    data << WorldPackets::SizedString::Data(*Surname);
     if (DeclinedNames.has_value())
     {
         DeclinedNames->WriteCreate(data, receiver, owner);
+    }
+    if (DeclinedSurnames.has_value())
+    {
+        DeclinedSurnames->WriteCreate(data, receiver, owner);
     }
 }
 
 static constexpr void PlayerDataAppendAllowedFieldsMaskForFlag(PlayerData::Mask& allowedMaskForTarget, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags)
 {
     if (fieldVisibilityFlags.HasFlag(UpdateFieldFlag::PartyMember))
-        allowedMaskForTarget |= std::array<uint32, 11>{ 0x02000022u, 0xFFE00000u, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x0000001Fu, 0x00000000u, 0x00000000u, 0x00000000u };
+        allowedMaskForTarget |= std::array<uint32, 11>{ 0x04000022u, 0xFE000000u, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x000001FFu, 0x00000000u, 0x00000000u, 0x00000000u };
 }
 
 void PlayerData::AppendAllowedFieldsMaskForFlag(Mask& allowedMaskForTarget, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags)
@@ -2614,14 +2738,14 @@ void PlayerData::AppendAllowedFieldsMaskForFlag(Mask& allowedMaskForTarget, Enum
 
 void PlayerData::FilterDisallowedFieldsMaskForFlag(Mask& changesMask, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags)
 {
-    Mask allowedMaskForTarget({ 0xFDFFFFDDu, 0x001FFFFFu, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0xFFFFFFE0u, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x0000003Fu });
+    Mask allowedMaskForTarget({ 0xFBFFFFDDu, 0x01FFFFFFu, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0xFFFFFE00u, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x000003FFu });
     PlayerDataAppendAllowedFieldsMaskForFlag(allowedMaskForTarget, fieldVisibilityFlags);
     changesMask &= allowedMaskForTarget;
 }
 
 void PlayerData::WriteUpdate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Player const* owner) const
 {
-    Mask allowedMaskForTarget({ 0xFDFFFFDDu, 0x001FFFFFu, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0xFFFFFFE0u, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x0000003Fu });
+    Mask allowedMaskForTarget({ 0xFBFFFFDDu, 0x01FFFFFFu, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0xFFFFFE00u, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x000003FFu });
     PlayerDataAppendAllowedFieldsMaskForFlag(allowedMaskForTarget, fieldVisibilityFlags);
     WriteUpdate(_changesMask & allowedMaskForTarget, data, receiver, owner, false);
 }
@@ -2795,158 +2919,182 @@ void PlayerData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player c
         }
         if (changesMask[19])
         {
-            data << uint8(NativeSex);
+            GuildDistrict->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
         }
         if (changesMask[20])
         {
-            data << uint8(Inebriation);
+            data << uint8(NativeSex);
         }
         if (changesMask[21])
         {
-            data << uint8(PvpTitle);
+            data << uint8(Inebriation);
         }
         if (changesMask[22])
         {
-            data << uint8(ArenaFaction);
+            data << uint8(PvpTitle);
         }
         if (changesMask[23])
         {
-            data << uint32(DuelTeam);
+            data << uint8(ArenaFaction);
         }
         if (changesMask[24])
         {
-            data << int32(GuildTimeStamp);
+            data << uint32(DuelTeam);
         }
         if (changesMask[25])
+        {
+            data << int32(GuildTimeStamp);
+        }
+        if (changesMask[26])
         {
             if (noPartyMemberChangesMask)
                 WriteMapFieldCreate(QuestLogQuestIdToIndex, data, receiver, owner);
             else
                 WriteMapFieldUpdate(QuestLogQuestIdToIndex, ignoreNestedChangesMask, data, receiver, owner);
         }
-        if (changesMask[26])
+        if (changesMask[27])
         {
             data << int32(PlayerTitle);
         }
-        if (changesMask[27])
+        if (changesMask[28])
         {
             data << int32(FakeInebriation);
         }
-        if (changesMask[28])
+        if (changesMask[29])
         {
             data << uint32(VirtualPlayerRealm);
         }
-        if (changesMask[29])
+        if (changesMask[30])
         {
             data << uint32(CurrentSpecID);
         }
-        if (changesMask[30])
-        {
-            data << int32(CurrentCombatTraitConfigSubTreeID);
-        }
         if (changesMask[31])
         {
-            data << int32(TaxiMountAnimKitID);
+            data << int32(CurrentCombatTraitConfigSubTreeID);
         }
     }
     if (changesMask[32])
     {
         if (changesMask[33])
         {
-            data << uint8(CurrentBattlePetBreedQuality);
+            data << int32(TaxiMountAnimKitID);
         }
         if (changesMask[34])
         {
-            data << int32(HonorLevel);
+            data << uint8(CurrentBattlePetBreedQuality);
         }
         if (changesMask[35])
         {
-            data << int64(LogoutTime);
-        }
-        if (changesMask[37])
-        {
-            data << int32(OfferedAdvJournalQuestID);
-        }
-        if (changesMask[38])
-        {
-            data << int32(OfferedScriptQuestID);
-        }
-        if (changesMask[39])
-        {
-            data << int32(CurrentBattlePetSpeciesID);
-        }
-        if (changesMask[40])
-        {
-            CtrOptions->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
-        }
-        if (changesMask[41])
-        {
-            data << int32(CovenantID);
-        }
-        if (changesMask[42])
-        {
-            data << int32(SoulbindID);
-        }
-        if (changesMask[43])
-        {
-            data << *DungeonScore;
-        }
-        if (changesMask[44])
-        {
-            LeaverInfo->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
-        }
-        if (changesMask[45])
-        {
-            data << *SpectateTarget;
-        }
-        if (changesMask[46])
-        {
-            data << int32(WorldLootObjectInventorySwapSlot);
-        }
-        if (changesMask[48])
-        {
-            PersonalTabard->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
-        }
-        if (changesMask[49])
-        {
-            NpcAsPlayerInfo->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+            data << int32(HonorLevel);
         }
         if (changesMask[36])
         {
+            data << int64(LogoutTime);
+        }
+        if (changesMask[39])
+        {
+            data << int32(OfferedAdvJournalQuestID);
+        }
+        if (changesMask[40])
+        {
+            data << int32(OfferedScriptQuestID);
+        }
+        if (changesMask[41])
+        {
+            data << int32(CurrentBattlePetSpeciesID);
+        }
+        if (changesMask[42])
+        {
+            CtrOptions->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+        }
+        if (changesMask[43])
+        {
+            data << int32(CovenantID);
+        }
+        if (changesMask[44])
+        {
+            data << int32(SoulbindID);
+        }
+        if (changesMask[45])
+        {
+            data << *DungeonScore;
+        }
+        if (changesMask[46])
+        {
+            LeaverInfo->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+        }
+        if (changesMask[47])
+        {
+            data << *SpectateTarget;
+        }
+        if (changesMask[48])
+        {
+            data << int32(WorldLootObjectInventorySwapSlot);
+        }
+        if (changesMask[51])
+        {
+            PersonalTabard->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+        }
+        if (changesMask[52])
+        {
+            NpcAsPlayerInfo->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+        }
+        if (changesMask[53])
+        {
+            District->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+        }
+        if (changesMask[37])
+        {
             data.WriteBits(Name->size(), 6);
         }
+        if (changesMask[38])
+        {
+            data.WriteBits(Surname->size(), 9);
+        }
         data.WriteBit(DeclinedNames.has_value());
+        data.WriteBit(DeclinedSurnames.has_value());
     }
     data.FlushBits();
     if (changesMask[32])
     {
-        if (changesMask[36])
+        if (changesMask[37])
         {
             data << WorldPackets::SizedString::Data(*Name);
         }
-        if (changesMask[47])
+        if (changesMask[38])
+        {
+            data << WorldPackets::SizedString::Data(*Surname);
+        }
+        if (changesMask[49])
         {
             if (DeclinedNames.has_value())
             {
                 DeclinedNames->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
+        if (changesMask[50])
+        {
+            if (DeclinedSurnames.has_value())
+            {
+                DeclinedSurnames->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+            }
+        }
     }
-    if (changesMask[50])
+    if (changesMask[54])
     {
         for (uint32 i = 0; i < 2; ++i)
         {
-            if (changesMask[51 + i])
+            if (changesMask[55 + i])
             {
                 data << uint8(PartyType[i]);
             }
         }
     }
-    if (changesMask[53])
+    if (changesMask[57])
     {
         for (uint32 i = 0; i < 175; ++i)
         {
-            if (changesMask[54 + i])
+            if (changesMask[58 + i])
             {
                 if (noPartyMemberChangesMask)
                     QuestLog[i].WriteCreate(data, receiver, owner);
@@ -2955,51 +3103,51 @@ void PlayerData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player c
             }
         }
     }
-    if (changesMask[229])
+    if (changesMask[233])
     {
         for (uint32 i = 0; i < 19; ++i)
         {
-            if (changesMask[230 + i])
+            if (changesMask[234 + i])
             {
                 VisibleItems[i].WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
     }
-    if (changesMask[249])
+    if (changesMask[253])
     {
         for (uint32 i = 0; i < 6; ++i)
         {
-            if (changesMask[250 + i])
+            if (changesMask[254 + i])
             {
                 data << float(AvgItemLevel[i]);
             }
         }
     }
-    if (changesMask[256])
+    if (changesMask[260])
     {
         for (uint32 i = 0; i < 32; ++i)
         {
-            if (changesMask[257 + i])
+            if (changesMask[261 + i])
             {
                 ForcedReactions[i].WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
     }
-    if (changesMask[289])
+    if (changesMask[293])
     {
         for (uint32 i = 0; i < 16; ++i)
         {
-            if (changesMask[290 + i])
+            if (changesMask[294 + i])
             {
                 data << VisibleEquipableSpells[i];
             }
         }
     }
-    if (changesMask[306])
+    if (changesMask[310])
     {
         for (uint32 i = 0; i < 19; ++i)
         {
-            if (changesMask[307 + i])
+            if (changesMask[311 + i])
             {
                 data << uint32(PlunderstormItemDisplayID[i]);
             }
@@ -3027,6 +3175,7 @@ void PlayerData::ClearChangesMask()
     Base::ClearChangesMask(GuildRankID);
     Base::ClearChangesMask(GuildDeleteDate);
     Base::ClearChangesMask(GuildLevel);
+    Base::ClearChangesMask(GuildDistrict);
     Base::ClearChangesMask(NativeSex);
     Base::ClearChangesMask(Inebriation);
     Base::ClearChangesMask(PvpTitle);
@@ -3044,6 +3193,7 @@ void PlayerData::ClearChangesMask()
     Base::ClearChangesMask(HonorLevel);
     Base::ClearChangesMask(LogoutTime);
     Base::ClearChangesMask(Name);
+    Base::ClearChangesMask(Surname);
     Base::ClearChangesMask(OfferedAdvJournalQuestID);
     Base::ClearChangesMask(OfferedScriptQuestID);
     Base::ClearChangesMask(CurrentBattlePetSpeciesID);
@@ -3055,8 +3205,10 @@ void PlayerData::ClearChangesMask()
     Base::ClearChangesMask(SpectateTarget);
     Base::ClearChangesMask(WorldLootObjectInventorySwapSlot);
     Base::ClearChangesMask(DeclinedNames);
+    Base::ClearChangesMask(DeclinedSurnames);
     Base::ClearChangesMask(PersonalTabard);
     Base::ClearChangesMask(NpcAsPlayerInfo);
+    Base::ClearChangesMask(District);
     Base::ClearChangesMask(PartyType);
     Base::ClearChangesMask(QuestLog);
     Base::ClearChangesMask(VisibleItems);
@@ -3640,6 +3792,7 @@ void DiscordPlayerInfo::WriteCreate(ByteBuffer& data, Player const* receiver, Pl
     data << uint64(GuildLobbyID);
     data << uint8(GuildSettings);
     data << uint8(DisplayNameType);
+    data << PlayerGUID;
     data << WorldPackets::SizedCString::Data(AccessToken);
 }
 
@@ -3650,6 +3803,7 @@ bool DiscordPlayerInfo::operator==(DiscordPlayerInfo const& right) const
         && GuildLobbyID == right.GuildLobbyID
         && GuildSettings == right.GuildSettings
         && DisplayNameType == right.DisplayNameType
+        && PlayerGUID == right.PlayerGUID
         && AccessToken == right.AccessToken;
 }
 
@@ -5154,9 +5308,21 @@ bool TransmogOutfitMetadata::operator==(TransmogOutfitMetadata const& right) con
         && CostMod == right.CostMod;
 }
 
+void EvictionData::WriteCreate(ByteBuffer& data, Player const* receiver, Player const* owner) const
+{
+    data << uint8(Field_0);
+    data << int32(SecondsRemaining);
+}
+
+bool EvictionData::operator==(EvictionData const& right) const
+{
+    return Field_0 == right.Field_0
+        && SecondsRemaining == right.SecondsRemaining;
+}
+
 void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Player const* owner) const
 {
-    for (uint32 i = 0; i < 105; ++i)
+    for (uint32 i = 0; i < 145; ++i)
     {
         data << InvSlots[i];
     }
@@ -5191,6 +5357,7 @@ void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
     data << float(Speed);
     data << float(Avoidance);
     data << float(Sturdiness);
+    data << float(MeleeHitChanceTakenModifier);
     data << int32(Versatility);
     data << float(VersatilityBonus);
     data << float(PvpPowerDamage);
@@ -5228,6 +5395,7 @@ void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
     data << uint8(MultiActionBars);
     data << uint8(LifetimeMaxRank);
     data << uint8(NumRespecs);
+    data << int32(AmmoID);
     data << uint32(PvpMedals);
     for (uint32 i = 0; i < 12; ++i)
     {
@@ -5236,6 +5404,7 @@ void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
     }
     data << uint16(TodayHonorableKills);
     data << uint16(YesterdayHonorableKills);
+    data << float(HealthRegen);
     data << uint32(LifetimeHonorableKills);
     data << int32(WatchedFactionIndex);
     for (uint32 i = 0; i < 32; ++i)
@@ -5251,12 +5420,13 @@ void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
     {
         data << uint32(NoReagentCostMask[i]);
     }
-    data << int32(PetSpellPower);
     for (uint32 i = 0; i < 2; ++i)
     {
         data << int32(ProfessionSkillLine[i]);
     }
     data << float(UiHitModifier);
+    data << float(UiOffhandHitModifier);
+    data << float(UiRangedHitModifier);
     data << float(UiSpellHitModifier);
     data << int32(HomeRealmTimeOffset);
     data << float(ModPetHaste);
@@ -5338,6 +5508,7 @@ void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
     data << *DungeonScore;
     WriteMapFieldCreate(TraitConfigs, data, receiver, owner);
     data << uint32(ActiveCombatTraitConfigID);
+    data << uint8(LfgRoles);
     data << uint32(CraftingOrders.size());
     data << uint32(PersonalCraftingOrderCounts.size());
     data << uint32(NpcCraftingOrders.size());
@@ -5353,6 +5524,7 @@ void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
     data << int32(ItemUpgradeHighTrinketItemID);
     data << float(ItemUpgradeHighTrinketWatermark);
     data << uint64(LootHistoryInstanceID);
+    data << uint8(NumStableSlots);
     data << uint32(TrackedCollectableSources.size());
     data << uint8(RequiredMountCapabilityFlags);
     WriteMapFieldCreate(DelveData, data, receiver, owner);
@@ -5528,10 +5700,11 @@ void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
     data.WriteBit(HasPerksProgramPendingReward);
     data.WriteBit(QuestSession.has_value());
     data.WriteBit(PetStable.has_value());
-    data.WriteBits(CharacterBankTabSettings.size(), 3);
-    data.WriteBits(AccountBankTabSettings.size(), 3);
+    data.WriteBits(CharacterBankTabSettings.size(), 4);
+    data.WriteBits(AccountBankTabSettings.size(), 4);
     data.WriteBit(WalkInData.has_value());
     data.WriteBit(ChallengeModeData.has_value());
+    data.WriteBit(ShardTransfer.has_value());
     data.FlushBits();
     if (QuestSession.has_value())
     {
@@ -5557,6 +5730,10 @@ void ActivePlayerData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
     {
         ChallengeModeData->WriteCreate(data, receiver, owner);
     }
+    if (ShardTransfer.has_value())
+    {
+        ShardTransfer->WriteCreate(data, receiver, owner);
+    }
 }
 
 void ActivePlayerData::WriteUpdate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Player const* owner) const
@@ -5566,8 +5743,8 @@ void ActivePlayerData::WriteUpdate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlag
 
 void ActivePlayerData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player const* receiver, Player const* owner, bool ignoreNestedChangesMask) const
 {
-    data.WriteBits(changesMask.GetBlocksMask(0), 13);
-    for (uint32 i = 0; i < 13; ++i)
+    data.WriteBits(changesMask.GetBlocksMask(0), 14);
+    for (uint32 i = 0; i < 14; ++i)
         if (changesMask.GetBlock(i))
             data.WriteBits(changesMask.GetBlock(i), 32);
 
@@ -6385,16 +6562,16 @@ void ActivePlayerData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Pl
         if (changesMask[48])
         {
             if (!ignoreNestedChangesMask)
-                CharacterBankTabSettings.WriteUpdateMask(data, 3);
+                CharacterBankTabSettings.WriteUpdateMask(data, 4);
             else
-                WriteCompleteDynamicFieldUpdateMask(CharacterBankTabSettings.size(), data, 3);
+                WriteCompleteDynamicFieldUpdateMask(CharacterBankTabSettings.size(), data, 4);
         }
         if (changesMask[49])
         {
             if (!ignoreNestedChangesMask)
-                AccountBankTabSettings.WriteUpdateMask(data, 3);
+                AccountBankTabSettings.WriteUpdateMask(data, 4);
             else
-                WriteCompleteDynamicFieldUpdateMask(AccountBankTabSettings.size(), data, 3);
+                WriteCompleteDynamicFieldUpdateMask(AccountBankTabSettings.size(), data, 4);
         }
         if (changesMask[48])
         {
@@ -6541,287 +6718,314 @@ void ActivePlayerData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Pl
         }
         if (changesMask[87])
         {
-            data << int32(Versatility);
+            data << float(MeleeHitChanceTakenModifier);
         }
         if (changesMask[88])
         {
-            data << float(VersatilityBonus);
+            data << int32(Versatility);
         }
         if (changesMask[89])
         {
-            data << float(PvpPowerDamage);
+            data << float(VersatilityBonus);
         }
         if (changesMask[90])
         {
-            data << float(PvpPowerHealing);
+            data << float(PvpPowerDamage);
         }
         if (changesMask[91])
         {
-            BitVectors->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+            data << float(PvpPowerHealing);
         }
         if (changesMask[92])
         {
-            data << int32(ModHealingDonePos);
+            BitVectors->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
         }
         if (changesMask[93])
         {
-            data << float(ModHealingPercent);
+            data << int32(ModHealingDonePos);
         }
         if (changesMask[94])
         {
-            data << float(ModPeriodicHealingDonePercent);
+            data << float(ModHealingPercent);
         }
         if (changesMask[95])
         {
-            data << float(ModSpellPowerPercent);
+            data << float(ModPeriodicHealingDonePercent);
         }
         if (changesMask[96])
         {
-            data << float(ModResiliencePercent);
+            data << float(ModSpellPowerPercent);
         }
         if (changesMask[97])
         {
-            data << float(OverrideSpellPowerByAPPercent);
+            data << float(ModResiliencePercent);
         }
         if (changesMask[98])
         {
-            data << float(OverrideAPBySpellPowerPercent);
+            data << float(OverrideSpellPowerByAPPercent);
         }
         if (changesMask[99])
         {
-            data << int32(ModTargetResistance);
+            data << float(OverrideAPBySpellPowerPercent);
         }
         if (changesMask[100])
         {
-            data << int32(ModTargetPhysicalResistance);
+            data << int32(ModTargetResistance);
         }
         if (changesMask[101])
         {
-            data << uint32(LocalFlags);
+            data << int32(ModTargetPhysicalResistance);
         }
     }
     if (changesMask[102])
     {
         if (changesMask[103])
         {
-            data << uint8(GrantableLevels);
+            data << uint32(LocalFlags);
         }
         if (changesMask[104])
         {
-            data << uint8(MultiActionBars);
+            data << uint8(GrantableLevels);
         }
         if (changesMask[105])
         {
-            data << uint8(LifetimeMaxRank);
+            data << uint8(MultiActionBars);
         }
         if (changesMask[106])
         {
-            data << uint8(NumRespecs);
+            data << uint8(LifetimeMaxRank);
         }
         if (changesMask[107])
         {
-            data << uint32(PvpMedals);
+            data << uint8(NumRespecs);
         }
         if (changesMask[108])
         {
-            data << uint16(TodayHonorableKills);
+            data << int32(AmmoID);
         }
         if (changesMask[109])
         {
-            data << uint16(YesterdayHonorableKills);
+            data << uint32(PvpMedals);
         }
         if (changesMask[110])
         {
-            data << uint32(LifetimeHonorableKills);
+            data << uint16(TodayHonorableKills);
         }
         if (changesMask[111])
         {
-            data << int32(WatchedFactionIndex);
+            data << uint16(YesterdayHonorableKills);
         }
         if (changesMask[112])
         {
-            data << int32(MaxLevel);
+            data << float(HealthRegen);
         }
         if (changesMask[113])
         {
-            data << int32(ScalingPlayerLevelDelta);
+            data << uint32(LifetimeHonorableKills);
         }
         if (changesMask[114])
         {
-            data << int32(MaxCreatureScalingLevel);
+            data << int32(WatchedFactionIndex);
         }
         if (changesMask[115])
         {
-            data << uint8(TransmogCostMinScalingLevel);
+            data << int32(MaxLevel);
         }
         if (changesMask[116])
         {
-            data << int32(PetSpellPower);
+            data << int32(ScalingPlayerLevelDelta);
         }
         if (changesMask[117])
         {
-            data << float(UiHitModifier);
+            data << int32(MaxCreatureScalingLevel);
         }
         if (changesMask[118])
         {
-            data << float(UiSpellHitModifier);
+            data << uint8(TransmogCostMinScalingLevel);
         }
         if (changesMask[119])
         {
-            data << int32(HomeRealmTimeOffset);
+            data << float(UiHitModifier);
         }
         if (changesMask[120])
         {
-            data << float(ModPetHaste);
+            data << float(UiOffhandHitModifier);
         }
         if (changesMask[121])
         {
-            data << int8(JailersTowerLevelMax);
+            data << float(UiRangedHitModifier);
         }
         if (changesMask[122])
         {
-            data << int8(JailersTowerLevel);
+            data << float(UiSpellHitModifier);
         }
         if (changesMask[123])
         {
-            data << uint8(LocalRegenFlags);
+            data << int32(HomeRealmTimeOffset);
         }
         if (changesMask[124])
         {
-            data << uint8(AuraVision);
+            data << float(ModPetHaste);
         }
         if (changesMask[125])
         {
-            data << uint8(NumBackpackSlots);
+            data << int8(JailersTowerLevelMax);
         }
         if (changesMask[126])
         {
-            data << int32(OverrideSpellsID);
+            data << int8(JailersTowerLevel);
         }
         if (changesMask[127])
         {
-            data << uint16(LootSpecID);
+            data << uint8(LocalRegenFlags);
         }
         if (changesMask[128])
         {
-            data << uint32(OverrideZonePVPType);
+            data << uint8(AuraVision);
         }
         if (changesMask[129])
         {
-            data << int32(Honor);
+            data << uint8(NumBackpackSlots);
         }
         if (changesMask[130])
         {
-            data << int32(HonorNextLevel);
+            data << int32(OverrideSpellsID);
         }
         if (changesMask[131])
         {
-            data << int32(PerksProgramCurrency);
+            data << uint16(LootSpecID);
         }
         if (changesMask[132])
         {
-            data << uint8(NumBankSlots);
+            data << uint32(OverrideZonePVPType);
         }
         if (changesMask[133])
         {
-            data << uint8(NumCharacterBankTabs);
+            data << int32(Honor);
         }
     }
     if (changesMask[134])
     {
         if (changesMask[135])
         {
-            data << uint8(NumAccountBankTabs);
+            data << int32(HonorNextLevel);
         }
         if (changesMask[136])
         {
-            ResearchHistory->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+            data << int32(PerksProgramCurrency);
         }
         if (changesMask[137])
         {
-            data << *FrozenPerksVendorItem;
+            data << uint8(NumBankSlots);
         }
         if (changesMask[138])
         {
-            DiscordInfo->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+            data << uint8(NumCharacterBankTabs);
+        }
+        if (changesMask[139])
+        {
+            data << uint8(NumAccountBankTabs);
         }
         if (changesMask[140])
         {
-            LevelLinkInfo->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+            ResearchHistory->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
         }
         if (changesMask[141])
         {
-            data << int32(UiChromieTimeExpansionID);
+            data << *FrozenPerksVendorItem;
         }
         if (changesMask[142])
         {
-            data << int32(TimerunningSeasonID);
-        }
-        if (changesMask[143])
-        {
-            data << int32(TransportServerTime);
+            DiscordInfo->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
         }
         if (changesMask[144])
         {
-            data << uint32(WeeklyRewardsPeriodSinceOrigin);
+            LevelLinkInfo->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
         }
         if (changesMask[145])
         {
-            data << int16(DEBUGSoulbindConduitRank);
+            data << int32(UiChromieTimeExpansionID);
         }
         if (changesMask[146])
         {
-            data << *DungeonScore;
+            data << int32(TimerunningSeasonID);
         }
         if (changesMask[147])
         {
-            WriteMapFieldUpdate(TraitConfigs, ignoreNestedChangesMask, data, receiver, owner);
+            data << int32(TransportServerTime);
         }
         if (changesMask[148])
         {
-            data << uint32(ActiveCombatTraitConfigID);
+            data << uint32(WeeklyRewardsPeriodSinceOrigin);
         }
         if (changesMask[149])
         {
-            data << int32(ItemUpgradeHighOnehandWeaponItemID);
+            data << int16(DEBUGSoulbindConduitRank);
         }
         if (changesMask[150])
         {
-            data << int32(ItemUpgradeHighFingerItemID);
+            data << *DungeonScore;
         }
         if (changesMask[151])
         {
-            data << float(ItemUpgradeHighFingerWatermark);
+            WriteMapFieldUpdate(TraitConfigs, ignoreNestedChangesMask, data, receiver, owner);
         }
         if (changesMask[152])
         {
-            data << int32(ItemUpgradeHighTrinketItemID);
+            data << uint32(ActiveCombatTraitConfigID);
         }
         if (changesMask[153])
         {
-            data << float(ItemUpgradeHighTrinketWatermark);
+            data << uint8(LfgRoles);
         }
         if (changesMask[154])
         {
-            data << uint64(LootHistoryInstanceID);
+            data << int32(ItemUpgradeHighOnehandWeaponItemID);
+        }
+        if (changesMask[155])
+        {
+            data << int32(ItemUpgradeHighFingerItemID);
         }
         if (changesMask[156])
         {
-            data << uint8(RequiredMountCapabilityFlags);
+            data << float(ItemUpgradeHighFingerWatermark);
+        }
+        if (changesMask[157])
+        {
+            data << int32(ItemUpgradeHighTrinketItemID);
         }
         if (changesMask[158])
         {
-            WriteMapFieldUpdate(DelveData, ignoreNestedChangesMask, data, receiver, owner);
+            data << float(ItemUpgradeHighTrinketWatermark);
         }
         if (changesMask[159])
         {
-            WriteMapFieldUpdate(TransmogOutfits, ignoreNestedChangesMask, data, receiver, owner);
+            data << uint64(LootHistoryInstanceID);
         }
         if (changesMask[161])
         {
-            ViewedOutfit->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+            data << uint8(NumStableSlots);
         }
         if (changesMask[162])
+        {
+            data << uint8(RequiredMountCapabilityFlags);
+        }
+        if (changesMask[164])
+        {
+            WriteMapFieldUpdate(DelveData, ignoreNestedChangesMask, data, receiver, owner);
+        }
+        if (changesMask[165])
+        {
+            WriteMapFieldUpdate(TransmogOutfits, ignoreNestedChangesMask, data, receiver, owner);
+        }
+    }
+    if (changesMask[166])
+    {
+        if (changesMask[168])
+        {
+            ViewedOutfit->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+        }
+        if (changesMask[169])
         {
             TransmogMetadata->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
         }
@@ -6831,152 +7035,169 @@ void ActivePlayerData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Pl
         data.WriteBit(QuestSession.has_value());
         data.WriteBit(PetStable.has_value());
         data.WriteBit(WalkInData.has_value());
+    }
+    if (changesMask[166])
+    {
         data.WriteBit(ChallengeModeData.has_value());
-        data.FlushBits();
-        if (changesMask[139])
+        data.WriteBit(ShardTransfer.has_value());
+    }
+    data.FlushBits();
+    if (changesMask[134])
+    {
+        if (changesMask[143])
         {
             if (QuestSession.has_value())
             {
                 QuestSession->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
-        if (changesMask[155])
+        if (changesMask[160])
         {
             if (PetStable.has_value())
             {
                 PetStable->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
-        if (changesMask[157])
+        if (changesMask[163])
         {
             if (WalkInData.has_value())
             {
                 WalkInData->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
-        if (changesMask[160])
+    }
+    if (changesMask[166])
+    {
+        if (changesMask[167])
         {
             if (ChallengeModeData.has_value())
             {
                 ChallengeModeData->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
-    }
-    if (changesMask[163])
-    {
-        for (uint32 i = 0; i < 105; ++i)
+        if (changesMask[170])
         {
-            if (changesMask[164 + i])
+            if (ShardTransfer.has_value())
+            {
+                ShardTransfer->WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
+            }
+        }
+    }
+    if (changesMask[171])
+    {
+        for (uint32 i = 0; i < 145; ++i)
+        {
+            if (changesMask[172 + i])
             {
                 data << InvSlots[i];
             }
         }
     }
-    if (changesMask[269])
+    if (changesMask[317])
     {
         for (uint32 i = 0; i < 2; ++i)
         {
-            if (changesMask[270 + i])
+            if (changesMask[318 + i])
             {
                 RestInfo[i].WriteUpdate(ignoreNestedChangesMask, data, receiver, owner);
             }
         }
     }
-    if (changesMask[272])
+    if (changesMask[320])
     {
         for (uint32 i = 0; i < 7; ++i)
         {
-            if (changesMask[273 + i])
+            if (changesMask[321 + i])
             {
                 data << int32(ModDamageDonePos[i]);
             }
-            if (changesMask[280 + i])
+            if (changesMask[328 + i])
             {
                 data << int32(ModDamageDoneNeg[i]);
             }
-            if (changesMask[287 + i])
+            if (changesMask[335 + i])
             {
                 data << float(ModDamageDonePercent[i]);
             }
-            if (changesMask[294 + i])
+            if (changesMask[342 + i])
             {
                 data << float(ModHealingDonePercent[i]);
             }
         }
     }
-    if (changesMask[301])
+    if (changesMask[349])
     {
         for (uint32 i = 0; i < 3; ++i)
         {
-            if (changesMask[302 + i])
+            if (changesMask[350 + i])
             {
                 data << float(WeaponDmgMultipliers[i]);
             }
-            if (changesMask[305 + i])
+            if (changesMask[353 + i])
             {
                 data << float(WeaponAtkSpeedMultipliers[i]);
             }
         }
     }
-    if (changesMask[308])
+    if (changesMask[356])
     {
         for (uint32 i = 0; i < 12; ++i)
         {
-            if (changesMask[309 + i])
+            if (changesMask[357 + i])
             {
                 data << uint32(BuybackPrice[i]);
             }
-            if (changesMask[321 + i])
+            if (changesMask[369 + i])
             {
                 data << int64(BuybackTimestamp[i]);
             }
         }
     }
-    if (changesMask[333])
+    if (changesMask[381])
     {
         for (uint32 i = 0; i < 32; ++i)
         {
-            if (changesMask[334 + i])
+            if (changesMask[382 + i])
             {
                 data << int32(CombatRatings[i]);
             }
         }
     }
-    if (changesMask[366])
+    if (changesMask[414])
     {
         for (uint32 i = 0; i < 4; ++i)
         {
-            if (changesMask[367 + i])
+            if (changesMask[415 + i])
             {
                 data << uint32(NoReagentCostMask[i]);
             }
         }
     }
-    if (changesMask[371])
+    if (changesMask[419])
     {
         for (uint32 i = 0; i < 2; ++i)
         {
-            if (changesMask[372 + i])
+            if (changesMask[420 + i])
             {
                 data << int32(ProfessionSkillLine[i]);
             }
         }
     }
-    if (changesMask[374])
+    if (changesMask[422])
     {
         for (uint32 i = 0; i < 5; ++i)
         {
-            if (changesMask[375 + i])
+            if (changesMask[423 + i])
             {
                 data << uint32(BagSlotFlags[i]);
             }
         }
     }
-    if (changesMask[380])
+    if (changesMask[428])
     {
         for (uint32 i = 0; i < 17; ++i)
         {
-            if (changesMask[381 + i])
+            if (changesMask[429 + i])
             {
                 data << float(ItemUpgradeHighWatermark[i]);
             }
@@ -7067,6 +7288,7 @@ void ActivePlayerData::ClearChangesMask()
     Base::ClearChangesMask(Speed);
     Base::ClearChangesMask(Avoidance);
     Base::ClearChangesMask(Sturdiness);
+    Base::ClearChangesMask(MeleeHitChanceTakenModifier);
     Base::ClearChangesMask(Versatility);
     Base::ClearChangesMask(VersatilityBonus);
     Base::ClearChangesMask(PvpPowerDamage);
@@ -7086,17 +7308,20 @@ void ActivePlayerData::ClearChangesMask()
     Base::ClearChangesMask(MultiActionBars);
     Base::ClearChangesMask(LifetimeMaxRank);
     Base::ClearChangesMask(NumRespecs);
+    Base::ClearChangesMask(AmmoID);
     Base::ClearChangesMask(PvpMedals);
     Base::ClearChangesMask(TodayHonorableKills);
     Base::ClearChangesMask(YesterdayHonorableKills);
+    Base::ClearChangesMask(HealthRegen);
     Base::ClearChangesMask(LifetimeHonorableKills);
     Base::ClearChangesMask(WatchedFactionIndex);
     Base::ClearChangesMask(MaxLevel);
     Base::ClearChangesMask(ScalingPlayerLevelDelta);
     Base::ClearChangesMask(MaxCreatureScalingLevel);
     Base::ClearChangesMask(TransmogCostMinScalingLevel);
-    Base::ClearChangesMask(PetSpellPower);
     Base::ClearChangesMask(UiHitModifier);
+    Base::ClearChangesMask(UiOffhandHitModifier);
+    Base::ClearChangesMask(UiRangedHitModifier);
     Base::ClearChangesMask(UiSpellHitModifier);
     Base::ClearChangesMask(HomeRealmTimeOffset);
     Base::ClearChangesMask(ModPetHaste);
@@ -7127,6 +7352,7 @@ void ActivePlayerData::ClearChangesMask()
     Base::ClearChangesMask(DungeonScore);
     Base::ClearChangesMask(TraitConfigs);
     Base::ClearChangesMask(ActiveCombatTraitConfigID);
+    Base::ClearChangesMask(LfgRoles);
     Base::ClearChangesMask(ItemUpgradeHighOnehandWeaponItemID);
     Base::ClearChangesMask(ItemUpgradeHighFingerItemID);
     Base::ClearChangesMask(ItemUpgradeHighFingerWatermark);
@@ -7134,6 +7360,7 @@ void ActivePlayerData::ClearChangesMask()
     Base::ClearChangesMask(ItemUpgradeHighTrinketWatermark);
     Base::ClearChangesMask(LootHistoryInstanceID);
     Base::ClearChangesMask(PetStable);
+    Base::ClearChangesMask(NumStableSlots);
     Base::ClearChangesMask(RequiredMountCapabilityFlags);
     Base::ClearChangesMask(WalkInData);
     Base::ClearChangesMask(DelveData);
@@ -7141,6 +7368,7 @@ void ActivePlayerData::ClearChangesMask()
     Base::ClearChangesMask(ChallengeModeData);
     Base::ClearChangesMask(ViewedOutfit);
     Base::ClearChangesMask(TransmogMetadata);
+    Base::ClearChangesMask(ShardTransfer);
     Base::ClearChangesMask(InvSlots);
     Base::ClearChangesMask(RestInfo);
     Base::ClearChangesMask(ModDamageDonePos);
@@ -7206,6 +7434,7 @@ void GameObjectData::WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags,
     data << float(ParentRotation->z);
     data << float(ParentRotation->w);
     data << int32(FactionTemplate);
+    data << int32(RequiredLevel);
     data << int8(ViewerDependentValue<StateTag>::GetValue(this, receiver, owner));
     data << int8(TypeID);
     data << uint8(PercentHealth);
@@ -7241,7 +7470,7 @@ void GameObjectData::WriteUpdate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags,
 
 void GameObjectData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Player const* receiver, GameObject const* owner, bool ignoreNestedChangesMask) const
 {
-    data.WriteBits(changesMask.GetBlock(0), 27);
+    data.WriteBits(changesMask.GetBlock(0), 28);
 
     ViewerDependentValue<StateWorldEffectIDsTag>::value_type stateWorldEffectIDs = {};
 
@@ -7351,41 +7580,45 @@ void GameObjectData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Play
         }
         if (changesMask[16])
         {
-            data << int8(ViewerDependentValue<StateTag>::GetValue(this, receiver, owner));
+            data << int32(RequiredLevel);
         }
         if (changesMask[17])
         {
-            data << int8(TypeID);
+            data << int8(ViewerDependentValue<StateTag>::GetValue(this, receiver, owner));
         }
         if (changesMask[18])
         {
-            data << uint8(PercentHealth);
+            data << int8(TypeID);
         }
         if (changesMask[19])
         {
-            data << uint32(ArtKit);
+            data << uint8(PercentHealth);
         }
         if (changesMask[20])
         {
-            data << uint32(CustomParam);
+            data << uint32(ArtKit);
         }
         if (changesMask[21])
         {
-            data << int32(Level);
+            data << uint32(CustomParam);
         }
         if (changesMask[22])
         {
-            data << uint32(AnimGroupInstance);
+            data << int32(Level);
         }
         if (changesMask[23])
         {
-            data << uint32(UiWidgetItemID);
+            data << uint32(AnimGroupInstance);
         }
         if (changesMask[24])
         {
-            data << uint32(UiWidgetItemQuality);
+            data << uint32(UiWidgetItemID);
         }
         if (changesMask[25])
+        {
+            data << uint32(UiWidgetItemQuality);
+        }
+        if (changesMask[26])
         {
             data << uint32(UiWidgetItemCount);
         }
@@ -7394,7 +7627,7 @@ void GameObjectData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Play
     data.FlushBits();
     if (changesMask[0])
     {
-        if (changesMask[26])
+        if (changesMask[27])
         {
             if (AssistActionData.has_value())
             {
@@ -7421,6 +7654,7 @@ void GameObjectData::ClearChangesMask()
     Base::ClearChangesMask(FlagsB);
     Base::ClearChangesMask(ParentRotation);
     Base::ClearChangesMask(FactionTemplate);
+    Base::ClearChangesMask(RequiredLevel);
     Base::ClearChangesMask(State);
     Base::ClearChangesMask(TypeID);
     Base::ClearChangesMask(PercentHealth);
@@ -9020,6 +9254,7 @@ void DecorPetInfo::WriteCreate(ByteBuffer& data, Player const* receiver, Object 
     data << *SpawnGroup;
     data << *SpawnedPet;
     data << uint32(CreatureID);
+    data << uint32(DisplayID);
     data << uint8(PetBehavior);
     data.WriteBits(PetName->size(), 6);
     data.FlushBits();
@@ -9032,7 +9267,7 @@ void DecorPetInfo::WriteUpdate(bool ignoreChangesMask, ByteBuffer& data, Player 
     if (ignoreChangesMask)
         changesMask.SetAll();
 
-    data.WriteBits(changesMask.GetBlock(0), 6);
+    data.WriteBits(changesMask.GetBlock(0), 7);
 
     data.FlushBits();
     if (changesMask[0])
@@ -9051,16 +9286,20 @@ void DecorPetInfo::WriteUpdate(bool ignoreChangesMask, ByteBuffer& data, Player 
     {
         data << uint32(CreatureID);
     }
-    if (changesMask[5])
+    if (changesMask[4])
+    {
+        data << uint32(DisplayID);
+    }
+    if (changesMask[6])
     {
         data << uint8(PetBehavior);
     }
-    if (changesMask[4])
+    if (changesMask[5])
     {
         data.WriteBits(PetName->size(), 6);
     }
     data.FlushBits();
-    if (changesMask[4])
+    if (changesMask[5])
     {
         data << WorldPackets::SizedString::Data(*PetName);
     }
@@ -9072,6 +9311,7 @@ void DecorPetInfo::ClearChangesMask()
     Base::ClearChangesMask(SpawnGroup);
     Base::ClearChangesMask(SpawnedPet);
     Base::ClearChangesMask(CreatureID);
+    Base::ClearChangesMask(DisplayID);
     Base::ClearChangesMask(PetName);
     Base::ClearChangesMask(PetBehavior);
     _changesMask.ResetAll();

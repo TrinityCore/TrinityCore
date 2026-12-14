@@ -129,6 +129,7 @@ namespace WorldPackets
             int32 PlayerLevel = 0;
             int32 SpecID = 0;
             Traits::TraitConfig ActiveCombatTraits;
+            std::vector<Traits::TraitEntry> LegacyTraits; // not legacy literally but "Legacy", the forever system
         };
 
         class InspectResult final : public ServerPacket
@@ -148,6 +149,8 @@ namespace WorldPackets
             int32 ItemLevel = 0;
             uint32 LifetimeHK = 0;
             uint32 HonorLevel = 0;
+            uint32 HonorCurrent = 0;
+            uint32 HonorNextLevel = 0;
             uint16 TodayHK = 0;
             uint16 YesterdayHK = 0;
             uint8 LifetimeMaxRank = 0;

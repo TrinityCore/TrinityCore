@@ -137,7 +137,6 @@ namespace WorldPackets
             int64 RedeemForBalanceAmount                 = 0;
             uint32 ClubsPresenceDelay                    = 0;
             uint32 ClubPresenceUnsubscribeDelay          = 0; ///< Timer for updating club presence when communities ui frame is hidden
-            uint32 KioskSessionDurationMinutes           = 0;
             int32 AgeVerificationRestrictionState        = 0;
             int32 ContentSetID                           = 0; ///< Currently active Classic season
             int16 MaxPlayerGuidLookupsPerRequest         = 50;
@@ -151,8 +150,6 @@ namespace WorldPackets
             bool RestrictedAccount                   = false;
             bool TutorialEnabled                     = false;
             bool NPETutorialsEnabled                 = false;
-            bool KioskModeEnabled                    = false;
-            bool CompetitiveModeEnabled              = false;
             bool RedeemForBalanceAvailable           = false;
             bool WarModeEnabled                      = true;
             bool CommunitiesEnabled                  = false;
@@ -226,8 +223,6 @@ namespace WorldPackets
             bool VeteranTokenRedeemWillKick          = false; // NYI
             bool WorldTokenRedeemWillKick            = false; // NYI
             bool ExpansionPreorderInStore            = false; // NYI
-            bool KioskModeEnabled                    = false; // NYI
-            bool CompetitiveModeEnabled              = false; // NYI
             bool BoostEnabled                        = false; // classic only
             bool TrialBoostEnabled                   = false; // NYI
             bool RedeemForBalanceAvailable           = false; // NYI
@@ -249,6 +244,7 @@ namespace WorldPackets
             bool NavBarEnabled                       = false;
             bool GlobalUserGeneratedContentMuteEnabled = false;
             bool AccountUserGeneratedContentIsRisky  = false;
+            bool ShowRealmsCheatButton               = false;
             Optional<EuropaTicketConfig> EuropaTicketSystemStatus;
             std::vector<int32> LiveRegionCharacterCopySourceRegions;
             uint32 CommercePricePollTimeSeconds      = 0;     // NYI
@@ -258,7 +254,6 @@ namespace WorldPackets
             int32 TrialBoostType                     = 0;     // NYI
             int32 MinimumExpansionLevel              = 0;
             int32 MaximumExpansionLevel              = 0;
-            uint32 KioskSessionDurationMinutes       = 0;
             int32 ContentSetID                       = 0;     // Currently active Classic season
             std::vector<GameModeData> DisabledGameModes;
             std::vector<GameRuleValuePair> GameRules;
@@ -275,6 +270,8 @@ namespace WorldPackets
             int32 MostRecentTimeEventID              = 0;
             uint32 EventRealmQueues                  = 0;
             std::string RealmHiddenAlert;
+            Optional<uint8> SplashScreenGameMode;
+            Optional<int32> SplashScreenGameModeRecId;
         };
 
         struct MirrorVarSingle

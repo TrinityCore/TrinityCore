@@ -43,7 +43,6 @@
 #include "Unit.h"
 #include "UpdateData.h"
 #include "ZoneScript.h"
-#include "advstd.h"
 #include <G3D/AABox.h>
 #include <G3D/Box.h>
 #include <G3D/CollisionDetection.h>
@@ -597,7 +596,7 @@ float AreaTrigger::GetOverrideCurveValueAtProgress(UF::OverrideCurve const& over
 
     // unpack ParameterCurve
     if (*overrideCurve.ParameterCurve & 1u)
-        return advstd::bit_cast<float>(*overrideCurve.ParameterCurve & ~1u);
+        return std::bit_cast<float>(*overrideCurve.ParameterCurve & ~1u);
 
     std::array<DBCPosition2D, 2> points;
     for (std::size_t i = 0; i < overrideCurve.Points.size(); ++i)
@@ -655,7 +654,7 @@ void AreaTrigger::SetOverrideCurve(UF::MutableFieldReference<UF::OverrideCurve, 
 
     if (float const* simpleFloat = std::get_if<float>(&curve->Curve))
     {
-        uint32 packedCurve = advstd::bit_cast<uint32>(*simpleFloat);
+        uint32 packedCurve = std::bit_cast<uint32>(*simpleFloat);
         packedCurve |= 1;
 
         SetUpdateFieldValue(overrideCurveMutator.ModifyValue(&UF::OverrideCurve::ParameterCurve), packedCurve);
@@ -1217,7 +1216,7 @@ void AreaTrigger::UpdatePolygonVertices()
     UF::AreaTriggerPolygon const* shape = m_areaTriggerData->ShapeData.Get<UF::AreaTriggerPolygon>();
 
     // No need to recalculate, orientation didn't change
-    if (_verticesUpdatePreviousRotation == _rotation && shape->VerticesTarget.empty())
+    if (!_polygonVertices.empty() && _verticesUpdatePreviousRotation == _rotation && shape->VerticesTarget.empty())
         return;
 
     _polygonVertices.assign(shape->Vertices.begin(), shape->Vertices.end());
@@ -1484,7 +1483,7 @@ AreaTrigger::MovementUpdateLocalResult AreaTrigger::CalculateLocalPositionAndRot
     return result;
 }
 
-void AreaTrigger::InitSplineOffsets(std::vector<Position> const& offsets, Optional<float> overrideSpeed /*= {}*/, Optional<bool> speedIsTimeInSeconds /*= {}*/)
+void AreaTrigger::InitSplineOffsets(std::span<Position const> offsets, Optional<float> overrideSpeed /*= {}*/, Optional<bool> speedIsTimeInSeconds /*= {}*/)
 {
     float angleSin = std::sin(GetOrientation());
     float angleCos = std::cos(GetOrientation());
@@ -1506,7 +1505,7 @@ void AreaTrigger::InitSplineOffsets(std::vector<Position> const& offsets, Option
     InitSplines(rotatedPoints, overrideSpeed, speedIsTimeInSeconds);
 }
 
-void AreaTrigger::InitSplines(std::vector<G3D::Vector3> const& splinePoints, Optional<float> overrideSpeed /*= {}*/, Optional<bool> speedIsTimeInSeconds /*= {}*/)
+void AreaTrigger::InitSplines(std::span<G3D::Vector3 const> splinePoints, Optional<float> overrideSpeed /*= {}*/, Optional<bool> speedIsTimeInSeconds /*= {}*/)
 {
     if (splinePoints.size() < 2)
         return;

@@ -70,13 +70,13 @@ void DuelResponse::Read()
 
 WorldPacket const* DuelWinner::Write()
 {
-    _worldPacket << SizedString::BitsSize<6>(BeatenName);
-    _worldPacket << SizedString::BitsSize<6>(WinnerName);
+    _worldPacket << SizedCString::BitsSize<24>(BeatenName);
+    _worldPacket << SizedCString::BitsSize<24>(WinnerName);
     _worldPacket << Bits<1>(Fled);
     _worldPacket << uint32(BeatenVirtualRealmAddress);
     _worldPacket << uint32(WinnerVirtualRealmAddress);
-    _worldPacket << SizedString::Data(BeatenName);
-    _worldPacket << SizedString::Data(WinnerName);
+    _worldPacket << SizedCString::Data(BeatenName);
+    _worldPacket << SizedCString::Data(WinnerName);
 
     return &_worldPacket;
 }

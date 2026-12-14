@@ -26,7 +26,6 @@
 #include "Resolver.h"
 #include "Util.h"
 #include "RealmList.pb.h"
-#include "advstd.h"
 #include <boost/asio/ip/tcp.hpp>
 #include <zlib.h>
 
@@ -76,6 +75,7 @@ void RealmList::Initialize(Trinity::Asio::IoContext& ioContext, uint32 updateInt
 
 void RealmList::Close()
 {
+    _updateInterval = 0;
     _updateTimer->cancel();
 }
 
@@ -128,7 +128,7 @@ void RealmList::UpdateRealms()
                     for (boost::asio::ip::tcp::endpoint const& endpoint : _resolver->ResolveAll(*addressStr, ""))
                     {
                         boost::asio::ip::address address = endpoint.address();
-                        if (advstd::ranges::contains(addresses, address))
+                        if (std::ranges::contains(addresses, address))
                             continue;
 
                         addresses.push_back(std::move(address));

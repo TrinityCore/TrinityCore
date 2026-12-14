@@ -747,6 +747,7 @@ WorldPacket const* AccountMountUpdate::Write()
     for (auto const& [spellId, flags] : *Mounts)
     {
         _worldPacket << int32(spellId);
+        _worldPacket << uint64(0);      // SuperDistrictUnlockFlags (related to SuperDistrictSetCollection.db2)
         _worldPacket << Bits<4>(flags);
     }
 
@@ -796,6 +797,12 @@ WorldPacket const* SplashScreenShowLatest::Write()
     _worldPacket << int32(UISplashScreenID);
 
     return &_worldPacket;
+}
+
+// Placed here to suppress false positive GCC warning
+// warning: 'void operator delete(void*)' called on unallocated object 'displayToast' [-Wfree-nonheap-object]
+DisplayToast::DisplayToast(): ServerPacket(SMSG_DISPLAY_TOAST)
+{
 }
 
 WorldPacket const* DisplayToast::Write()

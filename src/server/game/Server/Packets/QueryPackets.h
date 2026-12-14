@@ -29,6 +29,7 @@
 #include "SharedDefines.h"
 #include "UnitDefines.h"
 #include <array>
+#include <variant>
 
 class Player;
 struct QuestPOIData;
@@ -45,7 +46,7 @@ namespace WorldPackets
 
             void Read() override;
 
-            uint32 CreatureID = 0;
+            Array<uint32, 64> CreatureIDs;
         };
 
         struct CreatureXDisplay
@@ -63,9 +64,9 @@ namespace WorldPackets
 
         struct CreatureStats
         {
-            std::string Title;
-            std::string TitleAlt;
-            std::string CursorName;
+            std::string_view Title;
+            std::string_view TitleAlt;
+            std::string_view CursorName;
             uint8 CreatureType = 0;
             int32 CreatureFamily = 0;
             int8 Classification = 0;
@@ -73,8 +74,8 @@ namespace WorldPackets
             float HpMulti = 0.0f;
             float EnergyMulti = 0.0f;
             bool Leader = false;
-            std::vector<int32> QuestItems;
-            std::vector<int32> QuestCurrencies;
+            std::span<uint32 const> QuestItems;
+            std::span<int32 const> QuestCurrencies;
             uint32 CreatureMovementInfoID = 0;
             int32 HealthScalingExpansion = 0;
             uint32 RequiredExpansion = 0;
@@ -85,8 +86,25 @@ namespace WorldPackets
             int32 WidgetSetUnitConditionID = 0;
             std::array<uint32, 3> Flags = { };
             std::array<uint32, 2> ProxyCreatureID = { };
-            std::array<std::string, 4> Name = { };
-            std::array<std::string, 4> NameAlt = { };
+            std::array<std::string_view, 4> Name = { };
+            std::array<std::string_view, 4> NameAlt = { };
+        };
+
+        ByteBuffer& operator<<(ByteBuffer& data, CreatureStats const& stats);
+
+        struct CreatureQueryResult
+        {
+            CreatureQueryResult() = default;
+            CreatureQueryResult(uint32 creatureId, std::span<uint8 const> cachedStats)
+                : CreatureID(creatureId), SerializedStats(cachedStats) { }
+            CreatureQueryResult(uint32 creatureId, std::vector<uint8>&& stats)
+                : CreatureID(creatureId), SerializedStats(std::move(stats)) { }
+            CreatureQueryResult(uint32 creatureId, uint8 result)
+                : CreatureID(creatureId), Result(result) { }
+
+            uint32 CreatureID = 0;
+            uint8 Result = 0;
+            std::variant<std::span<uint8 const>, std::vector<uint8>> SerializedStats;
         };
 
         class QueryCreatureResponse final : public ServerPacket
@@ -96,9 +114,7 @@ namespace WorldPackets
 
             WorldPacket const* Write() override;
 
-            bool Allow = false;
-            CreatureStats Stats;
-            uint32 CreatureID = 0;
+            std::vector<CreatureQueryResult> Results;
         };
 
         class QueryPlayerNames final : public ClientPacket
@@ -120,6 +136,8 @@ namespace WorldPackets
             ObjectGuid BnetAccountID;
             ObjectGuid GuidActual;
             std::string Name;
+            std::string Surname;
+            std::string Unknown1217;
             uint64 GuildClubMemberID = 0;   // same as bgs.protocol.club.v1.MemberId.unique_id
             uint32 VirtualRealmAddress = 0;
             uint8 Race = RACE_NONE;
@@ -232,15 +250,15 @@ namespace WorldPackets
 
         struct GameObjectStats
         {
-            std::string Name[4];
-            std::string IconName;
-            std::string CastBarCaption;
-            std::string UnkString;
+            std::array<std::string_view, 4> Name;
+            std::string_view IconName;
+            std::string_view CastBarCaption;
+            std::string_view UnkString;
             uint32 Type = 0;
             uint32 DisplayID = 0;
             std::array<uint32, MAX_GAMEOBJECT_DATA> Data = { };
             float Size = 0.0f;
-            std::vector<int32> QuestItems;
+            std::span<uint32 const> QuestItems;
             int32 ContentTuningId = 0;
             int32 RequiredLevel = 0;
         };
