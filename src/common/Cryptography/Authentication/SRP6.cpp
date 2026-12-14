@@ -44,7 +44,9 @@ SRP6::SRP6(ForRegistrationTag)
 
 Optional<BigNumber> SRP6::VerifyClientEvidence(BigNumber const& A, BigNumber const& clientM1)
 {
-    ASSERT(!_used, "A single SRP6 object must only ever be used to verify ONCE!");
+    if (_used)
+        return {}; // A single SRP6 object must only ever be used to verify ONCE!
+
     _used = true;
 
     return DoVerifyClientEvidence(A, clientM1);
