@@ -933,11 +933,15 @@ Maximum wait time (in milliseconds).
 
 * **93 - AI_GROUP_UNIT_GOSSIP - (Unit(s) become a gossip)**
 
+**Description:**
+
 `Unit`
 
 `Extra2`: (Gossip)
 
 * **94 - AI_GROUP_UNIT_KILL_CREDIT - (Unit(s) assign kill credit)**
+
+**Description:** The specified unit assigns kill credit to all players in the target list.
 
 `Unit`
 
@@ -945,11 +949,15 @@ Maximum wait time (in milliseconds).
 
 * **95 - AI_GROUP_UNIT_WHISPER - (Unit(s) whisper to a player)**
 
+**Description:** The specified unit sends a text using the whisper chat type.
+
 `Unit`
 
 `Extra2`: (Text)
 
 * **96 - AI_GROUP_UNIT_WHISPER_RANDOM - (Unit(s) whisper to a player something random)**
+
+**Description:** The specified unit sends a random text using the whisper chat type.
 
 `Unit`
 
@@ -957,15 +965,21 @@ Maximum wait time (in milliseconds).
 
 * **97 - AI_GROUP_UNIT_NO_LOOT - (Set "No Loot" flag for unit(s) in the group)**
 
+**Description:** The specified unit sets (1) or unsets (0) the "No Loot" flag.
+
 `Unit`
 
 `Extra2`: 1 = set, 0 = unset
 
 * **98 - AI_GROUP_UNIT_NO_LOOT_RESET - (Reset "No Loot" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "No Loot" flag to its default value.
+
 `Unit`
 
 * **99 - AI_GROUP_UNIT_NO_XP - (Set "No XP" flag for unit(s) in the group)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "No XP" flag.
 
 `Unit`
 
@@ -973,9 +987,13 @@ Maximum wait time (in milliseconds).
 
 * **100 - AI_GROUP_UNIT_NO_XP_RESET - (Reset "No XP" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "No XP" flag to its default value.
+
 `Unit`
 
 * **101 - AI_GROUP_UNIT_PVP_ENABLING - (Set "PVP" flag for unit(s) in the group)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "PVP" flag.
 
 `Unit`
 
@@ -983,9 +1001,13 @@ Maximum wait time (in milliseconds).
 
 * **102 - AI_GROUP_UNIT_PVP_ENABLING_RESET - (Reset "PVP" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "PVP" flag to its default value.
+
 `Unit`
 
 * **103 - AI_GROUP_UNIT_PLAY_MUSIC - (Unit(s) play music)**
+
+**Description:** The specified unit plays music.
 
 `Unit`
 
@@ -995,6 +1017,8 @@ Maximum wait time (in milliseconds).
 
 * **104 - AI_GROUP_UNIT_PLAY_SOUND - (Unit(s) play a sound)**
 
+**Description:** The specified unit plays a sound.
+
 `Unit`
 
 `Extra0`
@@ -1003,11 +1027,15 @@ Maximum wait time (in milliseconds).
 
 * **105 - AI_GROUP_UNIT_SET_LOOT - (Set the loot for a unit)**
 
+**Description:** 
+
 `Unit`
 
 `Extra2`: (Loot)
 
 * **106 - AI_GROUP_UNIT_FLOATING - (Set "Floating" flag for unit(s) in the group)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "Floating" flag.
 
 `Unit`
 
@@ -1015,9 +1043,13 @@ Maximum wait time (in milliseconds).
 
 * **107 - AI_GROUP_UNIT_FLOATING_RESET - (Reset "Floating" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "Floating" flag to its default value.
+
 `Unit`
 
 * **108 - AI_GROUP_OBJECT_PLAY_MUSIC - (Object(s) play music)**
+
+**Description:** The specified object plays music.
 
 `Unit`
 
@@ -1027,6 +1059,8 @@ Maximum wait time (in milliseconds).
 
 * **109 - AI_GROUP_OBJECT_PLAY_SOUND - (Object(s) play a sound)**
 
+**Description:** The specified object plays a sound.
+
 `Unit`
 
 `Extra0`
@@ -1035,15 +1069,21 @@ Maximum wait time (in milliseconds).
 
 * **110 - AI_GROUP_SPAWN_FORCED - (Spawn (forced))**
 
+**Description:**
+
 `TimeA`
 
 `Extra2`: DisplayID Index (0 = random)
 
 * **111 - AI_GROUP_UNIT_UNSHEATHE_RANGE - (Unit(s) unsheathe their range weapons)**
 
+**Description:** The specified unit unsheathes its ranged weapons.
+
 `Unit`
 
 * **112 - AI_GROUP_UNIT_CHAT_EMOTE_ZONE - (Unit(s) chat emote something to the zone)**
+
+**Description:** The specified unit sends a text to the specified zone (0 = current) using the emote chat type.
 
 `Unit`
 
@@ -1053,6 +1093,8 @@ Maximum wait time (in milliseconds).
 
 * **113 - AI_GROUP_UNIT_CHAT_EMOTE_ZONE_RANDOM - (Unit(s) chat emote something random to the zone)**
 
+**Description:** The specified unit sends a random text to the specified zone (0 = current) using the emote chat type.
+
 `Unit`
 
 `Extra2`: (Random Text)
@@ -1060,6 +1102,8 @@ Maximum wait time (in milliseconds).
 `Extra4`: (Zone)
 
 * **114 - AI_GROUP_UNIT_YELL_ZONE - (Unit(s) yell something to the zone)**
+
+**Description:** The specified unit sends a text to the specified zone (0 = current) using the yell chat type.
 
 `Unit`
 
@@ -1069,6 +1113,8 @@ Maximum wait time (in milliseconds).
 
 * **115 - AI_GROUP_UNIT_YELL_ZONE_RANDOM - (Unit(s) yell something random to the zone)**
 
+**Description:** The specified unit sends a random text to the specified zone (0 = current) using the yell chat type.
+
 `Unit`
 
 `Extra2`: (Random Text)
@@ -1076,6 +1122,8 @@ Maximum wait time (in milliseconds).
 `Extra4`: (Zone)
 
 * **116 - AI_GROUP_UNIT_PLAY_MUSIC_ZONE - (Unit(s) play music to the zone)**
+
+**Description:** The specified unit plays music to the specified zone (0 = current).
 
 `Unit`
 
@@ -1085,6 +1133,8 @@ Maximum wait time (in milliseconds).
 
 * **117 - AI_GROUP_UNIT_PLAY_SOUND_ZONE - (Unit(s) play a sound to the zone)**
 
+**Description:** The specified unit plays a sound to the specified zone (0 = current).
+
 `Unit`
 
 `Extra2`: (Sound)
@@ -1093,17 +1143,23 @@ Maximum wait time (in milliseconds).
 
 * **118 - AI_GROUP_OBJECT_CHAT_EMOTE_ZONE - (Object(s) chat emote something to the zone)**
 
+**Description:** The specified object sends a text to the specified zone (0 = current) using the emote chat type.
+
 `Unit`
 
 `Extra2`: (Text)
 
 * **119 - AI_GROUP_OBJECT_CHAT_EMOTE_ZONE_RANDOM - (Object(s) chat emote something random to the zone)**
 
+**Description:** The specified object sends a random text to the specified zone (0 = current) using the emote chat type.
+
 `Unit`
 
 `Extra2`: (Random Text)
 
 * **120 - AI_GROUP_OBJECT_PLAY_MUSIC_ZONE - (Object(s) play music to the zone)**
+
+**Description:** The specified object plays music to the specified zone (0 = current).
 
 `Unit`
 
@@ -1113,6 +1169,8 @@ Maximum wait time (in milliseconds).
 
 * **121 - AI_GROUP_OBJECT_PLAY_SOUND_ZONE - (Object(s) play a sound to the zone)**
 
+**Description:** The specified object plays a sound to the specified zone (0 = current).
+
 `Unit`
 
 `Extra2`: (Sound)
@@ -1121,27 +1179,39 @@ Maximum wait time (in milliseconds).
 
 * **122 - AI_GROUP_UNIT_IGNORE_COMBAT - (Set "Ignore combat" flag for unit(s))**
 
+**Description:** The specified unit sets (1) or unsets (0) the "Ignore combat" flag.
+
 `Unit`
 
 `Extra2`: 1 = set, 0 = unset
 
 * **123 - AI_GROUP_UNIT_IGNORE_COMBAT_RESET - (Reset "Ignore combat" flag for unit(s))**
 
+**Description:** The specified unit resets the "Ignore combat" flag to its default value.
+
 `Unit`
 
 * **124 - AI_GROUP_RANDOM_ACTION_SET - (Perform a random set of actions)**
+
+**Description:** Group members perform a random action set.
 
 `Extra2`: (Random Action Set)
 
 * **125 - AI_GROUP_RESTART_ACTIONS_WSE - (Restart the current actions if world state expression is true)**
 
+**Description:**
+
 `Extra2`: (Condition)
 
 * **126 - AI_GROUP_ABORT_ACTION_SET_WSE - (Abort action set if world state expression is true)**
 
+**Description:**
+
 `Extra2`: (Condition)
 
 * **127 - AI_GROUP_UNIT_BOSS_EMOTE - (Unit(s) boss emote something)**
+
+**Description:** The specified unit sends a text using the boss emote chat type.
 
 `Unit`
 
@@ -1153,6 +1223,8 @@ Maximum wait time (in milliseconds).
 
 * **128 - AI_GROUP_UNIT_BOSS_EMOTE_ZONE - (Unit(s) boss emote something to the zone)**
 
+**Description:** The specified unit sends a text to the specified zone (0 = current) using the boss emote chat type.
+
 `Unit`
 
 `Extra2`: (Text)
@@ -1162,6 +1234,8 @@ Maximum wait time (in milliseconds).
 `Extra4`: (Zone)
 
 * **129 - AI_GROUP_TRIGGER_ACTIONS_NEAREST_UNIT_IC - (Trigger actions on nearest unit in combat)**
+
+**Description:** `SendCombatTrigger` is called on the nearest unit in combat with the specified `Trigger Param` value (1 to 500). This triggers `OnCombatTrigger` on the receiver's AI, which can be used to call an action set.
 
 `Unit`
 
