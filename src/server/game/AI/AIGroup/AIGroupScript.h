@@ -128,6 +128,9 @@ class TC_GAME_API AIGroupScript
             return sAIGroupMgr->GetActionSetFlags(actionSetId) & uint32(ActionSetFlags::AllowAllActionsWhileDead);
         }
 
+        uint8 GetActionSetPriority(uint32 actionSetId) const;
+        uint8 GetPriorityPercentForPriorityType(ActionSetPriorityType type) const;
+
         uint32 GetActionDuration(ActionSetActionHolder const& action) const;
         float GetStringIdSearchRadius(ActionSetActionHolder const& action) const;
 

@@ -141,8 +141,8 @@ void AIGroupScript::MovementInform(uint32 type, uint32 id)
             if (IsActionSetPaused(right))
                 return false;
 
-            return sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(left.Id))) <
-                sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(right.Id)));
+            return GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(left.Id))) <
+                GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(right.Id)));
         });
 
         if (IsActionSetPaused(*activeActionSet))
@@ -206,10 +206,10 @@ void AIGroupScript::PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid,
         if (activeActionSet.Id == actionSetId)
             return;
 
-    uint8 actionSetPriority = sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(actionSetId)));
-    bool const preemptsActiveActionSets = !mActionSets.empty() && std::all_of(mActionSets.begin(), mActionSets.end(), [actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
+    uint8 actionSetPriority = GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(actionSetId)));
+    bool const preemptsActiveActionSets = !mActionSets.empty() && std::all_of(mActionSets.begin(), mActionSets.end(), [this, actionSetPriority](AIGroupActiveActionSet const& activeActionSet)
     {
-        return actionSetPriority > sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(activeActionSet.Id)));
+        return actionSetPriority > GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(activeActionSet.Id)));
     });
     if (preemptsActiveActionSets)
     {
@@ -231,7 +231,7 @@ void AIGroupScript::PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid,
         if (IsResumable(activeActionSet.Id))
             return false;
 
-        return actionSetPriority > sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(activeActionSet.Id)));
+        return actionSetPriority > GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(activeActionSet.Id)));
     }), mActionSets.end());
 
     mActionSets.emplace_back(actionSetId, std::move(actionSet), invokerGuid, triggerActions);
@@ -268,6 +268,16 @@ uint32 AIGroupScript::GetActionDuration(ActionSetActionHolder const& action) con
         return urand(action.TimeA, action.TimeB);
 
     return action.TimeA;
+}
+
+uint8 AIGroupScript::GetActionSetPriority(uint32 actionSetId) const
+{
+    return sAIGroupMgr->GetActionSetPriority(actionSetId);
+}
+
+uint8 AIGroupScript::GetPriorityPercentForPriorityType(ActionSetPriorityType type) const
+{
+    return sAIGroupMgr->GetPriorityPercentForPriorityType(type);
 }
 
 void AIGroupScript::CancelEmoteState()
@@ -1676,8 +1686,8 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
         if (IsActionSetPaused(right))
             return false;
 
-        return sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(left.Id))) <
-            sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(right.Id)));
+        return GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(left.Id))) <
+            GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(right.Id)));
     });
 
     if (IsActionSetPaused(*activeActionSet))
@@ -1875,8 +1885,8 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
             if (IsActionSetPaused(right))
                 return false;
 
-            return sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(left.Id))) <
-                sAIGroupMgr->GetPriorityPercentForPriorityType(ActionSetPriorityType(sAIGroupMgr->GetActionSetPriority(right.Id)));
+            return GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(left.Id))) <
+                GetPriorityPercentForPriorityType(ActionSetPriorityType(GetActionSetPriority(right.Id)));
         });
 
         if (!IsActionSetPaused(*nextActiveActionSet))
