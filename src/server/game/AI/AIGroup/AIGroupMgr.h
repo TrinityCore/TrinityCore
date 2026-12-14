@@ -935,7 +935,7 @@ enum class ActionSetFlags : uint32
     NoCorpseHeartbeat                         = 0x00000008,   // NYI
     ChainActionsTogetherWithoutStopping       = 0x00000010,   // NYI
     PauseUntilAllMembersAreDoneReturning      = 0x00000020,   // Action set is paused until creature is done returning home
-    AllowAllActionsWhileDead                  = 0x00000040,   // Allows to start action set in OnDeath trigger. Action set will continue to run even if the unit is dead
+    AllowAllActionsWhileDead                  = 0x00000040,   // Action set will continue to run even if the unit is dead
     TreatLikeCreatureActionSet                = 0x00000080,   // NYI
     DoNotResetCombatState                     = 0x00000100,   // NYI
     ResetCombatAtStart                        = 0x00000200,   // NYI
