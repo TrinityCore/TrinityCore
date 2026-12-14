@@ -2272,6 +2272,8 @@ void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelOrRestartRea
                 }
             }
             break;
+        default:
+            break;
     }
 }
 
