@@ -481,7 +481,6 @@ void CreateCharacter::Read()
     CreateInfo = std::make_shared<CharacterCreateInfo>();
 
     _worldPacket >> SizedString::BitsSize<6>(CreateInfo->Name);
-    _worldPacket >> OptionalInit(CreateInfo->TemplateSet);
     _worldPacket >> Bits<1>(CreateInfo->IsTrialBoost);
     _worldPacket >> Bits<1>(CreateInfo->UseNPE);
     _worldPacket >> Bits<1>(CreateInfo->HardcoreSelfFound);
@@ -490,11 +489,10 @@ void CreateCharacter::Read()
     _worldPacket >> CreateInfo->Class;
     _worldPacket >> CreateInfo->Sex;
     _worldPacket >> Size<uint32>(CreateInfo->Customizations);
+    _worldPacket >> CreateInfo->TemplateSet;
     _worldPacket >> CreateInfo->TimerunningSeasonID;
     _worldPacket >> SizedString::Data(CreateInfo->Name);
     _worldPacket >> SizedString::Data(CreateInfo->Surname);
-    if (CreateInfo->TemplateSet)
-        _worldPacket >> *CreateInfo->TemplateSet;
 
     for (ChrCustomizationChoice& customization : CreateInfo->Customizations)
         _worldPacket >> customization;

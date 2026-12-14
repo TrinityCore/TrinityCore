@@ -61,7 +61,7 @@ namespace WorldPackets
             uint8 Class           = CLASS_NONE;
             uint8 Sex             = GENDER_NONE;
             Array<ChrCustomizationChoice, 250> Customizations;
-            Optional<int32> TemplateSet;
+            int32 TemplateSet     = 0;
             int32 TimerunningSeasonID = 0;
             bool IsTrialBoost     = false;
             bool UseNPE           = false;
