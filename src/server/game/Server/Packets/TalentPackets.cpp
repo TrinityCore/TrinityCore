@@ -117,6 +117,7 @@ WorldPacket const* RespecWipeConfirm::Write()
     _worldPacket << int8(RespecType);
     _worldPacket << uint32(Cost);
     _worldPacket << RespecMaster;
+    _worldPacket << int32(Reason);
 
     return &_worldPacket;
 }

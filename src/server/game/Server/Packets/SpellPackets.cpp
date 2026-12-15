@@ -148,8 +148,8 @@ ByteBuffer& operator<<(ByteBuffer& data, AuraInfo const& aura)
 WorldPacket const* AuraUpdate::Write()
 {
     _worldPacket << Bits<1>(UpdateAll);
-    _worldPacket << BitsSize<9>(Auras);
     _worldPacket << UnitGUID;
+    _worldPacket << Size<uint32>(Auras);
 
     for (AuraInfo const& aura : Auras)
         _worldPacket << aura;

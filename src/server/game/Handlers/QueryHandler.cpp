@@ -71,31 +71,31 @@ void WorldSession::SendQueryTimeResponse()
 /// Only _static_ data is sent in this packet !!!
 void WorldSession::HandleCreatureQuery(WorldPackets::Query::QueryCreature& packet)
 {
-    if (CreatureTemplate const* ci = sObjectMgr->GetCreatureTemplate(packet.CreatureID))
+    WorldPackets::Query::QueryCreatureResponse response;
+    response.Results.reserve(packet.CreatureIDs.size());
+
+    Difficulty difficulty = _player->GetMap()->GetDifficultyID();
+
+    for (uint32 creatureId : packet.CreatureIDs)
     {
-        TC_LOG_DEBUG("network", "WORLD: CMSG_QUERY_CREATURE '{}' - Entry: {}.", ci->Name, packet.CreatureID);
+        if (CreatureTemplate const* ci = sObjectMgr->GetCreatureTemplate(creatureId))
+        {
+            TC_LOG_DEBUG("network", "WORLD: CMSG_QUERY_CREATURE '{}' - Entry: {}.", ci->Name, creatureId);
 
-        Difficulty difficulty = _player->GetMap()->GetDifficultyID();
-
-        // Cache only exists for difficulty base
-        if (ci->QueryData && difficulty == DIFFICULTY_NONE)
-            SendPacket(&ci->QueryData[static_cast<uint32>(GetSessionDbLocaleIndex())]);
+            // Cache only exists for difficulty base
+            if (ci->QueryData && difficulty == DIFFICULTY_NONE)
+                response.Results.emplace_back(creatureId, ci->GetCachedQueryData(GetSessionDbLocaleIndex()));
+            else
+                response.Results.emplace_back(creatureId, ci->BuildQueryData(GetSessionDbLocaleIndex(), difficulty));
+        }
         else
         {
-            WorldPacket response = ci->BuildQueryData(GetSessionDbLocaleIndex(), difficulty);
-            SendPacket(&response);
+            TC_LOG_DEBUG("network", "WORLD: CMSG_QUERY_CREATURE - NO CREATURE INFO! (ENTRY: {})", creatureId);
+            response.Results.emplace_back(creatureId, 1);
         }
-        TC_LOG_DEBUG("network", "WORLD: Sent SMSG_QUERY_CREATURE_RESPONSE");
     }
-    else
-    {
-        TC_LOG_DEBUG("network", "WORLD: CMSG_QUERY_CREATURE - NO CREATURE INFO! (ENTRY: {})", packet.CreatureID);
 
-        WorldPackets::Query::QueryCreatureResponse response;
-        response.CreatureID = packet.CreatureID;
-        SendPacket(response.Write());
-        TC_LOG_DEBUG("network", "WORLD: Sent SMSG_QUERY_CREATURE_RESPONSE");
-    }
+    SendPacket(response.Write());
 }
 
 /// Only _static_ data is sent in this packet !!!

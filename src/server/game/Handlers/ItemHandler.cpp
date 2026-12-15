@@ -1142,16 +1142,19 @@ void WorldSession::HandleCancelTempEnchantmentOpcode(WorldPackets::Item::CancelT
     if (!Player::IsEquipmentPos(INVENTORY_SLOT_BAG_0, cancelTempEnchantment.Slot))
         return;
 
+    if (cancelTempEnchantment.EnchantSlot != TEMP_ENCHANTMENT_SLOT && cancelTempEnchantment.EnchantSlot != IMBUE_ENCHANTMENT_SLOT)
+        return;
+
     Item* item = GetPlayer()->GetItemByPos(INVENTORY_SLOT_BAG_0, cancelTempEnchantment.Slot);
 
     if (!item)
         return;
 
-    if (!item->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT))
+    if (!item->GetEnchantmentId(cancelTempEnchantment.EnchantSlot))
         return;
 
-    GetPlayer()->ApplyEnchantment(item, TEMP_ENCHANTMENT_SLOT, false);
-    item->ClearEnchantment(TEMP_ENCHANTMENT_SLOT);
+    GetPlayer()->ApplyEnchantment(item, cancelTempEnchantment.EnchantSlot, false);
+    item->ClearEnchantment(cancelTempEnchantment.EnchantSlot);
 }
 
 void WorldSession::HandleGetItemPurchaseData(WorldPackets::Item::GetItemPurchaseData& packet)

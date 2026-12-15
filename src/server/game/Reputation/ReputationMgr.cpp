@@ -337,13 +337,8 @@ void ReputationMgr::SendState(FactionState const* faction)
     WorldPackets::Reputation::SetFactionStanding setFactionStanding;
     setFactionStanding.BonusFromAchievementSystem = 0.0f;
 
-    auto getStandingForPacket = [](FactionState const* state)
-    {
-        return state->VisualStandingIncrease ? state->VisualStandingIncrease : state->Standing;
-    };
-
     if (faction)
-        setFactionStanding.Faction.emplace_back(int32(faction->ReputationListID), getStandingForPacket(faction), faction->ID);
+        setFactionStanding.Faction.emplace_back(int32(faction->ReputationListID), faction->VisualStandingIncrease, faction->Standing, faction->ID);
 
     for (auto& [reputationIndex, state] : _factions)
     {
@@ -351,7 +346,7 @@ void ReputationMgr::SendState(FactionState const* faction)
         {
             state.needSend = false;
             if (!faction || state.ReputationListID != faction->ReputationListID)
-                setFactionStanding.Faction.emplace_back(int32(state.ReputationListID), getStandingForPacket(&state), state.ID);
+                setFactionStanding.Faction.emplace_back(int32(state.ReputationListID), state.VisualStandingIncrease, state.Standing, state.ID);
         }
     }
 

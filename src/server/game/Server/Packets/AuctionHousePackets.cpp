@@ -160,6 +160,7 @@ ByteBuffer& operator<<(ByteBuffer& data, BucketInfo const& bucketInfo)
     data << OptionalInit(bucketInfo.BattlePetLevelMask);
     data << Bits<1>(bucketInfo.ContainsOwnerItem);
     data << Bits<1>(bucketInfo.ContainsOnlyCollectedAppearances);
+    data << OptionalInit(bucketInfo.SampleItem);
     data.FlushBits();
 
     if (bucketInfo.MaxBattlePetQuality)
@@ -173,6 +174,9 @@ ByteBuffer& operator<<(ByteBuffer& data, BucketInfo const& bucketInfo)
 
     if (bucketInfo.BattlePetLevelMask)
         data << uint32(*bucketInfo.BattlePetLevelMask);
+
+    if (bucketInfo.SampleItem)
+        data << *bucketInfo.SampleItem;
 
     return data;
 }
@@ -517,6 +521,7 @@ WorldPacket const* AuctionGetCommodityQuoteResult::Write()
     _worldPacket << OptionalInit(TotalPrice);
     _worldPacket << OptionalInit(Quantity);
     _worldPacket << OptionalInit(QuoteDuration);
+    _worldPacket << OptionalInit(Error);
     _worldPacket << int32(ItemID);
     _worldPacket << uint32(DesiredDelay);
 
@@ -528,6 +533,9 @@ WorldPacket const* AuctionGetCommodityQuoteResult::Write()
 
     if (QuoteDuration)
         _worldPacket << *QuoteDuration;
+
+    if (Error)
+        _worldPacket << uint32(*Error);
 
     return &_worldPacket;
 }

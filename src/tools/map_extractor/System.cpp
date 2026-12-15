@@ -31,11 +31,11 @@
 #include "Util.h"
 #include "adt.h"
 #include "wdt.h"
-#include "advstd.h"
 #include <CascLib.h>
 #include <boost/filesystem/directory.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
+#include <bit>
 #include <bitset>
 #include <set>
 #include <unordered_map>
@@ -458,7 +458,7 @@ bool TransformToHighRes(uint16 lowResHoles, uint8(& hiResHoles)[8])
         }
     }
 
-    return advstd::bit_cast<uint64>(hiResHoles) != 0;
+    return std::bit_cast<uint64>(hiResHoles) != 0;
 }
 
 template <typename T, std::size_t N>
@@ -639,7 +639,7 @@ bool ConvertADT(ChunkedFile& adt, std::string const& mapName, std::string const&
         else
         {
             memcpy(holes[mcnk->iy][mcnk->ix], mcnk->union_5_3_0.HighResHoles, sizeof(uint64));
-            if (advstd::bit_cast<uint64>(holes[mcnk->iy][mcnk->ix]) != 0)
+            if (std::bit_cast<uint64>(holes[mcnk->iy][mcnk->ix]) != 0)
                 hasHoles = true;
         }
     }
@@ -1348,14 +1348,12 @@ void ExtractGameTables()
         { .FileDataId = 1582086, .Name = "ArtifactKnowledgeMultiplier.txt" },
         { .FileDataId = 1391662, .Name = "ArtifactLevelXP.txt" },
         { .FileDataId = 1391663, .Name = "BarberShopCostBase.txt" },
-        { .FileDataId = 1391664, .Name = "BaseMp.txt" },
         { .FileDataId = 4494528, .Name = "BaseProfessionRatings.txt" },
         { .FileDataId = 1391665, .Name = "BattlePetTypeDamageMod.txt" },
         { .FileDataId = 1391666, .Name = "BattlePetXP.txt" },
         { .FileDataId = 1391669, .Name = "CombatRatings.txt" },
         { .FileDataId = 1391670, .Name = "CombatRatingsMultByILvl.txt" },
         { .FileDataId = 1391671, .Name = "HonorLevel.txt" },
-        { .FileDataId = 1391642, .Name = "HpPerSta.txt" },
         { .FileDataId = 2012881, .Name = "ItemLevelByLevel.txt" },
         { .FileDataId = 1726830, .Name = "ItemLevelSquish.txt" },
         { .FileDataId = 1391643, .Name = "ItemSocketCostPerLevel.txt" },
