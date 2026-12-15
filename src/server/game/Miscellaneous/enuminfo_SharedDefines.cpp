@@ -1576,7 +1576,7 @@ TC_API_EXPORT EnumText EnumUtils<SpellAttr10>::ToString(SpellAttr10 value)
         case SPELL_ATTR10_UNK6: return { "SPELL_ATTR10_UNK6", "Unknown attribute 6@Attr10", "" };
         case SPELL_ATTR10_TELEPORT_PLAYER: return { "SPELL_ATTR10_TELEPORT_PLAYER", "Ignore instance lock and farm limit on teleport", "" };
         case SPELL_ATTR10_UNK8: return { "SPELL_ATTR10_UNK8", "Unknown attribute 8@Attr10", "" };
-        case SPELL_ATTR10_CHARGE_JUMPCHARGE_USE_ABSOLUTE_SPEED: return { "SPELL_ATTR10_CHARGE_JUMPCHARGE_USE_ABSOLUTE_SPEED", "Charge/JumpCharge - use absolute speed", "EffectAmplitude is the movement speed in yards per second instead of a multiplier of the caster's base run speed" };
+        case SPELL_ATTR10_CHARGE_JUMPCHARGE_USE_ABSOLUTE_SPEED: return { "SPELL_ATTR10_CHARGE_JUMPCHARGE_USE_ABSOLUTE_SPEED", "Charge/JumpCharge - use absolute speed", "EffectAmplitude is raw movement speed instead of a multiplier of the caster's base speed" };
         case SPELL_ATTR10_UNK10: return { "SPELL_ATTR10_UNK10", "Unknown attribute 10@Attr10", "" };
         case SPELL_ATTR10_HERB_GATHERING_MINING: return { "SPELL_ATTR10_HERB_GATHERING_MINING", "Lock chest at precast", "" };
         case SPELL_ATTR10_USE_SPELL_BASE_LEVEL_FOR_SCALING: return { "SPELL_ATTR10_USE_SPELL_BASE_LEVEL_FOR_SCALING", "Use Spell Base Level For Scaling", "" };
