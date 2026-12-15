@@ -859,16 +859,21 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             if (!IsLinearPathFieldFilled(action))
                 return false;
-            if (action.Extra0 > action.Extra1)
+            if (action.Extra0 < 0 || action.Extra1 < 0 || action.Extra0 > action.Extra1)
             {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Min Time at Ends (secs) {} (bigger than Max Time at Ends (secs)), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra0);
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Time at Ends range {}-{} secs (must be nonnegative and Min <= Max), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra0, action.Extra1);
                 return false;
             }
-            /// @todo Extra2 field
+            if (!IsNonNegativeIntegerInUint8Range(action.Extra2) || action.Extra2 >= static_cast<uint8>(AI_WANDER_FACING::Max))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid AI_WANDER_FACING {}, skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra2);
+                return false;
+            }
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
-            if (action.Extra4 < 1 || action.Extra4 > 50)
+            if (action.Extra4 != 0 && (action.Extra4 < 1 || action.Extra4 > 50))
             {
                 TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Wander at end Radius {} (must be between 1 and 50), skipped.",
                     action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra4);

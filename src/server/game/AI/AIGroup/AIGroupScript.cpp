@@ -155,10 +155,26 @@ void AIGroupScript::MovementInform(uint32 type, uint32 id)
 
         if (type == WAYPOINT_MOTION_TYPE)
         {
-            if (GetActionCancelOrRestartMethod(action.Type) != ActionCancelOrRestartMethod::MovementPath)
-                return;
+            WaypointPath const* path = nullptr;
+            switch (action.Type)
+            {
+                case AI_GROUP_PATROL_LINE:
+                    path = action.RestartPath ? action.RestartPath.get() : sWaypointMgr->GetPath(action.Path);
+                    break;
+                case AI_GROUP_FOLLOW_PATH:
+                case AI_GROUP_PATROL_CIRCLE:
+                case AI_GROUP_SPLINE_PATH:
+                case AI_GROUP_FLIGHT_PATH:
+                case AI_GROUP_SPLINE_PATH_LOOP:
+                case AI_GROUP_MOVETO_THEN_JUMP:
+                case AI_GROUP_TIER_TRANSITION_FOLLOW_PATH:
+                case AI_GROUP_MOVE_ON_PATH_GRAPH_MULTIPLE_POINTS:
+                    path = action.RestartPath && action.PathStartNode ? action.RestartPath.get() : sWaypointMgr->GetPath(action.Path);
+                    break;
+                default:
+                    return;
+            }
 
-            WaypointPath const* path = action.RestartPath && action.PathStartNode ? action.RestartPath.get() : sWaypointMgr->GetPath(action.Path);
             if (!path || path->nodes.empty() || id >= path->nodes.size())
                 return;
 
@@ -166,7 +182,39 @@ void AIGroupScript::MovementInform(uint32 type, uint32 id)
             if (id != path->nodes.size() - 1)
                 return;
 
-            activeActionSet->Actions[activeActionSet->CurrentAction].PathStartNode = 0;
+            switch (action.Type)
+            {
+                case AI_GROUP_PATROL_LINE:
+                {
+                    ActionSetActionHolder& patrolAction = activeActionSet->Actions[activeActionSet->CurrentAction];
+                    if (patrolAction.PathStage == LinearPathStage::Wander)
+                        return;
+
+                    WaypointPath const* originalPath = sWaypointMgr->GetPath(action.Path);
+                    bool const reachedForthEnd = patrolAction.PathStage == LinearPathStage::Forth;
+                    activeActionSet->LastPathNode = reachedForthEnd && originalPath ? uint32(originalPath->nodes.size()) : 0;
+                    patrolAction.PreviousRestartPath = std::move(patrolAction.RestartPath);
+                    patrolAction.PathStartNode = 0;
+
+                    patrolAction.PathStage = LinearPathStage::Wander;
+                    patrolAction.WanderTimer = urand(uint32(patrolAction.Extra0 * static_cast<double>(IN_MILLISECONDS)), uint32(patrolAction.Extra1 * static_cast<double>(IN_MILLISECONDS)));
+                    activeActionSet->ActionStarted = false;
+                    activeActionSet->ActionTimer = 0;
+                    return;
+                }
+                case AI_GROUP_FOLLOW_PATH:
+                case AI_GROUP_PATROL_CIRCLE:
+                case AI_GROUP_SPLINE_PATH:
+                case AI_GROUP_FLIGHT_PATH:
+                case AI_GROUP_SPLINE_PATH_LOOP:
+                case AI_GROUP_MOVETO_THEN_JUMP:
+                case AI_GROUP_TIER_TRANSITION_FOLLOW_PATH:
+                case AI_GROUP_MOVE_ON_PATH_GRAPH_MULTIPLE_POINTS:
+                    activeActionSet->Actions[activeActionSet->CurrentAction].PathStartNode = 0;
+                    break;
+                default:
+                    return;
+            }
         }
         else if (type == POINT_MOTION_TYPE)
         {
@@ -711,7 +759,17 @@ bool AIGroupScript::ExecuteActionForActor(ActionSetActionHolder const& action, O
                 me->GetMotionMaster()->MovePath(action.Path, false);
             return false;
         case AI_GROUP_PATROL_LINE:
-            /// @todo
+            if (action.PathStage == LinearPathStage::Wander)
+            {
+                if (action.Extra4 > 0)
+                    me->GetMotionMaster()->MoveRandom(float(action.Extra4));
+                return false;
+            }
+
+            if (action.RestartPath)
+                me->GetMotionMaster()->MovePath(*action.RestartPath, false);
+            else if (action.PathStage == LinearPathStage::Forth)
+                me->GetMotionMaster()->MovePath(action.Path, false);
             return false;
         case AI_GROUP_PATROL_CIRCLE:
             /// @todo
@@ -1612,8 +1670,9 @@ ActionCancelOrRestartMethod AIGroupScript::GetActionCancelOrRestartMethod(uint16
         case AI_GROUP_FOLLOW_GUID:
         case AI_GROUP_GUARD_GUID:
             return ActionCancelOrRestartMethod::MovementFollow;
-        case AI_GROUP_FOLLOW_PATH:
         case AI_GROUP_PATROL_LINE:
+            return ActionCancelOrRestartMethod::MovementLinearPath;
+        case AI_GROUP_FOLLOW_PATH:
         case AI_GROUP_PATROL_CIRCLE:
         case AI_GROUP_SPLINE_PATH:
         case AI_GROUP_FLIGHT_PATH:
@@ -1716,6 +1775,25 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
 
         if (activeActionSet->ActionStarted)
         {
+            if (action.Type == AI_GROUP_PATROL_LINE)
+            {
+                ActionSetActionHolder& patrolAction = activeActionSet->Actions[activeActionSet->CurrentAction];
+                if (patrolAction.PathStage != LinearPathStage::Wander)
+                    return;
+
+                if (patrolAction.WanderTimer > diff)
+                {
+                    patrolAction.WanderTimer -= diff;
+                    return;
+                }
+
+                patrolAction.WanderTimer = 0;
+                patrolAction.PathStage = activeActionSet->LastPathNode ? LinearPathStage::Back : LinearPathStage::Forth;
+                activeActionSet->LastPathNode = 1;
+                RestartLinearPathAtLastNode(*activeActionSet);
+                continue;
+            }
+
             PauseReason pauseReason = PauseReason::None;
             switch (action.Type)
             {
@@ -1829,7 +1907,8 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
             continue;
         }
 
-        if (GetActionCancelOrRestartMethod(action.Type) == ActionCancelOrRestartMethod::MovementPath && !action.PathStartNode)
+        if ((GetActionCancelOrRestartMethod(action.Type) == ActionCancelOrRestartMethod::MovementPath && !action.PathStartNode) ||
+            (action.Type == AI_GROUP_PATROL_LINE && action.PathStage == LinearPathStage::Forth && !action.PathStartNode && !action.WanderTimer))
             activeActionSet->LastPathNode = 0;
 
         activeActionSet->ActionStarted = true;
@@ -2244,6 +2323,7 @@ void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelOrRestartRea
                     case ActionCancelOrRestartMethod::MovementWander:
                     case ActionCancelOrRestartMethod::MovementFollow:
                     case ActionCancelOrRestartMethod::MovementPath:
+                    case ActionCancelOrRestartMethod::MovementLinearPath:
                     case ActionCancelOrRestartMethod::MovementJump:
                     case ActionCancelOrRestartMethod::MovementTaxiPath:
                     case ActionCancelOrRestartMethod::MovementTurnInPlace:
@@ -2270,6 +2350,7 @@ void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelOrRestartRea
                     case ActionCancelOrRestartMethod::MovementWander:
                     case ActionCancelOrRestartMethod::MovementFollow:
                     case ActionCancelOrRestartMethod::MovementPath:
+                    case ActionCancelOrRestartMethod::MovementLinearPath:
                     case ActionCancelOrRestartMethod::MovementJump:
                     case ActionCancelOrRestartMethod::MovementTaxiPath:
                     case ActionCancelOrRestartMethod::MovementTurnInPlace:
@@ -2294,36 +2375,72 @@ void AIGroupScript::RestartNonImmediateActionsForReason(ActionsCancelOrRestartRe
         if (actionSetId && actionSet.Id != actionSetId)
             continue;
 
-        if (reason == ActionsCancelOrRestartReason::Priority)
+        switch (reason)
         {
-            bool const interruptedActionIsCurrent = actionSet.ActionInterrupted && actionSet.InterruptedAction == actionSet.CurrentAction;
-            actionSet.ActionInterrupted = false;
-            if (!interruptedActionIsCurrent || !actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
-                continue;
+            case ActionsCancelOrRestartReason::CombatReturn:
+                if (!IsPausedForCombat(actionSet.Id))
+                    continue;
+                break;
+            case ActionsCancelOrRestartReason::Priority:
+            {
+                bool const interruptedActionIsCurrent = actionSet.ActionInterrupted && actionSet.InterruptedAction == actionSet.CurrentAction;
+                actionSet.ActionInterrupted = false;
+                if (!interruptedActionIsCurrent || !actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
+                    continue;
+                break;
+            }
+            case ActionsCancelOrRestartReason::None:
+            default:
+                break;
         }
 
         if (!IsResumable(actionSet.Id) || actionSet.CurrentAction >= actionSet.Actions.size())
             continue;
 
         ActionSetActionHolder const& action = actionSet.Actions[actionSet.CurrentAction];
-        ActionCancelOrRestartMethod const restartMethod = GetActionCancelOrRestartMethod(action.Type);
-        if (reason == ActionsCancelOrRestartReason::CombatReturn &&
-            (!IsPausedForCombat(actionSet.Id) || !IsCancelledOnCombatAndRestartedAtHome(action.Type)))
-            continue;
-
-        if (reason == ActionsCancelOrRestartReason::Priority && restartMethod == ActionCancelOrRestartMethod::None)
-            continue;
-
-        if (restartMethod == ActionCancelOrRestartMethod::MovementPath)
-            RestartPathAtLastNode(actionSet);
-        else
+        switch (action.Type)
         {
-            actionSet.ActionStarted = false;
-            actionSet.ActionTimer = 0;
+            case AI_GROUP_FOLLOW_PATH:
+            case AI_GROUP_PATROL_CIRCLE:
+            case AI_GROUP_SPLINE_PATH:
+            case AI_GROUP_FLIGHT_PATH:
+            case AI_GROUP_SPLINE_PATH_LOOP:
+            case AI_GROUP_MOVETO_THEN_JUMP:
+            case AI_GROUP_TIER_TRANSITION_FOLLOW_PATH:
+            case AI_GROUP_MOVE_ON_PATH_GRAPH_MULTIPLE_POINTS:
+                RestartPathAtLastNode(actionSet);
+                break;
+            case AI_GROUP_PATROL_LINE:
+                RestartLinearPathAtLastNode(actionSet);
+                break;
+            case AI_GROUP_MOVETO:
+            case AI_GROUP_MOVETO_GUID:
+            case AI_GROUP_AVOID:
+            case AI_GROUP_AVOID_GUID:
+            case AI_GROUP_MOVE_RELATIVE_CURRENT_FACING:
+            case AI_GROUP_TIER_TRANSITION_MOVETO:
+            case AI_GROUP_TIER_TRANSITION_MOVETO_GUID:
+            case AI_GROUP_MOVE_ON_PATH_GRAPH_TO_POINT:
+            case AI_GROUP_MOVE_ON_PATH_GRAPH_TO_GUID:
+            case AI_GROUP_WANDER:
+            case AI_GROUP_FOLLOW_GUID:
+            case AI_GROUP_GUARD_GUID:
+            case AI_GROUP_JUMP_POINT:
+            case AI_GROUP_JUMP_GUID:
+            case AI_GROUP_FOLLOW_TAXI_PATH:
+            case AI_GROUP_FOLLOW_TAXI_PATH_RELATIVE:
+            case AI_GROUP_TURN_IN_PLACE_TIMED:
+            case AI_GROUP_CIRCLE_UNIT:
+            case AI_GROUP_MOVE_CIRCLE_RELATIVE:
+            case AI_GROUP_EMOTE_STATE:
+                actionSet.ActionStarted = false;
+                actionSet.ActionTimer = 0;
+                break;
+            default:
+                continue;
         }
 
         actionSet.ActionInterrupted = false;
-
     }
 }
 
@@ -2346,6 +2463,41 @@ void AIGroupScript::RestartPathAtLastNode(AIGroupActiveActionSet& actionSet)
             action.RestartPath = std::make_shared<WaypointPath>(*path);
             action.RestartPath->nodes.erase(action.RestartPath->nodes.begin(), action.RestartPath->nodes.begin() + nextPathNode);
             action.PathStartNode = nextPathNode;
+        }
+    }
+
+    actionSet.ActionStarted = false;
+    actionSet.ActionTimer = 0;
+}
+
+void AIGroupScript::RestartLinearPathAtLastNode(AIGroupActiveActionSet& actionSet)
+{
+    if (actionSet.CurrentAction >= actionSet.Actions.size() ||
+        GetActionCancelOrRestartMethod(actionSet.Actions[actionSet.CurrentAction].Type) != ActionCancelOrRestartMethod::MovementLinearPath)
+        return;
+
+    ActionSetActionHolder& action = actionSet.Actions[actionSet.CurrentAction];
+    if (action.RestartPath)
+        action.PreviousRestartPath = std::move(action.RestartPath);
+    action.PathStartNode = 0;
+
+    if (action.PathStage != LinearPathStage::Wander)
+    {
+        WaypointPath const* path = sWaypointMgr->GetPath(action.Path);
+        if (path && !path->nodes.empty())
+        {
+            action.RestartPath = std::make_shared<WaypointPath>(*path);
+            if (action.PathStage == LinearPathStage::Back)
+                std::reverse(action.RestartPath->nodes.begin(), action.RestartPath->nodes.end());
+
+            uint32 nextPathNode = actionSet.LastPathNode;
+            if (nextPathNode < action.RestartPath->nodes.size())
+            {
+                action.RestartPath->nodes.erase(action.RestartPath->nodes.begin(), action.RestartPath->nodes.begin() + nextPathNode);
+                action.PathStartNode = nextPathNode;
+            }
+            else
+                action.RestartPath.reset();
         }
     }
 

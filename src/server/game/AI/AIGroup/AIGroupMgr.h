@@ -48,7 +48,7 @@ enum AI_GROUP_ACTION
     AI_GROUP_WANDER_AREA                            = 6,     // Wander a convex poly area (not yet implemented)
     AI_GROUP_FOLLOW_GUID                            = 7,     // NYI // Follow a unit
     AI_GROUP_FOLLOW_PATH                            = 8,     // Follow a path
-    AI_GROUP_PATROL_LINE                            = 9,     // NYI // Patrol back and forth along a path
+    AI_GROUP_PATROL_LINE                            = 9,     // Patrol back and forth along a path
     AI_GROUP_PATROL_CIRCLE                          = 10,    // NYI // Patrol in a circular path
     AI_GROUP_GUARD_GUID                             = 11,    // NYI // Guard a unit
     AI_GROUP_GUARD_AREA                             = 12,    // Guard an area (not yet implemented)
@@ -1133,6 +1133,15 @@ enum class AIActionUnitModeFlag : uint8
     AIActionUnitModeFlagAll = (UpdateUnitLevel | NoFactionUpdate | NoReactStateUpdate | NoFlagsUpdate)
 };
 
+enum class AI_WANDER_FACING : uint8
+{
+    Random                  = 0,
+    Current,
+    Spawn,
+    Angle,
+    Max
+};
+
 // Custom
 enum AIGroupTargetType : uint8
 {
@@ -1186,12 +1195,19 @@ struct ActionTriggersHolder
     bool IsTriggerUsed;
 };
 
+enum class LinearPathStage : uint8
+{
+    Forth,
+    Back,
+    Wander
+};
+
 struct ActionSetActionHolder
 {
     ActionSetActionHolder() : Id(0), Index(0), Type(0), Unit(0), Point(0), Path(0), TimeA(0), MoveSpeed(0),
     StringId(""), TimeB(0), LinearPath(0), CircularPath(0), FlightPath(0), Extra0(0), Extra1(0), Extra2(0),
     Extra3(0), Extra4(0), Flags(0), TargetType(0), TargetParam1(0), TargetParam2(0), TargetParam3(0), TargetParam4(0),
-    PathStartNode(0), RestartPath() { }
+    PathStartNode(0), RestartPath(), PreviousRestartPath(), PathStage(LinearPathStage::Forth), WanderTimer(0) { }
 
     uint32 Id;
     uint16 Index;
@@ -1220,6 +1236,9 @@ struct ActionSetActionHolder
 
     uint32 PathStartNode;
     std::shared_ptr<WaypointPath> RestartPath;
+    std::shared_ptr<WaypointPath> PreviousRestartPath;
+    LinearPathStage PathStage;
+    uint32 WanderTimer;
 };
 
 struct ActionSetHolder

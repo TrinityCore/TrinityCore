@@ -205,13 +205,21 @@ Maximum wait time (in milliseconds).
 
 `Extra0`: Min Time at Ends (secs)
 
+Wander duration if wandering is enabled, otherwise idle pause.
+
 `Extra1`: Max Time at Ends (secs)
 
+Wander duration if wandering is enabled, otherwise idle pause.
+
 `Extra2`: (Wander) Wander at Ends (optional)
+
+AI_WANDER_FACING
 
 `Extra3`: Speed Multiplier
 
 `Extra4`: Wander at end Radius (optional)
+
+Enables wandering instead of idling.
 
 * **10 - AI_GROUP_PATROL_CIRCLE - (Patrol in a circular path)**
 

@@ -36,7 +36,8 @@ enum class ActionCancelOrRestartMethod : uint8
     MovementTaxiPath            = 6,
     MovementTurnInPlace         = 7,
     MovementCircle              = 8,
-    MiscEmoteState              = 9
+    MovementLinearPath          = 9,
+    MiscEmoteState              = 10
 };
 
 enum class ActionsCancelOrRestartReason : uint8
@@ -89,6 +90,7 @@ class TC_GAME_API AIGroupScript
         void UpdateActionSets(uint32 diff);
         void SetCurrentRunningActionSet(uint32 actionSetId);
         void RestartPathAtLastNode(AIGroupActiveActionSet& actionSet);
+        void RestartLinearPathAtLastNode(AIGroupActiveActionSet& actionSet);
         void RandomizeHealthRange(ActionTriggersHolder& holder);
         void RandomizeEnergyRange(ActionTriggersHolder& holder);
         bool ExecuteAction(ActionSetActionHolder const& action, ObjectGuid const& invokerGuid);
