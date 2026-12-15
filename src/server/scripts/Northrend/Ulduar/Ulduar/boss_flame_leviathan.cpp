@@ -560,7 +560,7 @@ class boss_flame_leviathan : public CreatureScript
                         if (!me->isDead() && me->HasReactState(REACT_PASSIVE))
                         {
                             me->SetHomePosition(Center);
-                            me->GetMotionMaster()->MoveCharge(Center.GetPositionX(), Center.GetPositionY(), Center.GetPositionZ(), 42.0f, ACTION_MOVE_TO_CENTER_POSITION); // position center
+                            me->GetMotionMaster()->MoveCharge(ACTION_MOVE_TO_CENTER_POSITION, Center, {}, 2.5f); // position center
                         }
                         break;
                     default:
