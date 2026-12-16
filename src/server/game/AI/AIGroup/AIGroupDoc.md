@@ -1621,6 +1621,8 @@ Reference Table for Common Behaviors:
 
 * **166 - AI_GROUP_JUMP_POINT - (Jump to a point)**
 
+**Description:** Group members jump to a point.
+
 `Point`
 
 `MoveSpeed`
@@ -1637,6 +1639,8 @@ Reference Table for Common Behaviors:
 
 * **167 - AI_GROUP_JUMP_GUID - (Jump to an object or unit)**
 
+**Description:** Group members jump to a specified object or unit.
+
 `MoveSpeed`
 
 `StringId`
@@ -1650,6 +1654,8 @@ Reference Table for Common Behaviors:
 `Extra3`: Speed Multiplier
 
 * **168 - AI_GROUP_MOVETO_THEN_JUMP - (Move to a point, then jump to end of path)**
+
+**Description:**
 
 `Path`
 
@@ -1665,6 +1671,8 @@ Reference Table for Common Behaviors:
 
 * **169 - AI_GROUP_VEHICLE_RECALL_LIVING_PASSENGERS - (Vehicle(s) recall each living passenger)**
 
+**Description:**
+
 `Unit`
 
 `MoveSpeed`
@@ -1679,6 +1687,8 @@ Reference Table for Common Behaviors:
 
 * **170 - AI_GROUP_VEHICLE_RESPAWN_ALL_PASSENGERS - (Vehicle(s) respawn all passengers)**
 
+**Description:**
+
 `Unit`
 
 `StringId`
@@ -1689,21 +1699,29 @@ Reference Table for Common Behaviors:
 
 * **171 - AI_GROUP_UNIT_FATAL_FALL_DISTANCE - (Unit(s) Set fatal fall distance)**
 
+**Description:** The specified unit set fatal fall distance.
+
 `Unit`
 
 `Extra1`: Fatal Distance (usually 70)
 
 * **172 - AI_GROUP_UNIT_FATAL_FALL_DISTANCE_RESET - (Unit(s) Reset fatal fall distance)**
 
+**Description:** The specified unit reset fatal fall distance.
+
 `Unit`
 
 * **173 - AI_GROUP_UNIT_SET_ANIMATION_TIER - (Unit(s) Set Animation/Movement Tier)**
+
+**Description:** The specified unit set anim tier.
 
 `Unit`
 
 `Extra2`: (Animation Tier)
 
 * **174 - AI_GROUP_UNIT_SEND_TAP_LIST - (Unit(s) send their tap list to another unit)**
+
+**Description:** The specified unit send their tap list to another unit.
 
 `Unit`
 
@@ -1713,6 +1731,8 @@ Reference Table for Common Behaviors:
 
 * **175 - AI_GROUP_UNIT_GET_TAP_LIST - (Unit(s) get their tap list from another unit)**
 
+**Description:** The specified unit get their tap list from another unit.
+
 `Unit`
 
 `StringId`
@@ -1721,15 +1741,21 @@ Reference Table for Common Behaviors:
 
 * **176 - AI_GROUP_UNIT_HOVER_HEIGHT - (Unit(s) set their hover height)**
 
+**Description:** The specified unit set their hover height.
+
 `Unit`
 
 `Extra1`: Height(yards)
 
 * **177 - AI_GROUP_UNIT_HOVER_HEIGHT_RESET - (Unit(s) Reset their hover height)**
 
+**Description:** The specified unit reset their hover height to its default value.
+
 `Unit`
 
 * **178 - AI_GROUP_TIER_TRANSITION_LAND - (Tier Transition Land)**
+
+**Description:**
 
 `MoveSpeed`
 
@@ -1738,6 +1764,8 @@ Reference Table for Common Behaviors:
 `Extra3`: Speed Multiplier
 
 * **179 - AI_GROUP_TIER_TRANSITION_TAKE_OFF - (Tier Transition Take off)**
+
+**Description:**
 
 `MoveSpeed`
 
@@ -1748,6 +1776,8 @@ Reference Table for Common Behaviors:
 `Extra3`: Speed Multiplier
 
 * **180 - AI_GROUP_TIER_TRANSITION_MOVETO - (Tier Transition Move To)**
+
+**Description:**
 
 `Point`
 
@@ -1765,6 +1795,8 @@ Reference Table for Common Behaviors:
 
 * **181 - AI_GROUP_TIER_TRANSITION_MOVETO_GUID - (Tier Transition Move To a Unit or Game Object)**
 
+**Description:**
+
 `MoveSpeed`
 
 `StringId`
@@ -1781,6 +1813,8 @@ Reference Table for Common Behaviors:
 
 * **182 - AI_GROUP_TIER_TRANSITION_FOLLOW_PATH - (Tier Transition Follow Path)**
 
+**Description:**
+
 `Path`
 
 `MoveSpeed`
@@ -1795,11 +1829,15 @@ Reference Table for Common Behaviors:
 
 * **183 - AI_GROUP_UNIT_KILL_CREDIT_PLAYER - (Unit(s) assign kill credit to player)**
 
+**Description:** The specified unit assigns kill credit to a single player in the target list.
+
 `Unit`
 
 `Extra2`: (Creature)
 
 * **184 - AI_GROUP_SUSPEND_TRIGGER_ACTION - (Suspend Trigger action (creature action only))**
+
+**Description:** Actions triggered by `OnCombatTrigger` or `OnGeneralTrigger` are suspended for a given time.
 
 `TimeA`
 
@@ -1807,15 +1845,21 @@ Reference Table for Common Behaviors:
 
 * **185 - AI_GROUP_UNIT_VEHICLE_RECORD - (Unit(s) change their vehicle record ID)**
 
+**Description:** The specified unit set their VehicleID.
+
 `Unit`
 
 `Extra2`: (Vehicle) Vehicle
 
 * **186 - AI_GROUP_UNIT_VEHICLE_RECORD_RESET - (Unit(s) reset their vehicle record ID)**
 
+**Description:** The specified unit reset their VehicleID to its default value.
+
 `Unit`
 
 * **187 - AI_GROUP_UNIT_IMMUNITIES - (Unit(s) change their creature immunity template ID)**
+
+**Description:** The specified unit set their ImmunitiesID.
 
 `Unit`
 
@@ -1823,13 +1867,19 @@ Reference Table for Common Behaviors:
 
 * **188 - AI_GROUP_UNIT_IMMUNITIES_RESET - (Unit(s) reset their creature immunity template ID)**
 
+**Description:** The specified unit reset their ImmunitiesID to its default value.
+
 `Unit`
 
 * **189 - AI_GROUP_SEND_CONTENT_ALERT - (Send a content alert)**
 
+**Description:**
+
 `Unit`
 
 * **190 - AI_GROUP_UNIT_SAY_PLAYER - (Unit(s) says something only to a player)**
+
+**Description:** The specified unit sends a text using the say chat type only to the specified player.
 
 `Unit`
 
@@ -1839,6 +1889,8 @@ Reference Table for Common Behaviors:
 
 * **191 - AI_GROUP_UNIT_YELL_PLAYER - (Unit(s) yells something only to a player)**
 
+**Description:** The specified unit sends a text using the yell chat type only to the specified player.
+
 `Unit`
 
 `Extra2`: (Text)
@@ -1847,11 +1899,15 @@ Reference Table for Common Behaviors:
 
 * **192 - AI_GROUP_UNIT_START_QUEST - (Unit(s) starts a quest)**
 
+**Description:** The specified unit starts a quest.
+
 `Unit`
 
 `Extra2`: (Quest)
 
 * **193 - AI_GROUP_UNIT_SAY_PLAYER_RANDOM - (Unit(s) says something random only to a player)**
+
+**Description:** The specified unit sends a random text using the say chat type only to the specified player.
 
 `Unit`
 
@@ -1859,11 +1915,15 @@ Reference Table for Common Behaviors:
 
 * **194 - AI_GROUP_UNIT_YELL_PLAYER_RANDOM - (Unit(s) yells something random only to a player)**
 
+**Description:** The specified unit sends a random text using the yell chat type only to the specified player.
+
 `Unit`
 
 `Extra2`: (Random Text)
 
 * **195 - AI_GROUP_UNIT_START_LOOPING_ANIM_KIT - (Unit(s) start a looping anim kit)**
+
+**Description:**
 
 **! DO NOT USE ON 3.3.5**
 
@@ -1873,11 +1933,15 @@ Reference Table for Common Behaviors:
 
 * **196 - AI_GROUP_UNIT_STOP_LOOPING_ANIM_KIT - (Unit(s) stop their looping anim kit)**
 
+**Description:**
+
 **! DO NOT USE ON 3.3.5**
 
 `Unit`
 
 * **197 - AI_GROUP_UNIT_PLAY_ONESHOT_ANIM_KIT - (Unit(s) play a one-shot anim kit)**
+
+**Description:**
 
 **! DO NOT USE ON 3.3.5**
 
@@ -1887,6 +1951,8 @@ Reference Table for Common Behaviors:
 
 * **198 - AI_GROUP_UNIT_SET_MOVEMENT_ANIM_KIT - (Unit(s) set their movement anim kit)**
 
+**Description:**
+
 **! DO NOT USE ON 3.3.5**
 
 `Unit`
@@ -1894,6 +1960,8 @@ Reference Table for Common Behaviors:
 `Extra2`: (Anim Kit)
 
 * **199 - AI_GROUP_UNIT_SET_MELEE_ANIM_KIT - (Unit(s) set their melee anim kit)**
+
+**Description:**
 
 **! DO NOT USE ON 3.3.5**
 
@@ -1903,15 +1971,21 @@ Reference Table for Common Behaviors:
 
 * **200 - AI_GROUP_UNIT_INTERACT_SPELL - (Set InteractSpell for unit(s) in the group)**
 
+**Description:** The specified unit set their InteractSpell.
+
 `Unit`
 
 `Extra2`: (Spell) Spell
 
 * **201 - AI_GROUP_UNIT_INTERACT_SPELL_RESET - (Reset InteractSpell for unit(s) in the group)**
 
+**Description:** The specified unit set their InteractSpell to its default value.
+
 `Unit`
 
 * **202 - AI_GROUP_UNIT_INTERACT_SPELL_CONDITION - (Set InteractSpellCondition for unit(s) in the group)**
+
+**Description:** The specified unit set their InteractSpellCondition.
 
 `Unit`
 
@@ -1919,9 +1993,13 @@ Reference Table for Common Behaviors:
 
 * **203 - AI_GROUP_UNIT_INTERACT_SPELL_CONDITION_RESET - (Reset InteractSpellCondition for unit(s) in the group)**
 
+**Description:** The specified unit set their InteractSpellCondition to its default value.
+
 `Unit`
 
 * **204 - AI_GROUP_UNIT_NO_NPC_DAMAGE_BELOW_85_PTC - (Set "No NPC damage below 85%" flag for unit(s))**
+
+**Description:** The specified unit sets (1) or unsets (0) the "No NPC damage below 85%" flag.
 
 **! DO NOT USE ON 3.3.5**
 
@@ -1931,17 +2009,35 @@ Reference Table for Common Behaviors:
 
 * **205 - AI_GROUP_UNIT_NO_NPC_DAMAGE_BELOW_85_PTC_RESET - (Reset "No NPC damage below 85%" flag for unit(s))**
 
+**Description:** The specified unit resets the "No NPC damage below 85%" flag to its default value.
+
 **! DO NOT USE ON 3.3.5**
 
 `Unit`
 
 * **206 - AI_GROUP_UNIT_FACE_ANGLE_RELATIVE - (Unit(s) face angle relative to current)**
 
+**Description:** The specified unit changes orientation relative to their current orientation.
+
 `Unit`
 
 `Extra2`: +- angle (deg)
 
+Reference Table for Common Behaviors:
+
+| Facing Scenario | Extra2 (Relative Angle) |
+| :--- | :---: |
+| **Turn Slightly Left** | 45 |
+| **Turn Left (90°)** | 90 |
+| **Turn Back-Left** | 135 |
+| **Turn Around (180°)** | 180 |
+| **Turn Slightly Right** | -45 |
+| **Turn Right (90°)** | -90 |
+| **Turn Back-Right** | -135 |
+
 * **207 - AI_GROUP_UNIT_BOSS_UNIT_FRAMES_PRIORITY - (Unit(s) sets his boss unit frames priority)**
+
+**Description:**
 
 **! DO NOT USE ON 3.3.5**
 
@@ -1951,11 +2047,15 @@ Reference Table for Common Behaviors:
 
 * **208 - AI_GROUP_UNIT_BOSS_UNIT_FRAMES_PRIORITY_RESET - (Unit(s) resets his boss unit frames priority)**
 
+**Description:**
+
 **! DO NOT USE ON 3.3.5**
 
 `Unit`
 
 * **209 - AI_GROUP_UNIT_NO_THREAT_FEEDBACK - (Set "No Threat Feedback" flag for unit(s))**
+
+**Description:** The specified unit sets (1) or unsets (0) the "No Threat Feedback" flag.
 
 `Unit`
 
@@ -1963,9 +2063,13 @@ Reference Table for Common Behaviors:
 
 * **210 - AI_GROUP_UNIT_NO_THREAT_FEEDBACK_RESET - (Reset "No Threat Feedback" flag for unit(s))**
 
+**Description:** The specified unit resets the "No Threat Feedback" flag to its default value.
+
 `Unit`
 
 * **211 - AI_GROUP_UNIT_CHAT_EMOTE_PLAYER - (Unit(s) chat emote something to a player)**
+
+**Description:** The specified unit sends a text using the chat emote type only to the specified player.
 
 `Unit`
 
@@ -1973,17 +2077,23 @@ Reference Table for Common Behaviors:
 
 * **212 - AI_GROUP_UNIT_CHAT_EMOTE_PLAYER_RANDOM - (Unit(s) chat emote something random to a player)**
 
+**Description:** The specified unit sends a random text using the chat emote type only to the specified player.
+
 `Unit`
 
 `Extra2`: (Random Text)
 
 * **213 - AI_GROUP_UNIT_EMOTE_PLAYER - (Unit(s) perform an emote to a player)**
 
+**Description:** The specified unit perform an emote only to the specified player.
+
 `Unit`
 
 `Extra2`: (Emote)
 
 * **214 - AI_GROUP_UNIT_SET_QUEST_LOOT - (Set the quest loot for a unit)**
+
+**Description:**
 
 `Unit`
 
