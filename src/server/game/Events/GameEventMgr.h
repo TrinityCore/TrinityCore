@@ -79,6 +79,25 @@ struct GameEventData
     bool isValid() const { return length > 0 || state > GAMEEVENT_NORMAL; }
 };
 
+enum class GameEventSeasonType : uint8
+{
+    Arena               = 0,
+    MythicPlusDisplay   = 1, // DisplaySeason.db2 ID
+    MythicPlusMilestone = 2, // MythicPlusSeason.db2 MilestoneSeason
+    Pvp                 = 3, // PvpSeason.db2 ID
+    Delves              = 4,
+    Unk                 = 5,
+    Max
+};
+
+struct GameEventSeasonInfo
+{
+    uint32 SeasonId = 0;
+    uint16 EventEntry = 0;
+    time_t StartTime = 0;
+    time_t EndTime = 0;
+};
+
 struct ModelEquip
 {
     uint32 modelid;
@@ -113,11 +132,13 @@ class TC_GAME_API GameEventMgr
         bool CheckOneGameEvent(uint16 entry) const;
         uint32 NextCheck(uint16 entry) const;
         void LoadFromDB();
+        void LoadSeasonInfo();
         uint32 Update();
         bool IsActiveEvent(uint16 event_id) const { return (m_ActiveEvents.contains(event_id)); }
         uint32 StartSystem();
         void Initialize();
-        void StartArenaSeason();
+        uint32 GetCurrentSeasonId(GameEventSeasonType type) const { return _seasons[AsUnderlyingType(type)].CurrentSeasonId; }
+        uint32 GetPreviousSeasonId(GameEventSeasonType type) const { return _seasons[AsUnderlyingType(type)].PreviousSeasonId; }
         void StartInternalEvent(uint16 event_id);
         bool StartEvent(uint16 event_id, bool overwrite = false);
         void StopEvent(uint16 event_id, bool overwrite = false);
@@ -146,6 +167,16 @@ class TC_GAME_API GameEventMgr
         bool hasGameObjectActiveEventExcept(ObjectGuid::LowType go_guid, uint16 event_id);
         void SetHolidayEventTime(GameEventData& event);
         time_t GetLastStartTime(uint16 event_id) const;
+        uint32 UpdateSeasons();
+
+        struct SeasonData
+        {
+            std::vector<GameEventSeasonInfo> Seasons;
+            uint32 CurrentSeasonId = 0;
+            uint32 PreviousSeasonId = 0;
+            uint16 CurrentEventEntry = 0;
+        };
+        std::array<SeasonData, AsUnderlyingType(GameEventSeasonType::Max)> _seasons;
 
         typedef std::list<ObjectGuid::LowType> GuidList;
         typedef std::list<uint32> IdList;
