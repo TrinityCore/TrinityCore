@@ -45,7 +45,8 @@ enum class ActionsCancelOrRestartReason : uint8
     None                        = 0,
     EnterCombat                 = 1,
     CombatReturn                = 2,
-    Priority                    = 3
+    Priority                    = 3,
+    TimerEnd                    = 4
 };
 
 class TC_GAME_API AIGroupScript
@@ -98,7 +99,6 @@ class TC_GAME_API AIGroupScript
         void FinishActionSet(AIGroupActiveActionSet& actionSet);
         void AbortActionSet(uint32 actionSetId);
         bool CanActionBeInfinite(uint16 action);
-        bool ShouldStopMovementForAction(uint16 action);
         bool IsActionWaitable(ActionSetActionHolder const& action);
         bool IsActionGroupWide(uint16 action);
         bool IsCancelledOnCombatAndRestartedAtHome(uint16 action) const;
