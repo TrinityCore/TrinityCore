@@ -826,7 +826,12 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                     action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra1);
                 return false;
             }
-            /// @todo Extra2 field
+            if (!IsNonNegativeIntegerInUint8Range(action.Extra2) || action.Extra2 >= static_cast<uint8>(AI_WANDER_FACING::Max))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid AI_WANDER_FACING {}, skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra2);
+                return false;
+            }
             break;
         case AI_GROUP_ATTACK_ALL:
             if (action.Extra0 < 10 || action.Extra0 > 500)
