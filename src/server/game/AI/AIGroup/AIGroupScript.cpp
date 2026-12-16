@@ -1555,6 +1555,23 @@ bool AIGroupScript::CanActionBeInfinite(uint16 action)
     }
 }
 
+bool AIGroupScript::ShouldStopMovementForAction(uint16 action)
+{
+    switch (action)
+    {
+        case AI_GROUP_WANDER:
+        case AI_GROUP_FOLLOW_GUID:
+        case AI_GROUP_PATROL_LINE:
+        case AI_GROUP_PATROL_CIRCLE:
+        case AI_GROUP_GUARD_GUID:
+        case AI_GROUP_MOVETO_GUID:
+        case AI_GROUP_MOVE_RELATIVE_CURRENT_FACING:
+            return true;
+        default:
+            return false;
+    }
+}
+
 bool AIGroupScript::IsActionWaitable(ActionSetActionHolder const& action)
 {
     switch (action.Type)
@@ -1852,7 +1869,37 @@ void AIGroupScript::UpdateActionSets(uint32 diff)
                 return;
             }
 
-            CancelNonImmediateActionsForReason(ActionsCancelOrRestartReason::TimerEnd);
+            if (action.Type == AI_GROUP_EMOTE_STATE)
+                CancelEmoteState();
+
+            if (ShouldStopMovementForAction(action.Type))
+            {
+                auto StopMovement = [actionType = action.Type](Creature* creature)
+                {
+                    MotionMaster* motionMaster = creature->GetMotionMaster();
+                    switch (actionType)
+                    {
+                        case AI_GROUP_MOVETO_GUID:
+                        case AI_GROUP_MOVE_RELATIVE_CURRENT_FACING:
+                            motionMaster->Clear(MOTION_SLOT_ACTIVE);
+                            creature->StopMoving();
+                            break;
+                        default:
+                            break;
+                    }
+
+                    motionMaster->MoveIdle();
+                };
+
+                if (m_group)
+                {
+                    for (WorldObject* member : m_group->GetMembers(AIGroupUnit::AllUnits, AIGroupMemberType::Creature))
+                        if (IsCreatureAndExists(member))
+                            StopMovement(member->ToCreature());
+                }
+                else if (me)
+                    StopMovement(me);
+            }
 
             activeActionSet->ActionTimer = 0;
             activeActionSet->ActionStarted = false;
@@ -2290,7 +2337,6 @@ void AIGroupScript::CancelNonImmediateActionsForReason(ActionsCancelOrRestartRea
             }
             break;
         case ActionsCancelOrRestartReason::Priority:
-        case ActionsCancelOrRestartReason::TimerEnd:
             for (AIGroupActiveActionSet& actionSet : mActionSets)
             {
                 if (!actionSet.ActionStarted || actionSet.CurrentAction >= actionSet.Actions.size())
