@@ -992,7 +992,7 @@ void GameEventMgr::LoadSeasonInfo()
 
     for (SeasonData& data : _seasons)
         data = { };
- 
+
     //                                               0           1         2           3                          4
     QueryResult result = WorldDatabase.Query("SELECT SeasonType, SeasonId, EventEntry, UNIX_TIMESTAMP(StartTime), UNIX_TIMESTAMP(EndTime) FROM game_event_season_info");
 
@@ -1083,7 +1083,7 @@ uint32 GameEventMgr::UpdateSeasons()
         uint32 currentSeasonId = current ? current->SeasonId : 0;
         uint32 previousSeasonId = previous ? previous->SeasonId : 0;
         uint16 currentEventEntry = current ? current->EventEntry : 0;
- 
+
         if (data.CurrentSeasonId == currentSeasonId && data.CurrentEventEntry == currentEventEntry
             && data.PreviousSeasonId == previousSeasonId && isSystemInit)
             continue;

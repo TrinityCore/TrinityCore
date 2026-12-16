@@ -23,6 +23,7 @@
 #include "Define.h"
 #include "ObjectGuid.h"
 #include "Optional.h"
+#include "Util.h"
 #include <list>
 #include <map>
 #include <set>
