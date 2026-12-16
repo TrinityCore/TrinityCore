@@ -1038,7 +1038,7 @@ struct boss_icehowl : public boss_northrend_beastsAI
                 break;
             case EVENT_TRAMPLE:
                 if (Creature* stalker = instance->GetCreature(DATA_FURIOUS_CHARGE))
-                    me->GetMotionMaster()->MoveCharge(stalker->GetPositionX(), stalker->GetPositionY(), stalker->GetPositionZ(), 42.0f, POINT_ICEHOWL_CHARGE);
+                    me->GetMotionMaster()->MoveCharge(POINT_ICEHOWL_CHARGE, stalker->GetPosition(), {}, 1.125f);
                 me->SetTarget(ObjectGuid::Empty);
                 break;
             case EVENT_FEROCIOUS_BUTT:

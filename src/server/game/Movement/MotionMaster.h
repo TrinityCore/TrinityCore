@@ -190,8 +190,9 @@ class TC_GAME_API MotionMaster
         void MoveTierTransition(uint32 id, Position const& pos, AnimTier newAnimTier, Optional<int32> tierTransitionId = {}, Optional<float> velocity = {},
             MovementWalkRunSpeedSelectionMode speedSelectionMode = MovementWalkRunSpeedSelectionMode::Default,
             Scripting::v2::ActionResultSetter<MovementStopReason>&& scriptResult = {});
-        void MoveCharge(float x, float y, float z, float speed = SPEED_CHARGE, uint32 id = EVENT_CHARGE, bool generatePath = false, Unit const* target = nullptr, Movement::SpellEffectExtraData const* spellEffectExtraData = nullptr);
-        void MoveCharge(PathGenerator const& path, float speed = SPEED_CHARGE, Unit const* target = nullptr, Movement::SpellEffectExtraData const* spellEffectExtraData = nullptr);
+        void MoveCharge(uint32 id, Position const& pos, Optional<float> speed = {}, Optional<float> speedMultiplier = {}, bool generatePath = false, Unit const* target = nullptr,
+            Movement::SpellEffectExtraData const* spellEffectExtraData = nullptr, Scripting::v2::ActionResultSetter<MovementStopReason>&& scriptResult = {});
+        int32 MoveCharge(PathGenerator const& path, Optional<float> speed = {}, Optional<float> speedMultiplier = {}, Unit const* target = nullptr, Movement::SpellEffectExtraData const* spellEffectExtraData = nullptr);
         void MoveKnockbackFrom(Position const& origin, float speedXY, float speedZ, float angle = M_PI, Movement::SpellEffectExtraData const* spellEffectExtraData = nullptr);
         void MoveJump(uint32 id, Position const& pos, std::variant<std::monostate, float, Milliseconds> speedOrTime = {},
             Optional<float> minHeight = {}, Optional<float> maxHeight = {},
