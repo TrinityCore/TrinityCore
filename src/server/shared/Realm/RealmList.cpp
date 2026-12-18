@@ -158,6 +158,18 @@ void RealmList::UpdateRealms()
 
             Battlenet::RealmHandle id{ region, battlegroup, realmId };
 
+            auto existingRealm = _realms.find(id);
+            if (existingRealm == _realms.end() || existingRealm->second->Build != build)
+            {
+                if (ClientBuild::Info const* buildInfo = ClientBuild::GetBuildInfo(build))
+                {
+                    if (buildInfo->AuthKeys.empty())
+                        TC_LOG_WARN("realmlist", "Realm \"{}\" (handle {}) uses client build {}, but no valid build_auth_key variants were loaded for it.", name, id.GetAddressString(), build);
+                }
+                else
+                    TC_LOG_WARN("realmlist", "Realm \"{}\" (handle {}) uses client build {}, which was not loaded from build_info.", name, id.GetAddressString(), build);
+            }
+
             UpdateRealm(*newRealms.try_emplace(id, std::make_shared<Realm>()).first->second, id, build, name, std::move(addresses), port, icon,
                 flag, timezone, (allowedSecurityLevel <= SEC_ADMINISTRATOR ? AccountTypes(allowedSecurityLevel) : SEC_ADMINISTRATOR), pop);
 
