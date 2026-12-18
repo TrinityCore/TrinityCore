@@ -115,3 +115,56 @@ SELECT guid, id, MovementType FROM creature WHERE id IN (<carrier>);
   default to `0` (safe no-op) and must be dialed in live, then baked into the
   migration. Step 5 of that file (removing the now-duplicate ground crates) stays
   commented until `@VEH` is confirmed.
+
+## Old starting zones: missing quest-giver spawns (2026-12-18)
+
+File: `sql/updates/world/master/2026_12_18_00_world.sql` (28 spawns, PhaseId 0).
+
+**Method:** quests in the 1-20 zones were cross-checked against starters, enders and spawns.
+NPC versions with zero spawns (and not summoned by any script) got a spawn. X/Y come from
+Wowhead's map percent coords converted with `UiMapAssignment.db2` Region bounds
+(validated: Lieutenant Sanders lands 0.2 yd from his existing noose focus). Z is
+terrain height from `data/maps/*.map`, or the nearest NPC's Z when that NPC is within
+10 yd and more than 3 yd off the terrain (caves/buildings, e.g. Thessera, Genn).
+
+**Known limits / follow-ups:**
+- No phases: quest-stage versions of the same NPC can be visible at once
+  (e.g. two Sylvanas at the Forsaken Front). Sniffs would give the real PhaseIds.
+- Not added (need scripting or in-game placement): Gilneas (Genn 36332, Crowley 35619),
+  Kezan event NPCs (Izzy 34959, bank vault 35486, Gasbot 37598, Steamwheedle Shark 37114),
+  Lost Isles (Doc Zapnozzle 36608), Xylem's tower images 36334/36361 (top of a WMO tower),
+  Redridge follower versions 43300/43302/43303 (summoned when freed), Darkblaze 43496,
+  Skorn Whitecloud 3052 (old quests).
+- Kill-credit quests flagged in the audit (credit bunnies, vehicle quests) are not
+  fixed by spawns.
+
+| Zone | NPC (entry) | Wowhead coords | Quests |
+|---|---|---|---|
+| Redridge | Colonel Troteman (43733) | 60.5, 36.5 | 26708 AHHHHHHHHHHHH! |
+| Redridge | Colonel Troteman (43733) | 77.2, 65.8 | 26713, 26714, 26726 |
+| Redridge | John J. Keeshan (43611) | 77.4, 65.4 | 26651, 26668, 26693, 26694 |
+| Redridge | Danforth (43607) | 77.6, 65.6 | 26692 Shadowhide Extinction |
+| Redridge | Messner (43459) | 52.4, 55.4 | 26637 Field Kit: Chloroform |
+| Redridge | Krakauer (43461) | 52.6, 55.4 | 26636 Field Kit: Camouflage |
+| Redridge | Danforth (43462) | 52.5, 55.6 | 26638 Hunting the Hunters |
+| Redridge | Brubaker (43508) | 52.9, 67.5 | 26639, 26640 |
+| Silverpine | Lady Sylvanas Windrunner (45617) | 51.8, 65.0 | 27472-27601 (10 quests) |
+| Silverpine | Lord Walden (45879) | 51.9, 65.4 | 27548, 27577 |
+| Silverpine | Baron Ashbury (45880) | 51.7, 65.3 | 27547 Of No Consequence |
+| Silverpine | Lord Godfrey (45878) | 51.95, 65.15 | 27550, 27574, 27575, 27580, 27594 |
+| Silverpine | Master Forteski (45228) | 55.8, 46.5 | 27194, 27195 |
+| Silverpine | Lady Sylvanas Windrunner (46124) | 45.2, 84.5 | 27601 Cities in Dust (turn-in) |
+| Silverpine | High Warlord Cromush (46125) | 45.35, 84.45 | 27322, 27510 |
+| Azshara | Image of Archmage Xylem (36335) | 33.0, 23.5 | 14300 Trial of Fire |
+| Azshara | Image of Archmage Xylem (36336) | 62.2, 21.0 | 24478 Trial of Frost |
+| Azshara | Image of Archmage Xylem (36337) | 31.0, 26.8 | 24479 Trial of Shadow |
+| Azshara | Spirit of Azuregos (36436) | 27.8, 40.0 | 14389, 14390, 14391 |
+| Azshara | Azuregos (36676) | 66.9, 20.5 | 14392 Farewell, Minnow |
+| Azshara | Kalecgos (36689) | 71.8, 16.5 | 24467 Fade to Black |
+| Azshara | Captain Tork (36745) | 34.4, 44.8 | 14487, 24448, 24449 |
+| Azshara | Bombardier Captain Smooks (36785) | 14.5, 75.5 | 14475, 14476, 14477 |
+| Azshara | Sergeant Hort (36921) | 41.4, 53.8 | 24436 Halo Drops |
+| Darkshore | Thessera (33166) | 49.2, 57.0 | 13586, 13587, 13940 |
+| Darnassus | Genn Greymane (48736) | 48.5, 14.5 | 26385 Breaking Waves of Change |
+| Northern Barrens | Kala'ma (34828) | 62.2, 63.5 | 14068 Waptor Twapping |
+| Tirisfal | Lieutenant Sanders (13158) | 87.5, 43.3 | 25010, 25046 |

@@ -622,6 +622,19 @@ Deeper docs: **`CONTENT-NOTES.md`** — the *Triage* section (the three classes 
 "missing NPC" + tier meanings) plus the reusable *patterns* behind specific fixes.
 Add new content fixes there.
 
+### Old starting zones: missing quest-giver spawns (approximate)
+
+Status: **SQL staged — needs worldserver restart + in-client check** (2026-12-18)
+
+A static audit of the 1-20 zones found quest NPC versions with **no spawn at all**,
+blocking chains: Redridge Bravo Company finale, Silverpine back half (Sylvanas
+45617/46124, Godfrey/Walden/Ashbury), goblin Azshara (Tork, Smooks, Hort, Xylem
+trial images, Azuregos/Kalecgos), plus Thessera, Genn (Darnassus), Kala'ma and
+Lieutenant Sanders. **28 spawns** added in `sql/updates/world/master/2026_12_18_00_world.sql`.
+Positions are Wowhead map coords converted via `UiMapAssignment.db2`, Z from the
+server's terrain maps. **No phasing yet (PhaseId 0)**, so they are always visible;
+refine with sniffs. Details and what's still open: `CONTENT-NOTES.md`.
+
 ### Modern-world population (RetailCore spawns)
 
 Status: **done** — Zuldazar + 6 continents, creatures + gameobjects + addons
