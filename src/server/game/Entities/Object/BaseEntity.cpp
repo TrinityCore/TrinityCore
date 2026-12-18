@@ -422,7 +422,8 @@ void BaseEntity::BuildMovementUpdate(ByteBuffer& data, CreateObjectBits flags, P
     {
         Unit const* unit = static_cast<Unit const*>(this);
         data << uint32(unit->GetVehicleKit()->GetVehicleInfo()->ID);   // RecID
-        data << float(unit->GetOrientation());                         // InitialRawFacing
+        // raw facing is relative to the transport the vehicle is on (the client clamps vehicle facing limits around it)
+        data << float(!unit->GetTransGUID().IsEmpty() ? unit->GetTransOffsetO() : unit->GetOrientation()); // InitialRawFacing
     }
 
     if (flags.AnimKit)
