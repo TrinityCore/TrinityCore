@@ -1347,6 +1347,7 @@ class TC_GAME_API AIGroupMgr
         static bool IsPercentValid(ActionSetActionHolder const& action, double percent);
         static bool IsSearchRadiusValid(ActionSetActionHolder const& action, double radius);
         static bool IsApproachDistValid(ActionSetActionHolder const& action, double distance);
+        static bool IsWanderRadiusValid(ActionSetActionHolder const& action, double radius);
         static bool IsSpellScriptValid(ActionSetActionHolder const& action, double script);
         static bool IsSpeedMultiplierValid(ActionSetActionHolder const& action, double multiplier);
         static bool IsGameObjectActionValid(ActionSetActionHolder const& action, double gameObjectAction);

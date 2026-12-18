@@ -820,12 +820,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_WANDER:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (action.Extra1 < 1 || action.Extra1 > 50)
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid wander radius {} (must be between 1 and 50), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra1);
+            if (!IsWanderRadiusValid(action, action.Extra1))
                 return false;
-            }
             if (!IsNonNegativeIntegerInUint8Range(action.Extra2) || action.Extra2 >= static_cast<uint8>(AI_WANDER_FACING::Max))
             {
                 TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid AI_WANDER_FACING {}, skipped.",
@@ -878,12 +874,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             }
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
-            if (action.Extra4 != 0 && (action.Extra4 < 1 || action.Extra4 > 50))
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Wander at end Radius {} (must be between 1 and 50), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra4);
+            if (action.Extra4 != 0 && !IsWanderRadiusValid(action, action.Extra4))
                 return false;
-            }
             break;
         case AI_GROUP_PATROL_CIRCLE:
             if (!IsPathFieldFilled(action))
@@ -2635,6 +2627,18 @@ bool AIGroupMgr::IsApproachDistValid(ActionSetActionHolder const& action, double
     {
         TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Approach Dist {} (must be between 0 and 50), skipped.",
             action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsWanderRadiusValid(ActionSetActionHolder const& action, double radius)
+{
+    if (radius < 1 || radius > 50)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Wander Radius {} (must be between 1 and 50), skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, radius);
         return false;
     }
 
