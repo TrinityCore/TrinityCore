@@ -1471,16 +1471,20 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_JUMP_POINT:
             if (!IsPointOrStringIdFilled(action))
                 return false;
-            /// @todo Extra0 field
-            /// @todo Extra1 field
+            if (!IsMaxJumpHeightValid(action, action.Extra0))
+                return false;
+            if (!IsMinJumpHeightValid(action, action.Extra1))
+                return false;
             if (!IsSearchRadiusValid(action, action.Extra2))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
             break;
         case AI_GROUP_JUMP_GUID:
-            /// @todo Extra0 field
-            /// @todo Extra1 field
+            if (!IsMaxJumpHeightValid(action, action.Extra0))
+                return false;
+            if (!IsMinJumpHeightValid(action, action.Extra1))
+                return false;
             if (!IsSearchRadiusValid(action, action.Extra2))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
@@ -1491,8 +1495,10 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             if (!IsLinearPathFieldFilled(action))
                 return false;
-            /// @todo Extra0 field
-            /// @todo Extra1 field
+            if (!IsMaxJumpHeightValid(action, action.Extra0))
+                return false;
+            if (!IsMinJumpHeightValid(action, action.Extra1))
+                return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
             break;
@@ -2763,6 +2769,30 @@ bool AIGroupMgr::IsDisplayTimeValid(ActionSetActionHolder const& action, double 
     {
         TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses Display Time {} (master only), skipped.",
             action.Id, action.Index, GetActionName(action.Type), action.Type, time);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsMaxJumpHeightValid(ActionSetActionHolder const& action, double height)
+{
+    if (!IsIntegerDouble(height) || height < 0 || height > 500)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Max Jump Height, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, height);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsMinJumpHeightValid(ActionSetActionHolder const& action, double height)
+{
+    if (!IsIntegerDouble(height) || height < 0 || height > 250)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Min Jump Height, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, height);
         return false;
     }
 

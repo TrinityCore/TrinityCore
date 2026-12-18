@@ -1358,6 +1358,8 @@ class TC_GAME_API AIGroupMgr
         static bool IsBasePointValid(ActionSetActionHolder const& action, double point);
         static bool IsTaxiPathValid(ActionSetActionHolder const& action, double path);
         static bool IsDisplayTimeValid(ActionSetActionHolder const& action, double time);
+        static bool IsMaxJumpHeightValid(ActionSetActionHolder const& action, double height);
+        static bool IsMinJumpHeightValid(ActionSetActionHolder const& action, double height);
 
         static bool IsTargetBooleanValid(ActionSetActionHolder const& action, uint32 value);
         static bool IsTargetSearchDistValid(ActionSetActionHolder const& action, uint32 value);
