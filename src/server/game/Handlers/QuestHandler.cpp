@@ -18,6 +18,7 @@
 #include "WorldSession.h"
 #include "Battleground.h"
 #include "Common.h"
+#include "ConditionMgr.h"
 #include "Creature.h"
 #include "CreatureAI.h"
 #include "DatabaseEnv.h"
@@ -27,7 +28,10 @@
 #include "GameTime.h"
 #include "GossipDef.h"
 #include "Group.h"
+#include "Item.h"
+#include "ItemTemplate.h"
 #include "Log.h"
+#include "Map.h"
 #include "Memory.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
@@ -40,7 +44,10 @@
 #include "QuestPools.h"
 #include "ReputationMgr.h"
 #include "ScriptMgr.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "World.h"
+#include <set>
 
 void WorldSession::HandleQuestgiverStatusQueryOpcode(WorldPackets::Quest::QuestGiverStatusQuery& packet)
 {
@@ -914,6 +921,105 @@ void WorldSession::HandleSpawnTrackingUpdate(WorldPackets::Quest::SpawnTrackingU
                 }
             }
         }
+    }
+
+    SendPacket(response.Write());
+}
+
+namespace
+{
+// This query populates a client-side interaction cache. It must not prepare a
+// spell or run SpellScript hooks, which can cast spells, consume RNG or mutate
+// state. Cooldowns and range are deliberately left to the real use-item cast.
+bool CanUseQuestItemSpellOnTarget(Player const* player, WorldObject const* target, SpellInfo const* spellInfo)
+{
+    if (spellInfo->IsPassive())
+        return false;
+
+    uint32 explicitTargetMask = spellInfo->GetExplicitTargetMask();
+    if ((target->IsUnit() && !(explicitTargetMask & TARGET_FLAG_UNIT_MASK))
+        || (target->IsGameObject() && !(explicitTargetMask & TARGET_FLAG_GAMEOBJECT_MASK)))
+        return false;
+
+    ConditionContainer const* conditions = sConditionMgr->GetConditionsForNotGroupedEntry(CONDITION_SOURCE_TYPE_SPELL, spellInfo->Id);
+    bool hasTargetRestriction = spellInfo->TargetCreatureType || spellInfo->TargetAuraState
+        || spellInfo->TargetAuraSpell || spellInfo->TargetAuraType;
+    std::set<uint32> groups;
+    std::set<uint32> targetGroups;
+    if (conditions)
+    {
+        // Check the complete container before evaluating any group: even a
+        // nonselected branch must not invoke a scripted condition on hover.
+        for (Condition const& condition : *conditions)
+        {
+            if (condition.ReferenceId || condition.ScriptId)
+                return false;
+
+            groups.insert(condition.ElseGroup);
+            if (condition.ConditionTarget == 1 && !condition.NegativeCondition
+                && ((condition.ConditionType == CONDITION_OBJECT_ENTRY_GUID
+                    && (condition.ConditionValue2 || condition.ConditionValue3))
+                    || condition.ConditionType == CONDITION_AURA))
+                targetGroups.insert(condition.ElseGroup);
+        }
+    }
+
+    // With no specific target data, a self-use or script-only item must not
+    // advertise itself as usable on every nearby NPC. Each OR branch needs
+    // its own target constraint unless DB2 already supplies one.
+    if (!hasTargetRestriction && (groups.empty() || groups != targetGroups))
+        return false;
+
+    if (spellInfo->CheckExplicitTarget(player, target) != SPELL_CAST_OK
+        || spellInfo->CheckTarget(player, target, false) != SPELL_CAST_OK)
+        return false;
+
+    if (conditions)
+    {
+        ConditionSourceInfo sourceInfo(player, target);
+        if (!sConditionMgr->IsObjectMeetToConditions(sourceInfo, *conditions))
+            return false;
+    }
+
+    return true;
+}
+}
+
+void WorldSession::HandleQueryQuestItemUsability(WorldPackets::Quest::QueryQuestItemUsability& packet)
+{
+    WorldPackets::Quest::QuestItemUsabilityResponse response;
+    response.TargetGUID = packet.TargetGUID;
+    response.ItemsData.reserve(packet.ItemGUIDs.size());
+
+    WorldObject* target = ObjectAccessor::GetWorldObject(*_player, packet.TargetGUID);
+    bool visibleTarget = target && (target->IsUnit() || target->IsGameObject())
+        && target->IsInWorld() && target->GetMap() == _player->GetMap()
+        && _player->HaveAtClient(target)
+        && _player->CanSeeOrDetect(target, { .DistanceCheck = true });
+
+    for (ObjectGuid const& itemGuid : packet.ItemGUIDs)
+    {
+        bool usable = false;
+        Item* item = _player->GetItemByGuid(itemGuid);
+        if (visibleTarget && item && item->GetOwnerGUID() == _player->GetGUID()
+            && (item->IsEquipped() || Player::IsInventoryPos(item->GetPos()))
+            && _player->CanUseItem(item) == EQUIP_ERR_OK)
+        {
+            for (ItemEffectEntry const* effect : item->GetEffects())
+            {
+                if (!effect || effect->TriggerType != ITEM_SPELLTRIGGER_ON_USE || effect->SpellID <= 0)
+                    continue;
+
+                SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(effect->SpellID, _player->GetMap()->GetDifficultyID());
+                if (spellInfo && CanUseQuestItemSpellOnTarget(_player, target, spellInfo))
+                {
+                    usable = true;
+                    break;
+                }
+            }
+        }
+
+        response.ItemsData.emplace_back(itemGuid, usable);
     }
 
     SendPacket(response.Write());
