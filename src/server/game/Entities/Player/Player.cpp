@@ -29726,7 +29726,7 @@ void Player::SetPetSlot(uint32 petNumber, PetSaveMode dstPetSlot)
         if (dstPet)
         {
             CreatureTemplate const* creatureInfo = sObjectMgr->GetCreatureTemplate(dstPet->CreatureId);
-            if (!creatureInfo || !creatureInfo->IsTameable(CanTameExoticPets(), creatureInfo->GetDifficulty(DIFFICULTY_NONE)))
+            if (!creatureInfo || !creatureInfo->IsTameable(CanTameExoticPets(), CanTameMechanicalPets(), creatureInfo->GetDifficulty(DIFFICULTY_NONE)))
             {
                 sess->SendPetStableResult(StableResult::CantControlExotic);
                 return;
@@ -29752,7 +29752,7 @@ void Player::SetPetSlot(uint32 petNumber, PetSaveMode dstPetSlot)
         }
 
         CreatureTemplate const* creatureInfo = sObjectMgr->GetCreatureTemplate(srcPet->CreatureId);
-        if (!creatureInfo || !creatureInfo->IsTameable(CanTameExoticPets(), creatureInfo->GetDifficulty(DIFFICULTY_NONE)))
+        if (!creatureInfo || !creatureInfo->IsTameable(CanTameExoticPets(), CanTameMechanicalPets(), creatureInfo->GetDifficulty(DIFFICULTY_NONE)))
         {
             sess->SendPetStableResult(StableResult::CantControlExotic);
             return;
