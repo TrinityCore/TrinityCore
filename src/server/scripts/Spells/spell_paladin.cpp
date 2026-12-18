@@ -104,6 +104,7 @@ enum PaladinSpells
     SPELL_PALADIN_HOLY_SHOCK_HEALING             = 25914,
     SPELL_PALADIN_HOLY_LIGHT                     = 82326,
     SPELL_PALADIN_INFUSION_OF_LIGHT_ENERGIZE     = 356717,
+    SPELL_PALADIN_INITIAL_PALADIN                = 417383,
     SPELL_PALADIN_IMMUNE_SHIELD_MARKER           = 61988, // Serverside
     SPELL_PALADIN_ITEM_HEALING_TRANCE            = 37706,
     SPELL_PALADIN_JUDGMENT_GAIN_HOLY_POWER       = 220637,
@@ -114,6 +115,7 @@ enum PaladinSpells
     SPELL_PALADIN_LIGHT_HAMMER_DAMAGE            = 114919,
     SPELL_PALADIN_LIGHT_HAMMER_HEALING           = 119952,
     SPELL_PALADIN_LIGHT_HAMMER_PERIODIC          = 114918,
+    SPELL_PALADIN_RETRIBUTION_PALADIN            = 1258011,
     SPELL_PALADIN_RIGHTEOUS_DEFENSE_TAUNT        = 31790,
     SPELL_PALADIN_RIGHTEOUS_VERDICT_AURA         = 267611,
     SPELL_PALADIN_SEAL_OF_RIGHTEOUSNESS          = 25742,
@@ -1053,6 +1055,49 @@ private:
     void Register() override
     {
         OnEffectSplit += AuraEffectSplitFn(spell_pal_hand_of_sacrifice::Split, EFFECT_0);
+    }
+};
+
+// 417383 - Initial Paladin
+// Unlike the Retribution and Protection passives, the passive of the Initial specialization (levels 1-9)
+// has no SPELL_AURA_OVERRIDE_SPELL_POWER_BY_AP_PCT, so spell power stays 0 and Judgment (190% spell power, no attack power) deals no damage.
+// Apply the same conversion as Retribution, the class's default specialization.
+class spell_pal_initial_paladin : public AuraScript
+{
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellEffect({ { SPELL_PALADIN_RETRIBUTION_PALADIN, EFFECT_0 } })
+            && sSpellMgr->AssertSpellInfo(SPELL_PALADIN_RETRIBUTION_PALADIN, DIFFICULTY_NONE)->GetEffect(EFFECT_0).IsAura(SPELL_AURA_OVERRIDE_SPELL_POWER_BY_AP_PCT);
+    }
+
+    bool Load() override
+    {
+        return GetUnitOwner()->IsPlayer();
+    }
+
+    float GetOverridePct() const
+    {
+        return sSpellMgr->AssertSpellInfo(SPELL_PALADIN_RETRIBUTION_PALADIN, DIFFICULTY_NONE)->GetEffect(EFFECT_0).CalcValue();
+    }
+
+    void AfterApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/) const
+    {
+        Player* target = GetTarget()->ToPlayer();
+        target->ApplyModOverrideSpellPowerByAPPercent(GetOverridePct(), true);
+        target->UpdateSpellDamageAndHealingBonus();
+    }
+
+    void AfterRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/) const
+    {
+        Player* target = GetTarget()->ToPlayer();
+        target->ApplyModOverrideSpellPowerByAPPercent(GetOverridePct(), false);
+        target->UpdateSpellDamageAndHealingBonus();
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_pal_initial_paladin::AfterApply, EFFECT_6, SPELL_AURA_MOD_MANA_REGEN_PCT, AURA_EFFECT_HANDLE_REAL);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_pal_initial_paladin::AfterRemove, EFFECT_6, SPELL_AURA_MOD_MANA_REGEN_PCT, AURA_EFFECT_HANDLE_REAL);
     }
 };
 
@@ -2004,6 +2049,7 @@ void AddSC_paladin_spell_scripts()
     RegisterSpellScript(spell_pal_hammer_of_the_righteous);
     RegisterSpellScript(spell_pal_hand_of_sacrifice);
     RegisterSpellScript(spell_pal_infusion_of_light);
+    RegisterSpellScript(spell_pal_initial_paladin);
     RegisterSpellScript(spell_pal_moment_of_glory);
     RegisterSpellScript(spell_pal_judgment);
     RegisterSpellScript(spell_pal_judgment_of_justice);
