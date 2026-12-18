@@ -2512,7 +2512,7 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         WorldLocation m_homebind;
         uint16 m_homebindAreaId;
 
-        uint8 GetStartLevel(uint8 playerClass, Optional<int32> characterTemplateId) const;
+        uint8 GetStartLevel(uint8 playerClass, int32 characterTemplateId) const;
 
         // currently visible objects at player client
         GuidUnorderedSet m_clientGUIDs;
