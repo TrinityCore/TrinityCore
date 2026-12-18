@@ -5651,9 +5651,23 @@ void AuraEffect::HandleAuraOverrideSpells(AuraApplication const* aurApp, uint8 m
     {
         target->SetOverrideSpellsId(overrideId);
         if (OverrideSpellDataEntry const* overrideSpells = sOverrideSpellDataStore.LookupEntry(overrideId))
+        {
             for (uint8 i = 0; i < MAX_OVERRIDE_SPELL; ++i)
                 if (uint32 spellId = overrideSpells->Spells[i])
                     target->AddTemporarySpell(spellId);
+
+            if (!overrideSpells->HasFlag(OverrideSpellDataFlags::IsExtraBar))
+            {
+                if (!overrideSpells->HasFlag(OverrideSpellDataFlags::CanAutoAttack))
+                    target->AttackStop();
+
+                if (!overrideSpells->HasFlag(OverrideSpellDataFlags::CanCastSpells))
+                    for (CurrentSpellTypes i = CURRENT_GENERIC_SPELL; i < CURRENT_MAX_SPELL; i = CurrentSpellTypes(i + 1))
+                        if (Spell* currentSpell = target->GetCurrentSpell(i))
+                            if (!currentSpell->GetSpellInfo()->HasAttribute(SPELL_ATTR12_ALLOW_DURING_SPELL_OVERRIDE))
+                                target->InterruptSpell(i, false);
+            }
+        }
     }
     else
     {

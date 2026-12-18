@@ -354,6 +354,9 @@ void WorldSession::HandleReadItem(WorldPackets::Item::ReadItem& readItem)
     {
         InventoryResult msg = _player->CanUseItem(item);
         if (msg == EQUIP_ERR_OK)
+            msg = _player->CanUseItems();
+
+        if (msg == EQUIP_ERR_OK)
         {
             WorldPackets::Item::ReadItemResultOK packet;
             packet.Item = item->GetGUID();
@@ -1193,8 +1196,14 @@ void WorldSession::HandleUseCritterItem(WorldPackets::Item::UseCritterItem& useC
     if (!item)
         return;
 
+    if (InventoryResult canUseItemsResult = _player->CanUseItems(); canUseItemsResult != EQUIP_ERR_OK)
+    {
+        _player->SendEquipError(canUseItemsResult, item);
+        return;
+    }
+
     for (ItemEffectEntry const* itemEffect : item->GetEffects())
-   {
+    {
         if (itemEffect->TriggerType != ITEM_SPELLTRIGGER_ON_LEARN)
             continue;
 
