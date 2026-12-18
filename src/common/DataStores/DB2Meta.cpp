@@ -194,6 +194,9 @@ uint32 DB2Meta::GetDbFieldCount() const
 
 bool DB2Meta::IsSignedField(uint32 field) const
 {
+    if (field >= FieldCount || !Fields)
+        ABORT_MSG("Invalid DB2 metadata field index %u", field);
+
     switch (Fields[field].Type)
     {
         case FT_STRING:
@@ -204,8 +207,9 @@ bool DB2Meta::IsSignedField(uint32 field) const
         case FT_BYTE:
         case FT_SHORT:
         case FT_LONG:
-        default:
             break;
+        default:
+            ABORT_MSG("Unsupported column type specified %c", Fields[field].Type);
     }
     if (field == uint32(IndexField) || field == uint32(ParentIndexField))
         return false;
