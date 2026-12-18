@@ -1121,10 +1121,12 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_UNIT_STRINGID:
             if (!IsStringIdFieldFilled(action))
                 return false;
-            /// @todo Extra2 field
+            if (!IsBooleanValid(action, action.Extra2))
+                return false;
             break;
         case AI_GROUP_UNIT_STRINGID_RESET:
-            /// @todo Extra2 field
+            if (!IsBooleanValid(action, action.Extra2))
+                return false;
             break;
         case AI_GROUP_PERIODIC_EVENT:
             /// @todo Extra2 field

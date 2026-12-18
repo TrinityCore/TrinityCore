@@ -806,6 +806,8 @@ Enables wandering instead of idling.
 
 `Extra2`: StringID slot 0 or 3?
 
+0 - 0, 1 - 3
+
 * **78 - AI_GROUP_UNIT_STRINGID_RESET - (Reset the string ID for unit(s))**
 
 **Description:**
@@ -813,6 +815,8 @@ Enables wandering instead of idling.
 `Unit`
 
 `Extra2`: StringID slot 0 or 3?
+
+0 - 0, 1 - 3
 
 * **79 - AI_GROUP_PERIODIC_EVENT - (Set a periodic event for the group)**
 
