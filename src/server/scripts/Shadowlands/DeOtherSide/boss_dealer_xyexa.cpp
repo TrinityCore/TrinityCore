@@ -410,7 +410,7 @@ class spell_dealer_xyexa_arcane_lightning : public AuraScript
         for (MapReference const& ref : target->GetMap()->GetPlayers())
         {
             Player* player = ref.GetSource();
-            if (!player || player == target)
+            if (!player || player == target->ToPlayer())
                 continue;
 
             if (player->HasAura(Spells::ArcaneLightningAllySelector))
