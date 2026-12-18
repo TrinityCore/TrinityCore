@@ -33,6 +33,7 @@
 #include "DB2Stores.h"
 #include "DatabaseEnv.h"
 #include "EquipmentSetPackets.h"
+#include "GameEventMgr.h"
 #include "GameObject.h"
 #include "GameTime.h"
 #include "GitRevision.h"
@@ -1235,10 +1236,12 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder const& holder)
     // Send PVPSeason
     {
         WorldPackets::Battleground::SeasonInfo seasonInfo;
-        seasonInfo.PreviousArenaSeason = sWorld->getIntConfig(CONFIG_ARENA_SEASON_ID) - sWorld->getBoolConfig(CONFIG_ARENA_SEASON_IN_PROGRESS);
-
-        if (sWorld->getBoolConfig(CONFIG_ARENA_SEASON_IN_PROGRESS))
-            seasonInfo.CurrentArenaSeason = sWorld->getIntConfig(CONFIG_ARENA_SEASON_ID);
+        seasonInfo.MythicPlusDisplaySeasonID = sGameEventMgr->GetCurrentSeasonId(GameEventSeasonType::MythicPlusDisplay);
+        seasonInfo.MythicPlusMilestoneSeasonID = sGameEventMgr->GetCurrentSeasonId(GameEventSeasonType::MythicPlusMilestone);
+        seasonInfo.PreviousArenaSeason = sGameEventMgr->GetPreviousSeasonId(GameEventSeasonType::Arena);
+        seasonInfo.CurrentArenaSeason = sGameEventMgr->GetCurrentSeasonId(GameEventSeasonType::Arena);
+        seasonInfo.PvpSeasonID = sGameEventMgr->GetCurrentSeasonId(GameEventSeasonType::Pvp);
+        seasonInfo.Unknown1027_1 = sGameEventMgr->GetCurrentSeasonId(GameEventSeasonType::Unk);
 
         SendPacket(seasonInfo.Write());
     }

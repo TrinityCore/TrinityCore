@@ -2425,11 +2425,11 @@ bool CriteriaHandler::ModifierSatisfied(ModifierTreeEntry const* modifier, uint6
                 return false;
             break;
         case ModifierTreeType::PvpSeasonIsActive: // 124
-            if (!sWorld->getBoolConfig(CONFIG_ARENA_SEASON_IN_PROGRESS))
+            if (!sGameEventMgr->GetCurrentSeasonId(GameEventSeasonType::Arena))
                 return false;
             break;
         case ModifierTreeType::PvpSeason: // 125
-            if (sWorld->getIntConfig(CONFIG_ARENA_SEASON_ID) != reqValue)
+            if (sGameEventMgr->GetCurrentSeasonId(GameEventSeasonType::Arena) != reqValue)
                 return false;
             break;
         case ModifierTreeType::GarrisonTierEqualOrGreaterThan: // 126
