@@ -595,6 +595,11 @@ void Unit::AtEndOfEncounter(EncounterType type)
 
         return false;
     }, true);
+
+    GetSpellHistory()->ResetCharges([](uint32 chargeCategoryId)
+    {
+        return sSpellCategoryStore.AssertEntry(chargeCategoryId)->GetFlags().HasFlag(SpellCategoryFlags::ResetChargesUponEndingEncounter);
+    });
 }
 
 void Unit::UpdateSplineMovement(uint32 t_diff)

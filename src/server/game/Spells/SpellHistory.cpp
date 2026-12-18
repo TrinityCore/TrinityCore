@@ -934,17 +934,20 @@ void SpellHistory::ResetCharges(uint32 chargeCategoryId)
 {
     auto itr = _categoryCharges.find(chargeCategoryId);
     if (itr != _categoryCharges.end())
-    {
-        _categoryCharges.erase(itr);
+        ResetCharges(itr);
+}
 
-        if (Player* player = GetPlayerOwner())
-        {
-            WorldPackets::Spells::ClearSpellCharges clearSpellCharges;
-            clearSpellCharges.IsPet = _owner != player;
-            clearSpellCharges.Category = chargeCategoryId;
-            player->SendDirectMessage(clearSpellCharges.Write());
-        }
+void SpellHistory::ResetCharges(ChargeStorageType::iterator& itr)
+{
+    if (Player* player = GetPlayerOwner())
+    {
+        WorldPackets::Spells::ClearSpellCharges clearSpellCharges;
+        clearSpellCharges.IsPet = _owner != player;
+        clearSpellCharges.Category = itr->first;
+        player->SendDirectMessage(clearSpellCharges.Write());
     }
+
+    itr = _categoryCharges.erase(itr);
 }
 
 void SpellHistory::ResetAllCharges()
