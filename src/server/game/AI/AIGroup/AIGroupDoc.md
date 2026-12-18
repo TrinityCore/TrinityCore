@@ -2108,6 +2108,8 @@ Reference Table for Common Behaviors:
 
 * **215 - AI_GROUP_UNIT_CAST_RANDOM_UNIT - (Unit(s) cast a spell on a random unit)**
 
+**Description:** The specified unit casts a spell on a random unit.
+
 `Unit`
 
 `StringId`
@@ -2118,6 +2120,8 @@ Reference Table for Common Behaviors:
 
 * **216 - AI_GROUP_UNIT_CAST_RANDOM_PLAYER - (Unit(s) cast a spell on a random player)**
 
+**Description:** The specified unit casts a spell on a random player.
+
 `Unit`
 
 `StringId`
@@ -2127,6 +2131,8 @@ Reference Table for Common Behaviors:
 `Extra2`: (Spell)
 
 * **217 - AI_GROUP_UNIT_CAST_OTHER_UNIT - (Unit(s) tell some other unit to cast a spell)**
+
+**Description:** The specified unit forces a target unit to cast a spell.
 
 `Unit`
 
@@ -2139,6 +2145,8 @@ Reference Table for Common Behaviors:
 `Extra4`: (Options (AI Cast)) options
 
 * **218 - AI_GROUP_MOVE_CIRCLE_RELATIVE - (Move in a circle relative to position)**
+
+**Description:**
 
 `TimeA`
 
@@ -2156,9 +2164,13 @@ Reference Table for Common Behaviors:
 
 * **219 - AI_GROUP_RETURN_HOME_INSTANTLY - (Move everybody back to spawn positions instantly)**
 
+**Description:**
+
 *No parameters*
 
 * **220 - AI_GROUP_ABORT_ACTION_SET_NO_STRINGID - (Abort action set if stringID is not found)**
+
+**Description:** The action set is aborted if the StringID is not found.
 
 `StringId`
 
@@ -2166,9 +2178,13 @@ Reference Table for Common Behaviors:
 
 * **221 - AI_GROUP_ABORT_ACTION_SET_COMBAT_CONDITION_TRUE - (Abort action set if combat condition is true)**
 
+**Description:** The action set is aborted if the combat condition is true.
+
 `Extra2`: (Combat Condition) Combat Condition
 
 * **222 - AI_GROUP_FORCE_COMBAT - (Force combat with a unit)**
+
+**Description:**
 
 `StringId`
 
@@ -2184,9 +2200,13 @@ Reference Table for Common Behaviors:
 
 * **223 - AI_GROUP_STOP_FORCE_COMBAT - (Stop Force combat)**
 
+**Description:**
+
 *No parameters*
 
 * **224 - AI_GROUP_UNIT_UNTARGETABLE_BY_CLIENT - (Unit(s) Set Untargetable By Client)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "Untargetable By Client" flag.
 
 `Unit`
 
@@ -2194,9 +2214,13 @@ Reference Table for Common Behaviors:
 
 * **225 - AI_GROUP_UNIT_UNTARGETABLE_BY_CLIENT_RESET - (Unit(s) Reset Untargetable By Client)**
 
+**Description:** The specified unit resets the "Untargetable By Client" flag to its default value.
+
 `Unit`
 
 * **226 - AI_GROUP_UNIT_NO_MELEE_APPROACH - (Set "No Melee Approach" flag for unit(s) in the group)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "No Melee Approach" flag.
 
 `Unit`
 
@@ -2204,9 +2228,13 @@ Reference Table for Common Behaviors:
 
 * **227 - AI_GROUP_UNIT_NO_MELEE_APPROACH_RESET - (Reset "No Melee Approach" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "No Melee Approach" flag to its default value.
+
 `Unit`
 
 * **228 - AI_GROUP_UNIT_RAID_LOCK_TAP_LIST - (Unit(s) Raid Lock everyone on their tap list)**
+
+**Description:** The specified unit binds everyone on their tap list to the instance.
 
 `Unit`
 
@@ -2214,15 +2242,21 @@ Reference Table for Common Behaviors:
 
 * **229 - AI_GROUP_UNIT_CANNOT_TURN - (Set "Cannot Turn" flag for unit(s) in the group)**
 
+**Description:** The specified unit sets (1) or unsets (0) the "Cannot Turn" flag.
+
 `Unit`
 
 `Extra2`: 1 = set, 0 = unset
 
 * **230 - AI_GROUP_UNIT_CANNOT_TURN_RESET - (Reset "Cannot Turn" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "Cannot Turn" flag to its default value.
+
 `Unit`
 
 * **231 - AI_GROUP_UNIT_PREFER_NPCS_ENEMIES - (Set "Prefer NPCs When Searching For Enemies" flag for unit(s) in the group)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "Prefer NPCs When Searching For Enemies" flag.
 
 `Unit`
 
@@ -2230,9 +2264,13 @@ Reference Table for Common Behaviors:
 
 * **232 - AI_GROUP_UNIT_PREFER_NPCS_ENEMIES_RESET - (Reset "Prefer NPCs When Searching For Enemies" flag for unit(s) in the group)**
 
+**Description:** The specified unit resets the "Prefer NPCs When Searching For Enemies" flag to its default value.
+
 `Unit`
 
 * **233 - AI_GROUP_OBJECT_FACTION - (Change faction template for object(s))**
+
+**Description:** The specified object changes its faction to the provided one.
 
 `Unit`
 
@@ -2240,9 +2278,13 @@ Reference Table for Common Behaviors:
 
 * **234 - AI_GROUP_OBJECT_FACTION_RESET - (Reset faction template for object(s))**
 
+**Description:** The specified object changes its faction to the original one.
+
 `Unit`
 
 * **235 - AI_GROUP_UNIT_PERFORM_SPELL_VISUAL_KIT - (Unit(s) perform spell visual kit on self)**
+
+**Description:**
 
 `Unit`
 
@@ -2256,6 +2298,8 @@ Reference Table for Common Behaviors:
 
 * **236 - AI_GROUP_UNIT_PERFORM_SPELL_VISUAL - (Unit(s) perform spell visual)**
 
+**Description:**
+
 `Unit`
 
 `StringId`
@@ -2267,6 +2311,8 @@ Reference Table for Common Behaviors:
 `Extra3`: Visual Speed/Time
 
 * **237 - AI_GROUP_UNIT_PERFORM_SPELL_VISUAL_ACTIONS - (Unit(s) perform spell visual and trigger actions)**
+
+**Description:**
 
 `Unit`
 
@@ -2282,11 +2328,15 @@ Reference Table for Common Behaviors:
 
 * **238 - AI_GROUP_UNIT_NO_LEAVECOMBAT_STATE_RESTORE - (Unit(s) Set "No LeaveCombat State Restore" flag)**
 
+**Description:** The specified unit sets (1) or unsets (0) the "No LeaveCombat State Restore" flag.
+
 `Unit`
 
 `Extra2`: 1 = set, 0 = unset
 
 * **239 - AI_GROUP_OBJECT_STRINGID - (Set the string ID for object(s))**
+
+**Description:**
 
 `Unit`
 
@@ -2296,11 +2346,15 @@ Reference Table for Common Behaviors:
 
 * **240 - AI_GROUP_OBJECT_STRINGID_RESET - (Reset the string ID for object(s))**
 
+**Description:**
+
 `Unit`
 
 `Extra2`: StringID slot 0 or 1?
 
 * **241 - AI_GROUP_UNIT_DESPAWN_PERSISTENT_AURA_OBJECTS - (Unit(s) despawn persistent area aura objects)**
+
+**Description:**
 
 `Unit`
 
@@ -2308,15 +2362,21 @@ Reference Table for Common Behaviors:
 
 * **242 - AI_GROUP_UNIT_DEFAULT_MOUNT - (Unit(s) set the default mount)**
 
+**Description:** The specified unit changes its default mount to the provided one.
+
 `Unit`
 
 `Extra2`: (Creature) Mount Creature
 
 * **243 - AI_GROUP_UNIT_DEFAULT_MOUNT_RESET - (Unit(s) reset the default mount)**
 
+**Description:** The specified unit changes its default mount to the original one.
+
 `Unit`
 
 * **244 - AI_GROUP_ABORT_ACTION_SET_FOUND_STRINGID - (Abort action set if stringID is found)**
+
+**Description:** The action set is aborted if the StringID is found.
 
 `StringId`
 
@@ -2324,13 +2384,19 @@ Reference Table for Common Behaviors:
 
 * **245 - AI_GROUP_UNSUPPRESS_NPC_GREETINGS - (NPC Greetings - Un-Suppress them)**
 
+**Description:**
+
 *No parameters*
 
 * **246 - AI_GROUP_SUPPRESS_NPC_GREETINGS - (NPC Greetings - Suppress Them)**
 
+**Description:**
+
 *No parameters*
 
 * **247 - AI_GROUP_UNIT_CLEAR_BOSS_EMOTES - (Unit(s) clears boss emotes)**
+
+**Description:**
 
 `Unit`
 
@@ -2338,15 +2404,21 @@ Reference Table for Common Behaviors:
 
 * **248 - AI_GROUP_UNIT_CLEAR_BOSS_EMOTES_ZONE - (Unit(s) clears boss emotes for the zone)**
 
+**Description:**
+
 `Unit`
 
 `Extra4`: (Zone)
 
 * **249 - AI_GROUP_UNIT_CLEAR_BOSS_EMOTES_PLAYER - (Unit(s) clears boss emotes for a player)**
 
+**Description:**
+
 `Unit`
 
 * **250 - AI_GROUP_UNIT_INTERACT_WHILE_HOSTILE - (Unit(s) Set Interact While Hostile)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "Interact While Hostile" flag.
 
 `Unit`
 
@@ -2354,9 +2426,13 @@ Reference Table for Common Behaviors:
 
 * **251 - AI_GROUP_UNIT_INTERACT_WHILE_HOSTILE_RESET - (Unit(s) Reset Interact While Hostile)**
 
+**Description:** The specified unit resets the "Interact While Hostile" flag to its default value.
+
 `Unit`
 
 * **252 - AI_GROUP_UNIT_MODEL_HIGHLIGHT_SUPPRESSION - (Unit(s) set the model highlight suppression)**
+
+**Description:** The specified unit sets (1) or unsets (0) the "model highlight suppression" flag.
 
 `Unit`
 
@@ -2364,9 +2440,13 @@ Reference Table for Common Behaviors:
 
 * **253 - AI_GROUP_UNIT_MODEL_HIGHLIGHT_SUPPRESSION_RESET - (Unit(s) reset the model highlight suppression)**
 
+**Description:** The specified unit resets the "model highlight suppression" flag to its default value.
+
 `Unit`
 
 * **254 - AI_GROUP_FOLLOW_TAXI_PATH - (Follow a taxi path)**
+
+**Description:**
 
 `MoveSpeed`
 
@@ -2379,6 +2459,8 @@ Reference Table for Common Behaviors:
 `Extra4`: (Options) Options
 
 * **255 - AI_GROUP_FOLLOW_TAXI_PATH_RELATIVE - (Follow a taxi path relative)**
+
+**Description:**
 
 `MoveSpeed`
 
@@ -2396,9 +2478,13 @@ Reference Table for Common Behaviors:
 
 * **256 - AI_GROUP_START_DUNGEON_ENCOUNTER - (Start a Dungeon Encounter)**
 
+**Description:**
+
 `Extra2`: (Dungeon Encounter) Dungeon Encounter
 
 * **257 - AI_GROUP_END_DUNGEON_ENCOUNTER - (End a Dungeon Encounter)**
+
+**Description:**
 
 `Extra2`: (Dungeon Encounter) Dungeon Encounter
 
