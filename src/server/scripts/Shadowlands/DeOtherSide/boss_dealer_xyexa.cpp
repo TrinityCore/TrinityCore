@@ -159,7 +159,7 @@ struct boss_dealer_xyexa : public BossAI
                 break;
             default:
                 break;
-        }        
+        }
     }
 
     void JustEngagedWith(Unit* who) override
