@@ -185,6 +185,18 @@ public:
     void UpdateChargeRecoveryRate(uint32 chargeCategoryId, float modChange, bool apply);
     void RestoreCharge(uint32 chargeCategoryId);
     void ResetCharges(uint32 chargeCategoryId);
+    template <Trinity::invocable_r<bool, uint32> Predicate>
+    void ResetCharges(Predicate&& predicate)
+    {
+        for (auto itr = _categoryCharges.begin(); itr != _categoryCharges.end();)
+        {
+            if (std::forward<Predicate>(predicate)(itr->first))
+                ResetCharges(itr);
+            else
+                ++itr;
+        }
+    }
+
     void ResetAllCharges();
     bool HasCharge(uint32 chargeCategoryId) const;
     int32 GetMaxCharges(uint32 chargeCategoryId) const;
@@ -216,6 +228,7 @@ private:
     void SendClearCooldowns(std::vector<int32>&& cooldowns) const;
     CooldownStorageType::iterator EraseCooldown(CooldownStorageType::iterator itr);
 
+    void ResetCharges(ChargeStorageType::iterator& itr);
     void SendSetSpellCharges(uint32 chargeCategoryId, ChargeEntryCollection const& chargeCollection) const;
 
     Unit* _owner;
