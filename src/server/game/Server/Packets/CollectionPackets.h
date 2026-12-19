@@ -19,7 +19,9 @@
 #define TRINITYCORE_COLLECTION_PACKETS_H
 
 #include "DBCEnums.h"
+#include "ObjectGuid.h"
 #include "Packet.h"
+#include "PacketUtilities.h"
 
 namespace WorldPackets
 {
@@ -37,11 +39,31 @@ namespace WorldPackets
             bool IsFavorite = false;
         };
 
+        class AddAccountCosmetic final : public ClientPacket
+        {
+        public:
+            explicit AddAccountCosmetic(WorldPacket&& packet) : ClientPacket(CMSG_ADD_ACCOUNT_COSMETIC, std::move(packet)) { }
+
+            void Read() override;
+
+            ObjectGuid ItemGUID;
+        };
+
+        class AccountCosmeticAdded final : public ServerPacket
+        {
+        public:
+            explicit AccountCosmeticAdded() : ServerPacket(SMSG_ACCOUNT_COSMETIC_ADDED, 4) { }
+
+            WorldPacket const* Write() override;
+
+            uint32 ItemModifiedAppearanceID = 0;
+        };
+
         struct ItemCollectionItemData
         {
             int32 ID = 0;
             ItemCollectionType Type = ItemCollectionType::None;
-            int64 Unknown1110 = 0;
+            Timestamp<> DeleteDete;
             int32 Flags = 0;
         };
 
@@ -52,7 +74,7 @@ namespace WorldPackets
 
             WorldPacket const* Write() override;
 
-            uint32 Unknown1110_1 = 0;
+            uint32 Token = 0;
             ItemCollectionType Type = ItemCollectionType::None;
             bool Unknown1110_2 = false;
             std::vector<ItemCollectionItemData> Items;

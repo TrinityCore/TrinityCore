@@ -687,6 +687,10 @@ void CollectionMgr::AddItemAppearance(Item* item)
     if (!CanAddAppearance(itemModifiedAppearance))
         return;
 
+    // Cosmetic items are collected by right clicking on them, not automatically when adding to inventory
+    if (IsItemAppearanceCosmetic(itemModifiedAppearance))
+        return;
+
     if (item->IsBOPTradeable() || item->IsRefundable())
     {
         AddTemporaryAppearance(item->GetGUID(), itemModifiedAppearance);
@@ -726,6 +730,13 @@ void CollectionMgr::AddItemAppearance(ItemModifiedAppearanceEntry const* itemMod
     {
         owner->RemoveConditionalTransmog(itemModifiedAppearance->ID);
         _temporaryAppearances.erase(temporaryAppearance);
+    }
+
+    if (IsItemAppearanceCosmetic(itemModifiedAppearance))
+    {
+        WorldPackets::Collections::AccountCosmeticAdded accountCosmeticAdded;
+        accountCosmeticAdded.ItemModifiedAppearanceID = itemModifiedAppearance->ID;
+        _owner->SendPacket(accountCosmeticAdded.Write());
     }
 
     owner->UpdateCriteria(CriteriaType::LearnAnyTransmog, 1);
@@ -850,6 +861,22 @@ std::unordered_set<uint32> CollectionMgr::GetAppearanceIds() const
     }
 
     return appearances;
+}
+
+bool CollectionMgr::IsItemAppearanceCosmetic(ItemModifiedAppearanceEntry const* itemModifiedAppearance)
+{
+    ItemSearchNameEntry const* itemSearchName = sItemSearchNameStore.LookupEntry(itemModifiedAppearance->ItemID);
+    if (!itemSearchName)
+        return false;
+
+    if (itemSearchName->Flags[3] & ITEM_FLAG4_IGNORE_COSMETIC_COLLECTION_BEHAVIOR)
+        return false;
+
+    ItemEntry const* item = sItemStore.LookupEntry(itemModifiedAppearance->ItemID);
+    if (!item)
+        return false;
+
+    return (item->ClassID == ITEM_CLASS_ARMOR && item->SubclassID == ITEM_SUBCLASS_ARMOR_COSMETIC) || itemSearchName->Flags[3] & ITEM_FLAG4_COSMETIC_ITEM;
 }
 
 void CollectionMgr::SetAppearanceIsFavorite(uint32 itemModifiedAppearanceId, bool apply)
