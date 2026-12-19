@@ -22,7 +22,7 @@
 
 BossBoundaryData const boundaries =
 {
-    { DATA_DEALER_XYEXA, new ZRangeBoundary(-47.0f, -40.0f) }
+    { DATA_DEALER_XYEXA, new ZRangeBoundary(-49.0f, -40.0f) }
 };
 
 static constexpr ObjectData creatureData[] =
@@ -36,10 +36,10 @@ static constexpr ObjectData creatureData[] =
 
 static constexpr DungeonEncounterData const encounters[] =
 {
-    { DATA_HAKKAR_THE_SOULFLAYER, {{ 2394 }} },
-    { DATA_THE_MANASTORMS,        {{ 2395 }} },
-    { DATA_DEALER_XYEXA,          {{ 2396 }} },
-    { DATA_MUEHZALA,              {{ 2400 }} }
+    { DATA_HAKKAR_THE_SOULFLAYER, {{ 2395 }} },
+    { DATA_THE_MANASTORMS,        {{ 2394 }} },
+    { DATA_DEALER_XYEXA,          {{ 2400 }} },
+    { DATA_MUEHZALA,              {{ 2396 }} }
 };
 
 class instance_de_other_side : public InstanceMapScript

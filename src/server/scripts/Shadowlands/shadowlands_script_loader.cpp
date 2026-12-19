@@ -22,6 +22,9 @@ void AddSC_torghast_spell_scripts();
 void AddSC_boss_sylvanas_windrunner();
 void AddSC_instance_sanctum_of_domination();
 
+void AddSC_boss_dealer_xyexa();
+void AddSC_instance_de_other_side();
+
 void AddSC_boss_anduin_wrynn();
 void AddSC_instance_sepulcher_of_the_first_ones();
 
@@ -31,6 +34,10 @@ void AddShadowlandsScripts()
 {
     AddSC_covenant_spell_scripts();
     AddSC_torghast_spell_scripts();
+
+    // De Other Side
+    AddSC_boss_dealer_xyexa();
+    AddSC_instance_de_other_side();
 
     // Sanctum of Domination
     AddSC_boss_sylvanas_windrunner();

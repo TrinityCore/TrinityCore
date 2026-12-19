@@ -19,6 +19,7 @@
 #include "AreaTriggerAI.h"
 #include "InstanceScript.h"
 #include "Map.h"
+#include "Player.h"
 #include "ScriptedCreature.h"
 #include "ScriptMgr.h"
 #include "SpellAuras.h"
@@ -105,6 +106,9 @@ struct boss_dealer_xyexa : public BossAI
             case Spells::DisplacedBlastwaveSelector:
                 Talk(Texts::DisplacedBlastwave);
                 break;
+            case Spells::ExplosiveContrivanceDamage:
+                for (AreaTrigger* displacementTraps : me->GetAreaTriggers(Spells::DisplacementTrapAreaTrigger))
+                    displacementTraps->Remove();
             default:
                 break;
         }
@@ -148,11 +152,6 @@ struct boss_dealer_xyexa : public BossAI
             }
             case Spells::ArcaneLightningDamage:
                 me->CastSpell(target, Spells::ArcaneLightning, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
-                break;
-            case Spells::ExplosiveContrivanceDamage:
-            case Spells::LocalizedExplosiveContrivanceDamage:
-                for (AreaTrigger* displacementTraps : me->GetAreaTriggers(Spells::DisplacementTrapAreaTrigger))
-                    displacementTraps->Remove();
                 break;
             default:
                 break;
@@ -386,6 +385,30 @@ class spell_dealer_xyexa_localized_explosive_contrivance : public AuraScript
     }
 };
 
+// 342961 - Localized Explosive Contrivance
+class spell_dealer_xyexa_localized_explosive_contrivance_damage : public SpellScript
+{
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ Spells::DisplacementTrapAreaTrigger, Spells::DisplacementTrapCharge });
+    }
+
+    void HandleHitTarget(SpellEffIndex /*effIndex*/) const
+    {
+        Unit* target = GetHitUnit();
+        if (!target->HasAura(Spells::DisplacementTrapCharge))
+        {
+            for (AreaTrigger* displacementTraps : target->GetAreaTriggers(Spells::DisplacementTrapAreaTrigger))
+                displacementTraps->Remove();
+        }
+    }
+
+    void Register() override
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_dealer_xyexa_localized_explosive_contrivance_damage::HandleHitTarget, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+    }
+};
+
 // 323687 - Arcane Lightning
 class spell_dealer_xyexa_arcane_lightning : public AuraScript
 {
@@ -402,7 +425,7 @@ class spell_dealer_xyexa_arcane_lightning : public AuraScript
 
     void OnRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/) const
     {
-        if (GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_EXPIRE)
+        if (GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_DEATH && GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_EXPIRE)
             return;
 
         Unit* target = GetTarget();
@@ -438,7 +461,7 @@ class spell_dealer_xyexa_arcane_lightning_remove_marker : public SpellScript
 {
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ Spells::DisplacedBlastwaveSummonFront });
+        return ValidateSpellInfo({ Spells::ArcaneLightningAllySelector });
     }
 
     void HandleHitTarget(SpellEffIndex /*effIndex*/) const
@@ -588,6 +611,7 @@ void AddSC_boss_dealer_xyexa()
     RegisterSpellScript(spell_dealer_xyexa_displaced_blastwave_selector);
     RegisterSpellScript(spell_dealer_xyexa_displaced_blastwave_summon);
     RegisterSpellScript(spell_dealer_xyexa_localized_explosive_contrivance);
+    RegisterSpellScript(spell_dealer_xyexa_localized_explosive_contrivance_damage);
     RegisterSpellScript(spell_dealer_xyexa_arcane_lightning);
     RegisterSpellScript(spell_dealer_xyexa_arcane_lightning_remove_marker);
     RegisterSpellScript(spell_dealer_xyexa_arcane_lightning_ally_periodic_marker);
