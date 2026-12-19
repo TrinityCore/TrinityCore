@@ -591,79 +591,6 @@ uint32 const PlayerClassByArmorSubclass[MAX_ITEM_SUBCLASS_ARMOR] =
     (1 << (CLASS_PALADIN - 1)) | (1 << (CLASS_DEATH_KNIGHT - 1)) | (1 << (CLASS_SHAMAN - 1)) | (1 << (CLASS_DRUID - 1)),    //ITEM_SUBCLASS_ARMOR_RELIC
 };
 
-void CollectionMgr::AddItemAppearance(Item* item)
-{
-    if (!item->IsSoulBound())
-        return;
-
-    ItemModifiedAppearanceEntry const* itemModifiedAppearance = item->GetItemModifiedAppearance();
-    if (!CanAddAppearance(itemModifiedAppearance))
-        return;
-
-    if (item->IsBOPTradeable() || item->IsRefundable())
-    {
-        AddTemporaryAppearance(item->GetGUID(), itemModifiedAppearance);
-        return;
-    }
-
-    AddItemAppearance(itemModifiedAppearance);
-}
-
-void CollectionMgr::AddItemAppearance(uint32 itemId, uint32 appearanceModId /*= 0*/)
-{
-    ItemModifiedAppearanceEntry const* itemModifiedAppearance = sDB2Manager.GetItemModifiedAppearance(itemId, appearanceModId);
-    if (!CanAddAppearance(itemModifiedAppearance))
-        return;
-
-    AddItemAppearance(itemModifiedAppearance);
-}
-
-void CollectionMgr::AddTransmogSet(uint32 transmogSetId)
-{
-    std::vector<TransmogSetItemEntry const*> const* items = sDB2Manager.GetTransmogSetItems(transmogSetId);
-    if (!items)
-        return;
-
-    for (TransmogSetItemEntry const* item : *items)
-    {
-        ItemModifiedAppearanceEntry const* itemModifiedAppearance = sItemModifiedAppearanceStore.LookupEntry(item->ItemModifiedAppearanceID);
-        if (!itemModifiedAppearance)
-            continue;
-
-        AddItemAppearance(itemModifiedAppearance);
-    }
-}
-
-bool CollectionMgr::IsSetCompleted(uint32 transmogSetId) const
-{
-    std::vector<TransmogSetItemEntry const*> const* transmogSetItems = sDB2Manager.GetTransmogSetItems(transmogSetId);
-    if (!transmogSetItems)
-        return false;
-
-    std::array<int8, EQUIPMENT_SLOT_END> knownPieces;
-    knownPieces.fill(-1);
-    for (TransmogSetItemEntry const* transmogSetItem : *transmogSetItems)
-    {
-        ItemModifiedAppearanceEntry const* itemModifiedAppearance = sItemModifiedAppearanceStore.LookupEntry(transmogSetItem->ItemModifiedAppearanceID);
-        if (!itemModifiedAppearance)
-            continue;
-
-        ItemEntry const* item = sItemStore.LookupEntry(itemModifiedAppearance->ItemID);
-        if (!item)
-            continue;
-
-        int32 transmogSlot = ItemTransmogrificationSlots[item->InventoryType];
-        if (transmogSlot < 0 || knownPieces[transmogSlot] == 1)
-            continue;
-
-        auto [hasAppearance, isTemporary] = HasItemAppearance(transmogSetItem->ItemModifiedAppearanceID);
-
-        knownPieces[transmogSlot] = (hasAppearance && !isTemporary) ? 1 : 0;
-    }
-
-    return std::find(knownPieces.begin(), knownPieces.end(), 0) == knownPieces.end();
-}
-
 bool CollectionMgr::CanAddAppearance(ItemModifiedAppearanceEntry const* itemModifiedAppearance) const
 {
     if (!itemModifiedAppearance)
@@ -743,6 +670,33 @@ bool CollectionMgr::CanAddAppearance(ItemModifiedAppearanceEntry const* itemModi
     return true;
 }
 
+void CollectionMgr::AddItemAppearance(Item* item)
+{
+    if (!item->IsSoulBound())
+        return;
+
+    ItemModifiedAppearanceEntry const* itemModifiedAppearance = item->GetItemModifiedAppearance();
+    if (!CanAddAppearance(itemModifiedAppearance))
+        return;
+
+    if (item->IsBOPTradeable() || item->IsRefundable())
+    {
+        AddTemporaryAppearance(item->GetGUID(), itemModifiedAppearance);
+        return;
+    }
+
+    AddItemAppearance(itemModifiedAppearance);
+}
+
+void CollectionMgr::AddItemAppearance(uint32 itemId, uint32 appearanceModId /*= 0*/)
+{
+    ItemModifiedAppearanceEntry const* itemModifiedAppearance = sDB2Manager.GetItemModifiedAppearance(itemId, appearanceModId);
+    if (!CanAddAppearance(itemModifiedAppearance))
+        return;
+
+    AddItemAppearance(itemModifiedAppearance);
+}
+
 void CollectionMgr::AddItemAppearance(ItemModifiedAppearanceEntry const* itemModifiedAppearance)
 {
     Player* owner = _owner->GetPlayer();
@@ -790,6 +744,52 @@ void CollectionMgr::AddItemAppearance(ItemModifiedAppearanceEntry const* itemMod
             }
         }
     }
+}
+
+void CollectionMgr::AddTransmogSet(uint32 transmogSetId)
+{
+    std::vector<TransmogSetItemEntry const*> const* items = sDB2Manager.GetTransmogSetItems(transmogSetId);
+    if (!items)
+        return;
+
+    for (TransmogSetItemEntry const* item : *items)
+    {
+        ItemModifiedAppearanceEntry const* itemModifiedAppearance = sItemModifiedAppearanceStore.LookupEntry(item->ItemModifiedAppearanceID);
+        if (!itemModifiedAppearance)
+            continue;
+
+        AddItemAppearance(itemModifiedAppearance);
+    }
+}
+
+bool CollectionMgr::IsSetCompleted(uint32 transmogSetId) const
+{
+    std::vector<TransmogSetItemEntry const*> const* transmogSetItems = sDB2Manager.GetTransmogSetItems(transmogSetId);
+    if (!transmogSetItems)
+        return false;
+
+    std::array<int8, EQUIPMENT_SLOT_END> knownPieces;
+    knownPieces.fill(-1);
+    for (TransmogSetItemEntry const* transmogSetItem : *transmogSetItems)
+    {
+        ItemModifiedAppearanceEntry const* itemModifiedAppearance = sItemModifiedAppearanceStore.LookupEntry(transmogSetItem->ItemModifiedAppearanceID);
+        if (!itemModifiedAppearance)
+            continue;
+
+        ItemEntry const* item = sItemStore.LookupEntry(itemModifiedAppearance->ItemID);
+        if (!item)
+            continue;
+
+        int32 transmogSlot = ItemTransmogrificationSlots[item->InventoryType];
+        if (transmogSlot < 0 || knownPieces[transmogSlot] == 1)
+            continue;
+
+        auto [hasAppearance, isTemporary] = HasItemAppearance(transmogSetItem->ItemModifiedAppearanceID);
+
+        knownPieces[transmogSlot] = (hasAppearance && !isTemporary) ? 1 : 0;
+    }
+
+    return !std::ranges::contains(knownPieces, 0);
 }
 
 void CollectionMgr::AddTemporaryAppearance(ObjectGuid const& itemGuid, ItemModifiedAppearanceEntry const* itemModifiedAppearance)

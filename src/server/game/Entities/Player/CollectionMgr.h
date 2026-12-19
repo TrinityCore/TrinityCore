@@ -128,8 +128,10 @@ public:
     void LoadItemAppearances();
     void LoadAccountItemAppearances(PreparedQueryResult knownAppearances, PreparedQueryResult favoriteAppearances);
     void SaveAccountItemAppearances(LoginDatabaseTransaction trans);
+    bool CanAddAppearance(ItemModifiedAppearanceEntry const* itemModifiedAppearance) const;
     void AddItemAppearance(Item* item);
     void AddItemAppearance(uint32 itemId, uint32 appearanceModId = 0);
+    void AddItemAppearance(ItemModifiedAppearanceEntry const* itemModifiedAppearance);
     void AddTransmogSet(uint32 transmogSetId);
     bool IsSetCompleted(uint32 transmogSetId) const;
     void RemoveTemporaryAppearance(Item* item);
@@ -157,8 +159,6 @@ public:
     void SendFavoriteAppearances() const;
 
 private:
-    bool CanAddAppearance(ItemModifiedAppearanceEntry const* itemModifiedAppearance) const;
-    void AddItemAppearance(ItemModifiedAppearanceEntry const* itemModifiedAppearance);
     void AddTemporaryAppearance(ObjectGuid const& itemGuid, ItemModifiedAppearanceEntry const* itemModifiedAppearance);
 
     WorldSession* _owner;
