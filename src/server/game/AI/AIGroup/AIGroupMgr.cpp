@@ -804,7 +804,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (!IsApproachDistValid(action, action.Extra1))
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::ApproachDist))
                 return false;
             if (!IsSpellScriptValid(action, action.Extra2))
                 return false;
@@ -820,7 +820,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_WANDER:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (!IsWanderRadiusValid(action, action.Extra1))
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::WanderRadius))
                 return false;
             if (!IsNonNegativeIntegerInUint8Range(action.Extra2) || action.Extra2 >= static_cast<uint8>(AI_WANDER_FACING::Max))
             {
@@ -840,12 +840,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_FOLLOW_GUID:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (action.Extra1 < 1 || action.Extra1 > 50)
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Close Enough Dist {} (must be between 1 and 50), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra1);
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::CloseEnoughDist))
                 return false;
-            }
             break;
         case AI_GROUP_FOLLOW_PATH:
             if (!IsPathFieldFilled(action))
@@ -874,7 +870,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             }
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
-            if (action.Extra4 != 0 && !IsWanderRadiusValid(action, action.Extra4))
+            if (action.Extra4 != 0 && !IsDistanceValid(action, action.Extra4, DistanceType::WanderRadius))
                 return false;
             break;
         case AI_GROUP_PATROL_CIRCLE:
@@ -888,12 +884,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_GUARD_GUID:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (action.Extra1 < 1 || action.Extra1 > 50)
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Guard Dist {} (must be between 1 and 50), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra1);
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::GuardDist))
                 return false;
-            }
             if (!IsStandardAngleValid(action, action.Extra3))
                 return false;
             break;
@@ -904,12 +896,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                     action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra0);
                 return false;
             }
-            if (action.Extra1 < 1 || action.Extra1 > 50)
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Spread / Spacing {} (must be between 1 and 50), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra1);
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::SpreadSpacing))
                 return false;
-            }
             if (!IsNonNegativeIntegerInUint8Range(action.Extra2) || (static_cast<uint8>(action.Extra2) & ~static_cast<uint8>(AIFormationFlags::AIFormationFlagsAll)))
             {
                 TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) has invalid AIFormationFlags {}, skipped.",
@@ -971,7 +959,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_MOVETO_GUID:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (!IsApproachDistValid(action, action.Extra1))
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::ApproachDist))
                 return false;
             if (!IsBooleanValid(action, action.Extra2))
                 return false;
@@ -1124,7 +1112,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (!IsApproachDistValid(action, action.Extra1))
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::ApproachDist))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
@@ -1132,7 +1120,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_AVOID_GUID:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (!IsApproachDistValid(action, action.Extra1))
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::ApproachDist))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
@@ -1448,7 +1436,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_MOVE_RELATIVE_CURRENT_FACING:
             if (!IsExtendedAngleValid(action, action.Extra0))
                 return false;
-            /// @todo Extra1 field
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::YardsToMove))
+                return false;
             if (!IsStandardAngleValid(action, action.Extra2))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
@@ -1479,7 +1468,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_VEHICLE_RECALL_OR_RESPAWN_PASSENGERS:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            /// @todo Extra1 field
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::CloseEnoughDist))
+                return false;
             if (!IsSeatIndexValid(action, action.Extra3))
                 return false;
             break;
@@ -1528,7 +1518,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_VEHICLE_RECALL_LIVING_PASSENGERS:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            /// @todo Extra1 field
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::CloseEnoughDist))
+                return false;
             if (!IsSeatIndexValid(action, action.Extra3))
                 return false;
             break;
@@ -1539,7 +1530,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_UNIT_FATAL_FALL_DISTANCE:
-            /// @todo Extra1 field
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::FatalDistance))
+                return false;
             break;
         case AI_GROUP_UNIT_SET_ANIMATION_TIER:
             if (!IsAnimTierValid(action, action.Extra2))
@@ -1554,12 +1546,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_UNIT_HOVER_HEIGHT:
-            if (action.Extra1 < 0 || action.Extra1 > 50)
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Height {} (must be between 0 and 50), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra1);
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::HoverHeight))
                 return false;
-            }
             break;
         case AI_GROUP_TIER_TRANSITION_LAND:
             if (!IsAnimTierValid(action, action.Extra2))
@@ -1568,12 +1556,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_TIER_TRANSITION_TAKE_OFF:
-            if (action.Extra1 < 1 || action.Extra1 > 100)
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Vertical Distance {} (must be between 1 and 100), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra1);
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::VerticalDistance))
                 return false;
-            }
             if (!IsAnimTierValid(action, action.Extra2))
                 return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
@@ -1596,7 +1580,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (!IsApproachDistValid(action, action.Extra1))
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::CloseEnoughDist))
                 return false;
             if (!IsAnimTierValid(action, action.Extra2))
                 return false;
@@ -1735,7 +1719,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             break;
         case AI_GROUP_MOVE_CIRCLE_RELATIVE:
             /// @todo Extra0 field
-            /// @todo Extra1 field
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::ZOffset))
+                return false;
             /// @todo Extra2 field
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
@@ -1931,7 +1916,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_CIRCLE_UNIT:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            /// @todo Extra1 field
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::CircleRadiusMin))
+                return false;
             if (!IsNonNegativeIntegerInUint8Range(action.Extra2) || (static_cast<uint8>(action.Extra2) & ~static_cast<uint8>(CircleUnitOptions::CircleUnitOptionsAll)))
             {
                 TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) has invalid Circle Unit Options {}, skipped.",
@@ -1940,7 +1926,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             }
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
-            /// @todo Extra4 field
+            if (!IsDistanceValid(action, action.Extra4, DistanceType::CircleRadiusMax))
+                return false;
             break;
         case AI_GROUP_RUN_SPELL_SCRIPT:
             if (!IsSpellScriptValid(action, action.Extra2))
@@ -1996,7 +1983,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (!IsApproachDistValid(action, action.Extra1))
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::ApproachDist))
                 return false;
             if (!IsSpellScriptValid(action, action.Extra2))
                 return false;
@@ -2042,7 +2029,7 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_MOVE_ON_PATH_GRAPH_TO_GUID:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            if (!IsApproachDistValid(action, action.Extra1))
+            if (!IsDistanceValid(action, action.Extra1, DistanceType::ApproachDist))
                 return false;
             if (!IsBooleanValid(action, action.Extra2))
                 return false;
@@ -2652,25 +2639,108 @@ bool AIGroupMgr::IsSearchRadiusValid(ActionSetActionHolder const& action, double
     return true;
 }
 
-bool AIGroupMgr::IsApproachDistValid(ActionSetActionHolder const& action, double distance)
+bool AIGroupMgr::IsDistanceValid(ActionSetActionHolder const& action, double distance, DistanceType type)
 {
-    if (distance < 0 || distance > 50)
+    switch (type)
     {
-        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Approach Dist {} (must be between 0 and 50), skipped.",
-            action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
-        return false;
-    }
-
-    return true;
-}
-
-bool AIGroupMgr::IsWanderRadiusValid(ActionSetActionHolder const& action, double radius)
-{
-    if (radius < 1 || radius > 50)
-    {
-        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Wander Radius {} (must be between 1 and 50), skipped.",
-            action.Id, action.Index, GetActionName(action.Type), action.Type, radius);
-        return false;
+        case DistanceType::ApproachDist:
+            if (distance < 0 || distance > 50)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Approach Dist {} (must be between 0 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::WanderRadius:
+            if (distance < 1 || distance > 50)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Wander Radius {} (must be between 1 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::CloseEnoughDist:
+            if (distance < 1 || distance > 50)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Close Enough Dist {} (must be between 1 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::GuardDist:
+            if (distance < 1 || distance > 50)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Guard Dist {} (must be between 1 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::SpreadSpacing:
+            if (distance < 1 || distance > 30)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Spread / Spacing {} (must be between 1 and 30), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::YardsToMove:
+            if (distance < 1 || distance > 100)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Yards to Move {} (must be between 1 and 100), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::FatalDistance:
+            if (distance < 50 || distance > 200)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Fatal Distance {} (must be between 50 and 200), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::HoverHeight:
+            if (distance < 0 || distance > 50)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Hover Height {} (must be between 0 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::VerticalDistance:
+            if (distance < 1 || distance > 100)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Vertical Distance {} (must be between 1 and 100), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::ZOffset:
+            if (distance < 100 || distance > 100)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Z Offset {} (must be between -100 and 100), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::CircleRadiusMin:
+            if (distance < 1 || distance > 50)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Radius Min {} (must be between 1 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::CircleRadiusMax:
+            if (distance < 1 || distance > 50)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Radius Max {} (must be between 1 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        default:
+            return false;
     }
 
     return true;

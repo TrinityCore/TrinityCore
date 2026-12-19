@@ -1224,6 +1224,22 @@ enum class LinearPathStage : uint8
     Wander
 };
 
+enum class DistanceType : uint8
+{
+    ApproachDist,
+    WanderRadius,
+    CloseEnoughDist,
+    GuardDist,
+    SpreadSpacing,
+    YardsToMove,
+    FatalDistance,
+    HoverHeight,
+    VerticalDistance,
+    ZOffset,
+    CircleRadiusMin,
+    CircleRadiusMax
+};
+
 struct ActionSetActionHolder
 {
     ActionSetActionHolder() : Id(0), Index(0), Type(0), Unit(0), Point(0), Path(0), TimeA(0), MoveSpeed(0),
@@ -1368,8 +1384,7 @@ class TC_GAME_API AIGroupMgr
         static bool IsBooleanValid(ActionSetActionHolder const& action, double value);
         static bool IsPercentValid(ActionSetActionHolder const& action, double percent);
         static bool IsSearchRadiusValid(ActionSetActionHolder const& action, double radius);
-        static bool IsApproachDistValid(ActionSetActionHolder const& action, double distance);
-        static bool IsWanderRadiusValid(ActionSetActionHolder const& action, double radius);
+        static bool IsDistanceValid(ActionSetActionHolder const& action, double distance, DistanceType type);
         static bool IsSpellScriptValid(ActionSetActionHolder const& action, double script);
         static bool IsSpeedMultiplierValid(ActionSetActionHolder const& action, double multiplier);
         static bool IsGameObjectActionValid(ActionSetActionHolder const& action, double gameObjectAction);
