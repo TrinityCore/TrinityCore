@@ -25911,7 +25911,7 @@ float Player::GetReputationPriceDiscount(FactionTemplateEntry const* factionTemp
         return 1.0f;
 
     FactionEntry const* faction = sFactionStore.LookupEntry(factionTemplate->Faction);
-    if (!faction || !GetReputationMgr().CanGainReputation(faction))
+    if (!faction || !GetReputationMgr().CanHaveReputation(faction))
         return 1.0f;
 
     ReputationRank rank = sChrRacesStore.AssertEntry(GetRace())->GetFlags().HasFlag(ChrRacesFlag::ExaltedWithAllVendors) ? REP_EXALTED : GetReputationMgr().GetRank(faction);

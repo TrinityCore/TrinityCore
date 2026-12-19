@@ -86,6 +86,8 @@ class TC_GAME_API ReputationMgr
         uint8 GetReveredFactionCount() const { return _reveredFactionCount; }
         uint8 GetExaltedFactionCount() const { return _exaltedFactionCount; }
 
+        bool CanHaveReputation(FactionEntry const* factionEntry) const;
+
         FactionStateList const& GetStateList() const { return _factions; }
 
         FactionState const* GetState(FactionEntry const* factionEntry) const;
@@ -95,8 +97,6 @@ class TC_GAME_API ReputationMgr
             FactionStateList::const_iterator repItr = _factions.find (id);
             return repItr != _factions.end() ? &repItr->second : nullptr;
         }
-
-        bool CanGainReputation(FactionEntry const* factionEntry) const;
 
         bool IsAtWar(uint32 faction_id) const;
         bool IsAtWar(FactionEntry const* factionEntry) const;
