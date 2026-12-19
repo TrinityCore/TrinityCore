@@ -109,6 +109,7 @@ struct boss_dealer_xyexa : public BossAI
             case Spells::ExplosiveContrivanceDamage:
                 for (AreaTrigger* displacementTraps : me->GetAreaTriggers(Spells::DisplacementTrapAreaTrigger))
                     displacementTraps->Remove();
+                break;
             default:
                 break;
         }
