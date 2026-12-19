@@ -934,7 +934,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_GENERATE_EVENT:
-            /// @todo Extra2 field
+            if (!IsGameEventValid(action, action.Extra2))
+                return false;
             break;
         case AI_GROUP_UNIT_SET_FACING:
             if (action.Extra2 < 0 || action.Extra2 > 2.0f * M_PI)
@@ -1045,7 +1046,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_UNIT_GENERATE_EVENT:
-            /// @todo Extra2 field
+            if (!IsGameEventValid(action, action.Extra2))
+                return false;
             break;
         case AI_GROUP_UNIT_TRIGGERS:
             // Final validation is done during action execution
@@ -1082,12 +1084,14 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_UNIT_SEND_LOCAL_EVENT:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            /// @todo Extra2 field
+            if (!IsGameEventValid(action, action.Extra2))
+                return false;
             break;
         case AI_GROUP_UNIT_BROADCAST_LOCAL_EVENT:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            /// @todo Extra2 field
+            if (!IsGameEventValid(action, action.Extra2))
+                return false;
             if (action.Extra4 < 1 || action.Extra4 > 10 /* How much? */ || !IsIntegerDouble(action.Extra4))
             {
                 TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid receivers {} (must be between 0 and 10), skipped.",
@@ -1142,7 +1146,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_PERIODIC_EVENT:
-            /// @todo Extra2 field
+            if (!IsGameEventValid(action, action.Extra2))
+                return false;
             break;
         case AI_GROUP_UNIT_SET_ITEM_OFFHAND:
             if (!IsItemValid(action, action.Extra2))
@@ -1383,7 +1388,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_UNIT_SEND_LOCAL_EVENT_SELF:
-            /// @todo Extra2 field
+            if (!IsGameEventValid(action, action.Extra2))
+                return false;
             break;
         case AI_GROUP_UNIT_SESSILE:
             if (!IsBooleanValid(action, action.Extra2))
@@ -1961,7 +1967,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
         case AI_GROUP_UNIT_GENERATE_SPAWNGROUP_EVENT:
             if (!IsSearchRadiusValid(action, action.Extra0))
                 return false;
-            /// @todo Extra2 field
+            if (!IsGameEventValid(action, action.Extra2))
+                return false;
             break;
         case AI_GROUP_PUSH_ACTIONSET:
             if (!IsSearchRadiusValid(action, action.Extra0))
@@ -2902,6 +2909,18 @@ bool AIGroupMgr::IsMinJumpHeightValid(ActionSetActionHolder const& action, doubl
     {
         TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Min Jump Height, skipped.",
             action.Id, action.Index, GetActionName(action.Type), action.Type, height);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsGameEventValid(ActionSetActionHolder const& action, double event)
+{
+    if (!IsPositiveIntegerInUint32Range(event))
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses non-existent GameEvent {}, skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, event);
         return false;
     }
 
