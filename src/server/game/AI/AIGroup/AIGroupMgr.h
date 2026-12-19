@@ -1394,6 +1394,7 @@ class TC_GAME_API AIGroupMgr
         static bool IsTriggerValid(ActionSetActionHolder const& action, double trigger);
         static bool IsStandardAngleValid(ActionSetActionHolder const& action, double angle);
         static bool IsExtendedAngleValid(ActionSetActionHolder const& action, double angle);
+        static bool IsNormalizedAngleValid(ActionSetActionHolder const& action, double angle);
         static bool IsBasePointValid(ActionSetActionHolder const& action, double point);
         static bool IsTaxiPathValid(ActionSetActionHolder const& action, double path);
         static bool IsDisplayTimeValid(ActionSetActionHolder const& action, double time);

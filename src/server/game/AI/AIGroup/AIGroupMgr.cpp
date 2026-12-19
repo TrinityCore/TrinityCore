@@ -1720,10 +1720,12 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             /// @todo Extra4 field
             break;
         case AI_GROUP_MOVE_CIRCLE_RELATIVE:
-            /// @todo Extra0 field
+            if (!IsDistanceValid(action, action.Extra0, DistanceType::CircleRadiusMin))
+                return false;
             if (!IsDistanceValid(action, action.Extra1, DistanceType::ZOffset))
                 return false;
-            /// @todo Extra2 field
+            if (!IsNormalizedAngleValid(action, action.Extra2))
+                return false;
             if (!IsSpeedMultiplierValid(action, action.Extra3))
                 return false;
             if (!IsNonNegativeIntegerInUint8Range(action.Extra4) || (static_cast<uint8>(action.Extra4) & ~static_cast<uint8>(MoveCircleOptions::MoveCircleOptionsAll)))
@@ -2848,6 +2850,18 @@ bool AIGroupMgr::IsExtendedAngleValid(ActionSetActionHolder const& action, doubl
     if (angle < -360 || angle > 360)
     {
         TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid angle {} (must be between -360 and 360), skipped.",
+            action.Id, action.Index, GetActionName(action.Type), action.Type, angle);
+        return false;
+    }
+
+    return true;
+}
+
+bool AIGroupMgr::IsNormalizedAngleValid(ActionSetActionHolder const& action, double angle)
+{
+    if (angle < -180 || angle > 180)
+    {
+        TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid angle {} (must be between -180 and 180), skipped.",
             action.Id, action.Index, GetActionName(action.Type), action.Type, angle);
         return false;
     }
