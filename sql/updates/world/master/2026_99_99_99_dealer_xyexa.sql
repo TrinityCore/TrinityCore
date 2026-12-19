@@ -24,16 +24,18 @@ INSERT INTO `smart_scripts` (`entryorguid`, `source_type`, `id`, `link`, `Diffic
 (164760, 0, 0, 0, '', 54, 0, 100, 0, 0, 0, 0, 0, 0, '', 85, 320730, 0, 0, 0, 0, 0, 0, NULL, 1, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 'Invis Stalker - On Spawned - Cast Self \'Displaced Blastwave\'');
 
 -- Areatriggers
-DELETE FROM `areatrigger_create_properties` WHERE `Id` IN (19347, 19415, 1409, 21843) AND `IsCustom`=0;
+DELETE FROM `areatrigger_create_properties` WHERE `Id` IN (19864, 19347, 19415, 1409, 21843) AND `IsCustom`=0;
 INSERT INTO `areatrigger_create_properties` (`Id`, `IsCustom`, `AreaTriggerId`, `IsAreatriggerCustom`, `Flags`, `MoveCurveId`, `ScaleCurveId`, `MorphCurveId`, `FacingCurveId`, `AnimId`, `AnimKitId`, `DecalPropertiesId`, `SpellForVisuals`, `PositionalSoundKitId`, `TimeToTargetScale`, `Speed`, `Shape`, `ShapeData0`, `ShapeData1`, `ShapeData2`, `ShapeData3`, `ShapeData4`, `ShapeData5`, `ShapeData6`, `ShapeData7`, `Roll`, `Pitch`, `Yaw`, `TargetRoll`, `TargetPitch`, `TargetYaw`, `ScriptName`, `VerifiedBuild`) VALUES
+(19864, 0, 23821, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 5000, 40.91895294189453125, 0, 0.100000001490116119, 0.100000001490116119, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, 71535), -- Spell: 321948 (Localized Explosive Contrivance)
 (19347, 0, 23341, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 70000, 0, 0, 2.75, 2.75, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_dealer_xyexa_displacement_trap',71423), -- Spell: 319636 (Displacement Trap)
 (19415, 0, 23403, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 1000, 0, 4, 100, 100, 6, 6, 3, 3, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_dealer_xyexa_explosive_contrivance', 71423), -- Spell: 320230 (Explosive Contrivance)
 (21843, 0, 26053, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 1000, 0, 4, 100, 100, 6, 6, 3, 3, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_dealer_xyexa_Localizedd_explosive_contrivance', 44730), -- Spell: 342962 (Localized Explosive Contrivance)
 (1409, 0, 16446, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 4000, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, '', 71423); -- Spell: 320183 (Displacement Trap)
 
-DELETE FROM `areatrigger_template` WHERE `Id` IN (23341, 23403, 16446, 26053) AND `IsCustom`=0;
+DELETE FROM `areatrigger_template` WHERE `Id` IN (23821, 23341, 23403, 16446, 26053) AND `IsCustom`=0;
 INSERT INTO `areatrigger_template` (`Id`, `IsCustom`, `VerifiedBuild`) VALUES
 (23341, 0, 71423),
+(23821, 0, 71423),
 (23403, 0, 71423),
 (26053, 0, 71423),
 (16446, 0, 71423);
