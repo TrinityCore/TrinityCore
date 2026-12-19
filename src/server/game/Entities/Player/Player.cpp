@@ -11154,6 +11154,20 @@ InventoryResult Player::CanBankItem(uint8 bag, uint8 slot, ItemPosCountVec& dest
     return reagentBankOnly ? EQUIP_ERR_REAGENT_BANK_FULL : EQUIP_ERR_BANK_FULL;
 }
 
+InventoryResult Player::CanUseItems() const
+{
+    if (OverrideSpellDataEntry const* overrideSpellData = sOverrideSpellDataStore.LookupEntry(GetOverrideSpellsId()))
+        if (!overrideSpellData->HasFlag(OverrideSpellDataFlags::CanUseItems | OverrideSpellDataFlags::IsExtraBar))
+            return EQUIP_ERR_CLIENT_LOCKED_OUT;
+
+    if (Vehicle const* vehicle = GetVehicle())
+        if (VehicleSeatEntry const* vehicleSeatEntry = vehicle->GetSeatForPassenger(this))
+            if (!vehicleSeatEntry->HasFlag(VEHICLE_SEAT_FLAG_CAN_ATTACK))
+                return EQUIP_ERR_CLIENT_LOCKED_OUT;
+
+    return EQUIP_ERR_OK;
+}
+
 InventoryResult Player::CanUseItem(Item* pItem, bool not_loading) const
 {
     if (pItem)
@@ -23199,6 +23213,10 @@ bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc 
     if (HasUnitFlag(UNIT_FLAG_REMOVE_CLIENT_CONTROL))
         return false;
 
+    if (SpellShapeshiftFormEntry const* shapeshift = sSpellShapeshiftFormStore.LookupEntry(GetShapeshiftForm()))
+        if (shapeshift->GetFlags().HasFlag(SpellShapeshiftFormFlags::StanceCancelsAtFlightmaster))
+            RemoveAurasByType(SPELL_AURA_MOD_SHAPESHIFT);
+
     // taximaster case
     if (npc)
     {
@@ -31739,6 +31757,13 @@ bool Player::ProcessItemCast(SpellCastRequest& castRequest, SpellCastTargets con
     }
 
     InventoryResult msg = CanUseItem(item);
+    if (msg != EQUIP_ERR_OK)
+    {
+        SendEquipError(msg, item, nullptr);
+        return false;
+    }
+
+    msg = CanUseItems();
     if (msg != EQUIP_ERR_OK)
     {
         SendEquipError(msg, item, nullptr);

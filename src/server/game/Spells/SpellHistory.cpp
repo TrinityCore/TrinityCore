@@ -447,7 +447,7 @@ void SpellHistory::StartCooldown(SpellInfo const* spellInfo, uint32 itemId, Spel
                         recoveryRate *= calcRecoveryRate(modRecoveryRate);
 
                 for (AuraEffect const* modRecoveryRate : _owner->GetAuraEffectsByType(SPELL_AURA_MOD_RECOVERY_RATE_BY_SPELL_LABEL))
-                    if (spellInfo->HasLabel(modRecoveryRate->GetMiscValue()) || (modRecoveryRate->GetMiscValueB() && spellInfo->HasLabel(modRecoveryRate->GetMiscValueB())))
+                    if (spellInfo->HasLabel(modRecoveryRate->GetMiscValue()) && (!modRecoveryRate->GetMiscValueB() || !spellInfo->HasLabel(modRecoveryRate->GetMiscValueB())))
                         recoveryRate *= calcRecoveryRate(modRecoveryRate);
 
                 if (recoveryRate > 0.0)
@@ -934,17 +934,20 @@ void SpellHistory::ResetCharges(uint32 chargeCategoryId)
 {
     auto itr = _categoryCharges.find(chargeCategoryId);
     if (itr != _categoryCharges.end())
-    {
-        _categoryCharges.erase(itr);
+        ResetCharges(itr);
+}
 
-        if (Player* player = GetPlayerOwner())
-        {
-            WorldPackets::Spells::ClearSpellCharges clearSpellCharges;
-            clearSpellCharges.IsPet = _owner != player;
-            clearSpellCharges.Category = chargeCategoryId;
-            player->SendDirectMessage(clearSpellCharges.Write());
-        }
+void SpellHistory::ResetCharges(ChargeStorageType::iterator& itr)
+{
+    if (Player* player = GetPlayerOwner())
+    {
+        WorldPackets::Spells::ClearSpellCharges clearSpellCharges;
+        clearSpellCharges.IsPet = _owner != player;
+        clearSpellCharges.Category = itr->first;
+        player->SendDirectMessage(clearSpellCharges.Write());
     }
+
+    itr = _categoryCharges.erase(itr);
 }
 
 void SpellHistory::ResetAllCharges()

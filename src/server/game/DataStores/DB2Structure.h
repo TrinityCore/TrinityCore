@@ -3206,6 +3206,8 @@ struct OverrideSpellDataEntry
     std::array<int32, MAX_OVERRIDE_SPELL> Spells;
     int32 PlayerActionBarFileDataID;
     int32 Flags;
+
+    bool HasFlag(OverrideSpellDataFlags flag) const { return EnumFlag(static_cast<OverrideSpellDataFlags>(Flags)).HasFlag(flag); }
 };
 
 struct ParagonReputationEntry
