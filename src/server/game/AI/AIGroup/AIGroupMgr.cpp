@@ -898,7 +898,36 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
                 return false;
             break;
         case AI_GROUP_SET_FORMATION:
-            /// @todo
+            if (action.Extra0 < 0 || action.Extra0 > 10 /* How much? */ || !IsIntegerDouble(action.Extra0))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Num Columns (Marching only) {} (must be between 0 and 10), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra0);
+                return false;
+            }
+            if (action.Extra1 < 1 || action.Extra1 > 50)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Spread / Spacing {} (must be between 1 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra1);
+                return false;
+            }
+            if (!IsNonNegativeIntegerInUint8Range(action.Extra2) || (static_cast<uint8>(action.Extra2) & ~static_cast<uint8>(AIFormationFlags::AIFormationFlagsAll)))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) has invalid AIFormationFlags {}, skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra2);
+                return false;
+            }
+            if (!IsNonNegativeIntegerInUint8Range(action.Extra4) || action.Extra4 >= static_cast<uint8>(g_aiFormations::Max))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid g_aiFormations {}, skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra4);
+                return false;
+            }
+            if (action.Extra0 && action.Extra4 != static_cast<uint8>(g_aiFormations::Marching))
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses Num Columns but formation type is not Marching, skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type);
+                return false;
+            }
             break;
         case AI_GROUP_UNIT_SAY:
             if (!IsBroadcastTextValid(action, action.Extra2))

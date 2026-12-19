@@ -1142,6 +1142,28 @@ enum class AI_WANDER_FACING : uint8
     Max
 };
 
+enum class AIFormationFlags : uint8
+{
+    FollowersWillNotPathFindToDestination      = 0x001,
+    FormationCompactingOnUnitDeath             = 0x002,
+
+    AIFormationFlagsAll = (FollowersWillNotPathFindToDestination | FormationCompactingOnUnitDeath)
+};
+
+enum class g_aiFormations : uint8
+{
+    JustRandom                       = 0,    // "Just random"
+    SingleFile                       = 1,    // "Single file, leader at the front"
+    SideBySide                       = 2,    // "Side by side, leader in the center"
+    LikeGeese                        = 3,    // "Like geese"
+    FannedOutBehind                  = 4,    // "Fanned out behind the leader"
+    FannedOutInFront                 = 5,    // "Fanned out in front of the leader"
+    CircleTheLeader                  = 6,    // "Circle the leader"
+    Marching                         = 7,    // "Marching" (>=Cata)
+    GridBehindLeader                 = 8,    // "grid behind leader (L,R first)" (>Cata)
+    Max
+};
+
 // Custom
 enum AIGroupTargetType : uint8
 {
