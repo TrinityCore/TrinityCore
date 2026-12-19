@@ -84,6 +84,11 @@ ReputationRank ReputationMgr::ReputationToRank(FactionEntry const* factionEntry,
     return ReputationRank(rank);
 }
 
+bool ReputationMgr::CanHaveReputation(FactionEntry const* factionEntry) const
+{
+    return factionEntry->CanHaveReputation() && GetFactionDataIndexForRaceAndClass(factionEntry) >= 0;
+}
+
 FactionState const* ReputationMgr::GetState(FactionEntry const* factionEntry) const
 {
     return factionEntry->CanHaveReputation() ? GetState(factionEntry->ReputationIndex) : nullptr;

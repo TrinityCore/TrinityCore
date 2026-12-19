@@ -86,6 +86,8 @@ class TC_GAME_API ReputationMgr
         uint8 GetReveredFactionCount() const { return _reveredFactionCount; }
         uint8 GetExaltedFactionCount() const { return _exaltedFactionCount; }
 
+        bool CanHaveReputation(FactionEntry const* factionEntry) const;
+
         FactionStateList const& GetStateList() const { return _factions; }
 
         FactionState const* GetState(FactionEntry const* factionEntry) const;
