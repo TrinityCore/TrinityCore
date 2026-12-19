@@ -830,12 +830,8 @@ bool AIGroupMgr::IsActionTypeValid(ActionSetActionHolder const& action)
             }
             break;
         case AI_GROUP_ATTACK_ALL:
-            if (action.Extra0 < 10 || action.Extra0 > 500)
-            {
-                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Attack Radius {} (must be between 10 and 500), skipped.",
-                    action.Id, action.Index, GetActionName(action.Type), action.Type, action.Extra0);
+            if (!IsDistanceValid(action, action.Extra0, DistanceType::AttackRadius))
                 return false;
-            }
             break;
         case AI_GROUP_FOLLOW_GUID:
             if (!IsSearchRadiusValid(action, action.Extra0))
@@ -2655,6 +2651,14 @@ bool AIGroupMgr::IsDistanceValid(ActionSetActionHolder const& action, double dis
             if (distance < 1 || distance > 50)
             {
                 TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Wander Radius {} (must be between 1 and 50), skipped.",
+                    action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
+                return false;
+            }
+            break;
+        case DistanceType::AttackRadius:
+            if (distance < 10 || distance > 500)
+            {
+                TC_LOG_ERROR("sql.sql", "Table `action_set` (Id: {}, Index: {}) with action type {} ({}) uses invalid Attack Radius {} (must be between 10 and 500), skipped.",
                     action.Id, action.Index, GetActionName(action.Type), action.Type, distance);
                 return false;
             }

@@ -1228,6 +1228,7 @@ enum class DistanceType : uint8
 {
     ApproachDist,
     WanderRadius,
+    AttackRadius,
     CloseEnoughDist,
     GuardDist,
     SpreadSpacing,
