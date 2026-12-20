@@ -2494,7 +2494,7 @@ enum class SpellShapeshiftFormFlags : int32
 
     CanUseEquippedItems         = 0x00000040,   // if the form does not have SHAPESHIFT_FORM_IS_NOT_A_SHAPESHIFT then this flag allows equipping items without ITEM_FLAG_USABLE_WHEN_SHAPESHIFTED
     CanUseItems                 = 0x00000080,   // if the form does not have SHAPESHIFT_FORM_IS_NOT_A_SHAPESHIFT then this flag allows using items without ITEM_FLAG_USABLE_WHEN_SHAPESHIFTED
-    DontAutoUnshift             = 0x00000100,
+    DontAutoUnshift             = 0x00000100,   // clientside
     ConsideredDead              = 0x00000200,
     CanOnlyCastShapeshiftSpells = 0x00000400,   // prevents using spells that don't have any shapeshift requirement
     StanceCancelsAtFlightmaster = 0x00000800,
