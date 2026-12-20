@@ -75,26 +75,15 @@ void AIGroup::AddAIGroup(std::unique_ptr<AIGroup> group)
 
 void AIGroup::AddMember(WorldObject* member, AIGroupMemberType memberType)
 {
-    if (!member)
-        return;
-
-    Creature* creature = member->ToCreature();
-    GameObject* gameObject = member->ToGameObject();
-    if ((memberType == AIGroupMemberType::Creature && !creature) ||
-        (memberType == AIGroupMemberType::GameObject && !gameObject))
-        return;
-
-    ObjectGuid::LowType spawnId = creature ? creature->GetSpawnId() : gameObject ? gameObject->GetSpawnId() : 0;
-    if (!spawnId)
+    AIGroupMemberInfo memberInfo = GetAIGroupMemberInfo(member);
+    if (!memberInfo.SpawnId || memberInfo.Type != memberType)
         return;
 
     std::unordered_set<WorldObject*>& members = _members[memberType];
     for (auto memberItr = members.begin(); memberItr != members.end();)
     {
-        Creature* existingCreature = (*memberItr)->ToCreature();
-        GameObject* existingGameObject = (*memberItr)->ToGameObject();
-        if ((creature && existingCreature && existingCreature->GetSpawnId() == spawnId) ||
-            (gameObject && existingGameObject && existingGameObject->GetSpawnId() == spawnId))
+        AIGroupMemberInfo existingInfo = GetAIGroupMemberInfo(*memberItr);
+        if (existingInfo.SpawnId == memberInfo.SpawnId && existingInfo.Type == memberInfo.Type)
             memberItr = members.erase(memberItr);
         else
             ++memberItr;
@@ -120,21 +109,33 @@ bool AIGroup::HasMember(WorldObject* member, AIGroupMemberType memberType) const
     return membersItr != _members.end() && membersItr->second.contains(member);
 }
 
+AIGroup::AIGroupMemberInfo AIGroup::GetAIGroupMemberInfo(WorldObject* member)
+{
+    if (!member)
+        return {};
+
+    if (Creature* creature = member->ToCreature())
+        return { creature, nullptr, creature->GetSpawnId(), AIGroupMemberType::Creature };
+
+    if (GameObject* gameObject = member->ToGameObject())
+        return { nullptr, gameObject, gameObject->GetSpawnId(), AIGroupMemberType::GameObject };
+
+    return {};
+}
+
 void AIGroup::AddUnitToAIGroup(WorldObject* unit)
 {
     if (!unit || !unit->GetMap())
         return;
 
-    Creature* creature = unit->ToCreature();
-    GameObject* gameObject = unit->ToGameObject();
-    if (!creature && !gameObject)
+    AIGroupMemberInfo memberInfo = GetAIGroupMemberInfo(unit);
+    if (!memberInfo.SpawnId)
         return;
 
-    ObjectGuid::LowType spawnId = creature ? creature->GetSpawnId() : gameObject->GetSpawnId();
-    if (!spawnId)
-        return;
-
-    AIGroupMemberType memberType = creature ? AIGroupMemberType::Creature : AIGroupMemberType::GameObject;
+    Creature* creature = memberInfo.Creature;
+    GameObject* gameObject = memberInfo.GameObject;
+    ObjectGuid::LowType spawnId = memberInfo.SpawnId;
+    AIGroupMemberType memberType = memberInfo.Type;
     AIGroupMainMemberData mainMember = sAIGroupMgr->GetMainMember(spawnId, memberType);
     if (!mainMember.Guid)
         mainMember = { spawnId, memberType };
@@ -166,26 +167,13 @@ void AIGroup::RemoveUnitFromAIGroup(WorldObject* unit)
     if (!unit || !unit->FindMap())
         return;
 
-    ObjectGuid::LowType spawnId = 0;
-    AIGroupMemberType memberType;
-    Creature* creature = unit->ToCreature();
-    if (creature)
-    {
-        spawnId = creature->GetSpawnId();
-        memberType = AIGroupMemberType::Creature;
-    }
-    else if (GameObject* gameObject = unit->ToGameObject())
-    {
-        spawnId = gameObject->GetSpawnId();
-        memberType = AIGroupMemberType::GameObject;
-    }
-
-    if (!spawnId)
+    AIGroupMemberInfo memberInfo = GetAIGroupMemberInfo(unit);
+    if (!memberInfo.SpawnId)
         return;
 
-    AIGroupMainMemberData mainMember = sAIGroupMgr->GetMainMember(spawnId, memberType);
+    AIGroupMainMemberData mainMember = sAIGroupMgr->GetMainMember(memberInfo.SpawnId, memberInfo.Type);
     if (!mainMember.Guid)
-        mainMember = { spawnId, memberType };
+        mainMember = { memberInfo.SpawnId, memberInfo.Type };
 
     Map* map = unit->FindMap();
     auto [groupBegin, groupEnd] = map->AIGroupHolder.equal_range(mainMember.Guid);
@@ -195,7 +183,7 @@ void AIGroup::RemoveUnitFromAIGroup(WorldObject* unit)
         if (group->GetMap() != map || group->GetMainMemberType() != mainMember.Type)
             continue;
 
-        group->RemoveMember(unit, memberType);
+        group->RemoveMember(unit, memberInfo.Type);
         if (group->IsEmpty())
         {
             map->AIGroupHolder.erase(groupItr);
@@ -209,16 +197,12 @@ bool AIGroup::Create(WorldObject* mainMember)
     if (!mainMember || !mainMember->GetMap())
         return false;
 
-    Creature* creature = mainMember->ToCreature();
-    GameObject* gameObject = mainMember->ToGameObject();
-    if (!creature && !gameObject)
+    AIGroupMemberInfo memberInfo = GetAIGroupMemberInfo(mainMember);
+    if (!memberInfo.SpawnId)
         return false;
 
-    _mainMemberGuid = creature ? creature->GetSpawnId() : gameObject->GetSpawnId();
-    if (!_mainMemberGuid)
-        return false;
-
-    _mainMemberType = creature ? AIGroupMemberType::Creature : AIGroupMemberType::GameObject;
+    _mainMemberGuid = memberInfo.SpawnId;
+    _mainMemberType = memberInfo.Type;
     SetMap(mainMember->GetMap());
     _currentActionSet = 0;
 
@@ -253,20 +237,13 @@ void AIGroup::Update(uint32 diff)
 
 void AIGroup::TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script)
 {
-    if (!unit)
+    AIGroupMemberInfo memberInfo = GetAIGroupMemberInfo(unit);
+    if (!memberInfo.SpawnId)
         return;
 
-    Creature* creature = unit->ToCreature();
-    GameObject* gameObject = unit->ToGameObject();
-    if (!creature && !gameObject)
-        return;
-
-    ObjectGuid::LowType spawnId = creature ? creature->GetSpawnId() : gameObject->GetSpawnId();
-    if (!spawnId)
-        return;
-
-    AIGroupMemberType memberType = creature ? AIGroupMemberType::Creature : AIGroupMemberType::GameObject;
-    AIGroupSpawnEventList const* spawnEvents = sAIGroupMgr->GetSpawnEventList(spawnId, memberType);
+    Creature* creature = memberInfo.Creature;
+    GameObject* gameObject = memberInfo.GameObject;
+    AIGroupSpawnEventList const* spawnEvents = sAIGroupMgr->GetSpawnEventList(memberInfo.SpawnId, memberInfo.Type);
     if (!spawnEvents)
         return;
 

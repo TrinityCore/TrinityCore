@@ -61,6 +61,15 @@ class TC_GAME_API AIGroup
         void SetCurrentActionSet(uint32 actionSetId);
 
     private:
+        struct AIGroupMemberInfo
+        {
+            Creature* Creature = nullptr;
+            GameObject* GameObject = nullptr;
+            ObjectGuid::LowType SpawnId = 0;
+            AIGroupMemberType Type = AIGroupMemberType::Creature;
+        };
+
+        static AIGroupMemberInfo GetAIGroupMemberInfo(WorldObject* member);
         bool HasMember(WorldObject* member, AIGroupMemberType memberType) const;
 
         ObjectGuid::LowType _mainMemberGuid = 0;
