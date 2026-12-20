@@ -34,8 +34,7 @@ class TC_GAME_API AIGroup
         AIGroup();
         ~AIGroup() = default;
 
-        static AIGroup* GetAIGroup(Creature* creature);
-        static AIGroup* GetAIGroup(GameObject* gameObject);
+        static AIGroup* GetAIGroup(WorldObject* unit);
         static AIGroup* GetAIGroupByMainMemberGuid(Map* map, ObjectGuid::LowType mainMemberGuid, AIGroupMemberType mainMemberType);
 
         static void AddAIGroup(std::unique_ptr<AIGroup> group);

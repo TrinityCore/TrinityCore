@@ -29,28 +29,17 @@
 
 AIGroup::AIGroup() { }
 
-AIGroup* AIGroup::GetAIGroup(Creature* creature)
+AIGroup* AIGroup::GetAIGroup(WorldObject* unit)
 {
-    if (!creature)
+    AIGroupMemberInfo memberInfo = GetAIGroupMemberInfo(unit);
+    if (!memberInfo.SpawnId)
         return nullptr;
 
-    if (AIGroup* group = GetAIGroupByMainMemberGuid(creature->GetMap(), creature->GetSpawnId(), AIGroupMemberType::Creature))
+    if (AIGroup* group = GetAIGroupByMainMemberGuid(unit->GetMap(), memberInfo.SpawnId, memberInfo.Type))
         return group;
 
-    AIGroupMainMemberData mainMember = sAIGroupMgr->GetMainMember(creature->GetSpawnId(), AIGroupMemberType::Creature);
-    return mainMember.Guid ? GetAIGroupByMainMemberGuid(creature->GetMap(), mainMember.Guid, mainMember.Type) : nullptr;
-}
-
-AIGroup* AIGroup::GetAIGroup(GameObject* gameObject)
-{
-    if (!gameObject)
-        return nullptr;
-
-    if (AIGroup* group = GetAIGroupByMainMemberGuid(gameObject->GetMap(), gameObject->GetSpawnId(), AIGroupMemberType::GameObject))
-        return group;
-
-    AIGroupMainMemberData mainMember = sAIGroupMgr->GetMainMember(gameObject->GetSpawnId(), AIGroupMemberType::GameObject);
-    return mainMember.Guid ? GetAIGroupByMainMemberGuid(gameObject->GetMap(), mainMember.Guid, mainMember.Type) : nullptr;
+    AIGroupMainMemberData mainMember = sAIGroupMgr->GetMainMember(memberInfo.SpawnId, memberInfo.Type);
+    return mainMember.Guid ? GetAIGroupByMainMemberGuid(unit->GetMap(), mainMember.Guid, mainMember.Type) : nullptr;
 }
 
 AIGroup* AIGroup::GetAIGroupByMainMemberGuid(Map* map, ObjectGuid::LowType mainMemberGuid, AIGroupMemberType mainMemberType)
@@ -237,13 +226,11 @@ void AIGroup::TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script)
     if (!memberInfo.SpawnId)
         return;
 
-    Creature* creature = memberInfo.Creature;
-    GameObject* gameObject = memberInfo.GameObject;
     AIGroupSpawnEventList const* spawnEvents = sAIGroupMgr->GetSpawnEventList(memberInfo.SpawnId, memberInfo.Type);
     if (!spawnEvents)
         return;
 
-    if (AIGroup* group = creature ? GetAIGroup(creature) : GetAIGroup(gameObject))
+    if (AIGroup* group = GetAIGroup(unit))
         script = group->GetScript();
 
     for (SpawnEventListHolder const& event : *spawnEvents)
