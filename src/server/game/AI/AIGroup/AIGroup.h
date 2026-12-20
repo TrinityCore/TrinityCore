@@ -130,6 +130,8 @@ class TC_GAME_API AIGroupGameObject : public GameObjectAI
         // Custom hooks
         void InitializeAI() override;
 
+        void JustAppeared() override;
+
         void UpdateAI(uint32 diff) override;
 
         // The only real hook

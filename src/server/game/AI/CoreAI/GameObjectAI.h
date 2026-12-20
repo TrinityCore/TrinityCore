@@ -41,6 +41,9 @@ class TC_GAME_API GameObjectAI
 
         virtual void UpdateAI(uint32 /*diff*/) { }
 
+        // Called when gameobject appears in the world.
+        virtual void JustAppeared() { }
+
         virtual void InitializeAI() { Reset(); }
 
         virtual void Reset() { }

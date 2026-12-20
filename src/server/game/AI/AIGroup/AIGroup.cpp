@@ -191,6 +191,12 @@ void AIGroupGameObject::InitializeAI()
     GetScript()->OnInitialize(me);
 }
 
+void AIGroupGameObject::JustAppeared()
+{
+    GameObjectAI::JustAppeared();
+    AIGroup::TriggerSpawnEvents(me, GetScript());
+}
+
 void AIGroupGameObject::UpdateAI(uint32 diff)
 {
     GetScript()->OnUpdate(diff);

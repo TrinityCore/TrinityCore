@@ -226,6 +226,8 @@ void GameObject::AddToWorld()
         EnableCollision(toggledState);
         WorldObject::AddToWorld();
         AIGroup::AddUnitToAIGroup(this);
+        if (AI())
+            AI()->JustAppeared();
     }
 }
 

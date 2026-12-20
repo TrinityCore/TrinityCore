@@ -143,8 +143,6 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
     if (AIGroup* group = GetAIGroupByMainMemberGuid(unit->GetMap(), mainMember.Guid, mainMember.Type))
     {
         group->AddMember(unit, memberType);
-        if (!creature || creature->GetAIName() != "AIGroup")
-            TriggerSpawnEvents(unit, group->GetScript());
         return;
     }
 
@@ -157,8 +155,6 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
     if (!group->Create(unit))
         return;
 
-    if (!creature || creature->GetAIName() != "AIGroup")
-        TriggerSpawnEvents(unit, group->GetScript());
     AddAIGroup(std::move(group));
 }
 
