@@ -1250,14 +1250,14 @@ void UnitData::AppendAllowedFieldsMaskForFlag(Mask& allowedMaskForTarget, EnumFl
 
 void UnitData::FilterDisallowedFieldsMaskForFlag(Mask& changesMask, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags)
 {
-    Mask allowedMaskForTarget({ 0xFFFEE03Bu, 0x7FC07FFFu, 0x35FEFFF1u, 0x7FC00001u, 0xFFF13FFFu, 0x00001FFFu, 0x000000FEu, 0x00000000u });
+    Mask allowedMaskForTarget({ 0xFFFEFFFFu, 0x7FDFFFFFu, 0x3DFEFFF1u, 0xFFC00001u, 0xFFF13FFFu, 0x00001FFFu, 0x000000FEu, 0x00000000u });
     UnitDataAppendAllowedFieldsMaskForFlag(allowedMaskForTarget, fieldVisibilityFlags);
     changesMask &= allowedMaskForTarget;
 }
 
 void UnitData::WriteUpdate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Unit const* owner) const
 {
-    Mask allowedMaskForTarget({ 0xFFFEE03Bu, 0x7FC07FFFu, 0x35FEFFF1u, 0x7FC00001u, 0xFFF13FFFu, 0x00001FFFu, 0x000000FEu, 0x00000000u });
+    Mask allowedMaskForTarget({ 0xFFFEFFFFu, 0x7FDFFFFFu, 0x3DFEFFF1u, 0xFFC00001u, 0xFFF13FFFu, 0x00001FFFu, 0x000000FEu, 0x00000000u });
     UnitDataAppendAllowedFieldsMaskForFlag(allowedMaskForTarget, fieldVisibilityFlags);
     WriteUpdate(_changesMask & allowedMaskForTarget, data, receiver, owner, false);
 }
