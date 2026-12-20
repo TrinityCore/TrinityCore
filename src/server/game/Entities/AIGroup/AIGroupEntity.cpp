@@ -24,6 +24,7 @@
 #include "AIGroupMgr.h"
 #include "ObjectMgr.h"
 #include "ByteBuffer.h"
+
 #include <unordered_map>
 
 AIGroup::AIGroup() { }
@@ -72,6 +73,47 @@ void AIGroup::AddAIGroup(std::unique_ptr<AIGroup> group)
     map->AIGroupHolder.emplace(mainMemberGuid, std::move(group));
 }
 
+void AIGroup::AddMember(WorldObject* member, AIGroupMemberType memberType)
+{
+    if (!member)
+        return;
+
+    Creature* creature = member->ToCreature();
+    GameObject* gameObject = member->ToGameObject();
+    if ((memberType == AIGroupMemberType::Creature && !creature) ||
+        (memberType == AIGroupMemberType::GameObject && !gameObject))
+        return;
+
+    ObjectGuid::LowType spawnId = creature ? creature->GetSpawnId() : gameObject ? gameObject->GetSpawnId() : 0;
+    if (!spawnId)
+        return;
+
+    std::unordered_set<WorldObject*>& members = _members[memberType];
+    for (auto memberItr = members.begin(); memberItr != members.end();)
+    {
+        Creature* existingCreature = (*memberItr)->ToCreature();
+        GameObject* existingGameObject = (*memberItr)->ToGameObject();
+        if ((creature && existingCreature && existingCreature->GetSpawnId() == spawnId) ||
+            (gameObject && existingGameObject && existingGameObject->GetSpawnId() == spawnId))
+            memberItr = members.erase(memberItr);
+        else
+            ++memberItr;
+    }
+
+    members.insert(member);
+}
+
+void AIGroup::RemoveMember(WorldObject* member, AIGroupMemberType memberType)
+{
+    auto membersItr = _members.find(memberType);
+    if (membersItr == _members.end())
+        return;
+
+    membersItr->second.erase(member);
+    if (membersItr->second.empty())
+        _members.erase(membersItr);
+}
+
 void AIGroup::AddUnitToAIGroup(WorldObject* unit)
 {
     if (!unit || !unit->GetMap())
@@ -93,6 +135,7 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
 
     if (AIGroup* group = GetAIGroupByMainMemberGuid(unit->GetMap(), mainMember.Guid, mainMember.Type))
     {
+        group->AddMember(unit, memberType);
         if (!creature || creature->GetAIName() != "AIGroup")
             TriggerSpawnEvents(unit, group->GetScript());
         return;
@@ -146,36 +189,12 @@ void AIGroup::RemoveUnitFromAIGroup(WorldObject* unit)
         if (group->GetMap() != map || group->GetMainMemberType() != mainMember.Type)
             continue;
 
-        bool hasRemainingMembers = false;
-        if (group->GetMainMemberGuid() != spawnId || group->GetMainMemberType() != memberType)
-        {
-            if (group->GetMainMemberType() == AIGroupMemberType::Creature)
-                hasRemainingMembers = group->GetMap()->GetCreatureBySpawnId(group->GetMainMemberGuid());
-            else
-                hasRemainingMembers = group->GetMap()->GetGameObjectBySpawnId(group->GetMainMemberGuid());
-        }
-
-        std::vector<AIGroupMemberData> const* memberData = sAIGroupMgr->GetGroupMembers(group->GetMainMemberGuid());
-        if (memberData)
-            for (AIGroupMemberData const& member : *memberData)
-            {
-                if (member.MemberType != group->GetMainMemberType())
-                    continue;
-
-                if (member.MemberGuid == spawnId && member.MemberType == memberType)
-                    continue;
-
-                if (member.MemberType == AIGroupMemberType::Creature && group->GetMap()->GetCreatureBySpawnId(member.MemberGuid))
-                    hasRemainingMembers = true;
-                else if (member.MemberType == AIGroupMemberType::GameObject && group->GetMap()->GetGameObjectBySpawnId(member.MemberGuid))
-                    hasRemainingMembers = true;
-            }
-
-        if (!hasRemainingMembers)
+        group->RemoveMember(unit, memberType);
+        if (group->IsEmpty())
         {
             map->AIGroupHolder.erase(groupItr);
-            return;
         }
+        return;
     }
 }
 
@@ -196,6 +215,20 @@ bool AIGroup::Create(WorldObject* mainMember)
     _mainMemberType = creature ? AIGroupMemberType::Creature : AIGroupMemberType::GameObject;
     SetMap(mainMember->GetMap());
     _currentActionSet = 0;
+
+    AddMember(mainMember, _mainMemberType);
+    if (std::vector<AIGroupMemberData> const* memberData = sAIGroupMgr->GetGroupMembers(_mainMemberGuid))
+        for (AIGroupMemberData const& member : *memberData)
+        {
+            WorldObject* groupMember = nullptr;
+            if (member.MemberType == AIGroupMemberType::Creature)
+                groupMember = GetMap()->GetCreatureBySpawnId(member.MemberGuid);
+            else if (member.MemberType == AIGroupMemberType::GameObject)
+                groupMember = GetMap()->GetGameObjectBySpawnId(member.MemberGuid);
+
+            AddMember(groupMember, member.MemberType);
+        }
+
     _script.OnInitialize(this);
     return true;
 }
@@ -256,12 +289,14 @@ std::vector<WorldObject*> AIGroup::GetMembers(AIGroupUnit unit, AIGroupMemberTyp
 
         if (memberType == AIGroupMemberType::Creature)
         {
-            if (Creature* creature = GetMap()->GetCreatureBySpawnId(member.MemberGuid); creature && creature->IsAlive())
+            auto membersItr = _members.find(memberType);
+            if (Creature* creature = GetMap()->GetCreatureBySpawnId(member.MemberGuid); creature && membersItr != _members.end() && membersItr->second.contains(creature) && creature->IsAlive())
                 members.push_back(creature);
         }
         else
         {
-            if (GameObject* gameObject = GetMap()->GetGameObjectBySpawnId(member.MemberGuid))
+            auto membersItr = _members.find(memberType);
+            if (GameObject* gameObject = GetMap()->GetGameObjectBySpawnId(member.MemberGuid); gameObject && membersItr != _members.end() && membersItr->second.contains(gameObject))
                 members.push_back(gameObject);
         }
     }

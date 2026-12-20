@@ -20,6 +20,9 @@
 
 #include "AIGroupScript.h"
 #include "Object.h"
+
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 class Creature;
@@ -43,6 +46,9 @@ class TC_GAME_API AIGroup
         void Update(uint32 diff);
         void SetMap(Map* map) { _map = map; }
         Map* GetMap() const { return _map; }
+        bool IsEmpty() const { return _members.empty(); }
+        void AddMember(WorldObject* member, AIGroupMemberType memberType);
+        void RemoveMember(WorldObject* member, AIGroupMemberType memberType);
 
         static void TriggerSpawnEvents(WorldObject* unit, AIGroupScript* script);
 
@@ -60,6 +66,7 @@ class TC_GAME_API AIGroup
         uint32 _currentActionSet = 0;
         Map* _map = nullptr;
         AIGroupScript _script;
+        std::unordered_map<AIGroupMemberType, std::unordered_set<WorldObject*>> _members;
 };
 
 #endif
