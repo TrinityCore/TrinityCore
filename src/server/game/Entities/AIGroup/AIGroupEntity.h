@@ -62,8 +62,8 @@ class TC_GAME_API AIGroup
     private:
         struct AIGroupMemberInfo
         {
-            Creature* Creature = nullptr;
-            GameObject* GameObject = nullptr;
+            Creature* CreatureMember = nullptr;
+            GameObject* GameObjectMember = nullptr;
             ObjectGuid::LowType SpawnId = 0;
             AIGroupMemberType Type = AIGroupMemberType::Creature;
         };

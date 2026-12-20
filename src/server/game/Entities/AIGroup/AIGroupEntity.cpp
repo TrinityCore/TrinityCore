@@ -121,8 +121,8 @@ void AIGroup::AddUnitToAIGroup(WorldObject* unit)
     if (!memberInfo.SpawnId)
         return;
 
-    Creature* creature = memberInfo.Creature;
-    GameObject* gameObject = memberInfo.GameObject;
+    Creature* creature = memberInfo.CreatureMember;
+    GameObject* gameObject = memberInfo.GameObjectMember;
     ObjectGuid::LowType spawnId = memberInfo.SpawnId;
     AIGroupMemberType memberType = memberInfo.Type;
     AIGroupMainMemberData mainMember = sAIGroupMgr->GetMainMember(spawnId, memberType);
