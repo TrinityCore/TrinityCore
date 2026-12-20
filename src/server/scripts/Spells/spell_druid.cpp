@@ -2849,7 +2849,7 @@ private:
         if (requireOutdoors && !targetPlayer->IsOutdoors())
             return SPELL_FAILED_ONLY_OUTDOORS;
 
-        return spellInfo->CheckLocation(targetPlayer->GetMapId(), targetPlayer->GetZoneId(), targetPlayer->GetAreaId(), targetPlayer);
+        return spellInfo->CheckLocation(targetPlayer->GetMapId(), targetPlayer->GetMap()->GetDifficultyID(), targetPlayer->GetZoneId(), targetPlayer->GetAreaId(), targetPlayer);
     }
 
     uint32 triggeredSpellId = 0;
@@ -2872,7 +2872,7 @@ class spell_dru_travel_form_dummy : public SpellScript
         uint32 spellId = (player->HasSpell(SPELL_DRUID_FORM_AQUATIC_PASSIVE) && player->IsInWater()) ? SPELL_DRUID_FORM_AQUATIC : SPELL_DRUID_FORM_STAG;
 
         SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId, GetCastDifficulty());
-        return spellInfo->CheckLocation(player->GetMapId(), player->GetZoneId(), player->GetAreaId(), player);
+        return spellInfo->CheckLocation(player->GetMapId(), player->GetMap()->GetDifficultyID(), player->GetZoneId(), player->GetAreaId(), player);
     }
 
     void Register() override

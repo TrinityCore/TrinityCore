@@ -2169,7 +2169,7 @@ SpellCastResult SpellInfo::CheckShapeshift(uint32 form) const
     return SPELL_CAST_OK;
 }
 
-SpellCastResult SpellInfo::CheckLocation(uint32 map_id, uint32 zone_id, uint32 area_id, Player const* player) const
+SpellCastResult SpellInfo::CheckLocation(uint32 map_id, ::Difficulty difficulty, uint32 zone_id, uint32 area_id, Player const* player) const
 {
     // normal case
     if (RequiredAreasID > 0)
@@ -2229,6 +2229,17 @@ SpellCastResult SpellInfo::CheckLocation(uint32 map_id, uint32 zone_id, uint32 a
         if (!mapEntry || mapEntry->IsBattleground())
             return SPELL_FAILED_NOT_IN_BATTLEGROUND;
     }
+
+    if (HasAttribute(SPELL_ATTR11_NOT_IN_INSTANCES))
+    {
+        MapEntry const* mapEntry = sMapStore.LookupEntry(map_id);
+        if (!mapEntry->IsWorldMap())
+            return SPELL_FAILED_NOT_HERE;
+    }
+
+    if (HasAttribute(SPELL_ATTR11_NOT_IN_MYTHIC_PLUS_MODE_CHALLENGE_MODE))
+        if (difficulty == DIFFICULTY_MYTHIC_KEYSTONE)
+            return SPELL_FAILED_NOT_HERE;
 
     if (HasAttribute(SPELL_ATTR12_NOT_IN_PROVING_GROUNDS))
     {
