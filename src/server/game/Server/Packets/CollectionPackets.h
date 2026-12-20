@@ -63,7 +63,7 @@ namespace WorldPackets
         {
             int32 ID = 0;
             ItemCollectionType Type = ItemCollectionType::None;
-            Timestamp<> DeleteDete;
+            Timestamp<> DeleteDate;
             int32 Flags = 0;
         };
 
