@@ -207,6 +207,15 @@ void WorldSession::HandleQuestgiverQueryQuestOpcode(WorldPackets::Quest::QuestGi
         return;
     }
 
+    if (object->IsItem())
+    {
+        if (InventoryResult canUseItemsResult = _player->CanUseItems(); canUseItemsResult != EQUIP_ERR_OK)
+        {
+            _player->SendEquipError(canUseItemsResult, object->ToItem(), nullptr);
+            return;
+        }
+    }
+
     if (Quest const* quest = sObjectMgr->GetQuestTemplate(packet.QuestID))
     {
         if (!_player->CanTakeQuest(quest, true))

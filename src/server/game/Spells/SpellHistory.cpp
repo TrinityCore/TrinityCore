@@ -398,6 +398,7 @@ void SpellHistory::StartCooldown(SpellInfo const* spellInfo, uint32 itemId, Spel
         if (!forcedCooldown)
         {
             Duration baseCooldown = cooldown;
+            Duration baseCategoryCooldown = categoryCooldown;
 
             // Now we have cooldown data (if found any), time to apply mods
             if (Player* modOwner = _owner->GetSpellModOwner())
@@ -446,7 +447,7 @@ void SpellHistory::StartCooldown(SpellInfo const* spellInfo, uint32 itemId, Spel
                         recoveryRate *= calcRecoveryRate(modRecoveryRate);
 
                 for (AuraEffect const* modRecoveryRate : _owner->GetAuraEffectsByType(SPELL_AURA_MOD_RECOVERY_RATE_BY_SPELL_LABEL))
-                    if (spellInfo->HasLabel(modRecoveryRate->GetMiscValue()) || (modRecoveryRate->GetMiscValueB() && spellInfo->HasLabel(modRecoveryRate->GetMiscValueB())))
+                    if (spellInfo->HasLabel(modRecoveryRate->GetMiscValue()) && (!modRecoveryRate->GetMiscValueB() || !spellInfo->HasLabel(modRecoveryRate->GetMiscValueB())))
                         recoveryRate *= calcRecoveryRate(modRecoveryRate);
 
                 if (recoveryRate > 0.0)
@@ -482,7 +483,11 @@ void SpellHistory::StartCooldown(SpellInfo const* spellInfo, uint32 itemId, Spel
 
                 SpellCategoryEntry const* categoryEntry = sSpellCategoryStore.AssertEntry(categoryId);
                 if (categoryEntry->GetFlags().HasFlag(SpellCategoryFlags::CooldownInDays))
-                    categoryCooldown = duration_cast<Milliseconds>(Clock::from_time_t(sWorld->GetNextDailyQuestsResetTime()) - GameTime::GetTime<Clock>());
+                {
+                    // category cooldown of these categories is the number of days * 1000
+                    int64 cooldownDays = std::max<int64>(baseCategoryCooldown.count() / 1000, 1);
+                    categoryCooldown = duration_cast<Milliseconds>(Clock::from_time_t(sWorld->GetNextDailyQuestsResetTime()) - GameTime::GetTime<Clock>() + std::chrono::days(cooldownDays - 1));
+                }
             }
         }
         else
@@ -929,17 +934,20 @@ void SpellHistory::ResetCharges(uint32 chargeCategoryId)
 {
     auto itr = _categoryCharges.find(chargeCategoryId);
     if (itr != _categoryCharges.end())
-    {
-        _categoryCharges.erase(itr);
+        ResetCharges(itr);
+}
 
-        if (Player* player = GetPlayerOwner())
-        {
-            WorldPackets::Spells::ClearSpellCharges clearSpellCharges;
-            clearSpellCharges.IsPet = _owner != player;
-            clearSpellCharges.Category = chargeCategoryId;
-            player->SendDirectMessage(clearSpellCharges.Write());
-        }
+void SpellHistory::ResetCharges(ChargeStorageType::iterator& itr)
+{
+    if (Player* player = GetPlayerOwner())
+    {
+        WorldPackets::Spells::ClearSpellCharges clearSpellCharges;
+        clearSpellCharges.IsPet = _owner != player;
+        clearSpellCharges.Category = itr->first;
+        player->SendDirectMessage(clearSpellCharges.Write());
     }
+
+    itr = _categoryCharges.erase(itr);
 }
 
 void SpellHistory::ResetAllCharges()

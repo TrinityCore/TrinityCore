@@ -30,7 +30,7 @@
 #include "VMapFactory.h"
 #include "VMapManager.h"
 #include "World.h"
-#include "advstd.h"
+#include <algorithm>
 #include <thread>
 
 namespace
@@ -253,7 +253,7 @@ DynamicTileBuilder::~DynamicTileBuilder() = default;
 void DynamicTileBuilder::AddTile(uint32 terrainMapId, uint32 tileX, uint32 tileY)
 {
     TileId id = { .TerrainMapId = terrainMapId, .X = tileX, .Y = tileY };
-    if (!advstd::ranges::contains(m_tilesToRebuild, id))
+    if (!std::ranges::contains(m_tilesToRebuild, id))
         m_tilesToRebuild.push_back(id);
 }
 

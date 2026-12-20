@@ -63,73 +63,93 @@ namespace WorldPackets::Query
 {
 void QueryCreature::Read()
 {
-    _worldPacket >> CreatureID;
+    _worldPacket >> BitsSize<6>(CreatureIDs);
+    if (!CreatureIDs.empty())
+        _worldPacket.read(CreatureIDs.data(), CreatureIDs.size());
+}
+
+ByteBuffer& operator<<(ByteBuffer& data, CreatureStats const& stats)
+{
+    data << SizedCString::BitsSize<11>(stats.Title);
+    data << SizedCString::BitsSize<11>(stats.TitleAlt);
+    data << SizedCString::BitsSize<6>(stats.CursorName);
+    data << Bits<1>(stats.Leader);
+
+    for (std::size_t i = 0; i < stats.Name.size(); ++i)
+    {
+        data << SizedCString::BitsSize<11>(stats.Name[i]);
+        data << SizedCString::BitsSize<11>(stats.NameAlt[i]);
+    }
+
+    for (std::size_t i = 0; i < stats.Name.size(); ++i)
+    {
+        data << SizedCString::Data(stats.Name[i]);
+        data << SizedCString::Data(stats.NameAlt[i]);
+    }
+
+    data.append(stats.Flags.data(), stats.Flags.size());
+    data << uint8(stats.CreatureType);
+    data << int32(stats.CreatureFamily);
+    data << int8(stats.Classification);
+    data.append(stats.ProxyCreatureID.data(), stats.ProxyCreatureID.size());
+    data << Size<uint32>(stats.Display.CreatureDisplay);
+    data << float(stats.Display.TotalProbability);
+
+    for (CreatureXDisplay const& display : stats.Display.CreatureDisplay)
+    {
+        data << uint32(display.CreatureDisplayID);
+        data << float(display.Scale);
+        data << float(display.Probability);
+    }
+
+    data << float(stats.HpMulti);
+    data << float(stats.EnergyMulti);
+    data << Size<uint32>(stats.QuestItems);
+    data << Size<uint32>(stats.QuestCurrencies);
+    data << int32(stats.CreatureMovementInfoID);
+    data << int32(stats.HealthScalingExpansion);
+    data << int32(stats.RequiredExpansion);
+    data << int32(stats.VignetteID);
+    data << int32(stats.Class);
+    data << int32(stats.CreatureDifficultyID);
+    data << int32(stats.WidgetSetID);
+    data << int32(stats.WidgetSetUnitConditionID);
+
+    data << SizedCString::Data(stats.Title);
+    data << SizedCString::Data(stats.TitleAlt);
+    data << SizedCString::Data(stats.CursorName);
+
+    if (!stats.QuestItems.empty())
+        data.append(stats.QuestItems.data(), stats.QuestItems.size());
+
+    if (!stats.QuestCurrencies.empty())
+        data.append(stats.QuestCurrencies.data(), stats.QuestCurrencies.size());
+
+    return data;
+}
+
+ByteBuffer& operator<<(ByteBuffer& data, CreatureQueryResult const& result)
+{
+    data << uint32(result.CreatureID);
+    data << uint8(result.Result);
+
+    if (result.Result == 0)
+    {
+        std::visit([&data](auto const& stats)
+        {
+            if (!stats.empty())
+                data.append(stats.data(), stats.size());
+        }, result.SerializedStats);
+    }
+
+    return data;
 }
 
 WorldPacket const* QueryCreatureResponse::Write()
 {
-    _worldPacket << uint32(CreatureID);
-    _worldPacket << Bits<1>(Allow);
-
-    _worldPacket.FlushBits();
-
-    if (Allow)
-    {
-        _worldPacket << SizedCString::BitsSize<11>(Stats.Title);
-        _worldPacket << SizedCString::BitsSize<11>(Stats.TitleAlt);
-        _worldPacket << SizedCString::BitsSize<6>(Stats.CursorName);
-        _worldPacket << Bits<1>(Stats.Leader);
-
-        for (std::size_t i = 0; i < Stats.Name.size(); ++i)
-        {
-            _worldPacket << SizedCString::BitsSize<11>(Stats.Name[i]);
-            _worldPacket << SizedCString::BitsSize<11>(Stats.NameAlt[i]);
-        }
-
-        for (std::size_t i = 0; i < Stats.Name.size(); ++i)
-        {
-            _worldPacket << SizedCString::Data(Stats.Name[i]);
-            _worldPacket << SizedCString::Data(Stats.NameAlt[i]);
-        }
-
-        _worldPacket.append(Stats.Flags.data(), Stats.Flags.size());
-        _worldPacket << uint8(Stats.CreatureType);
-        _worldPacket << int32(Stats.CreatureFamily);
-        _worldPacket << int8(Stats.Classification);
-        _worldPacket.append(Stats.ProxyCreatureID.data(), Stats.ProxyCreatureID.size());
-        _worldPacket << Size<uint32>(Stats.Display.CreatureDisplay);
-        _worldPacket << float(Stats.Display.TotalProbability);
-
-        for (CreatureXDisplay const& display : Stats.Display.CreatureDisplay)
-        {
-            _worldPacket << uint32(display.CreatureDisplayID);
-            _worldPacket << float(display.Scale);
-            _worldPacket << float(display.Probability);
-        }
-
-        _worldPacket << float(Stats.HpMulti);
-        _worldPacket << float(Stats.EnergyMulti);
-        _worldPacket << Size<uint32>(Stats.QuestItems);
-        _worldPacket << Size<uint32>(Stats.QuestCurrencies);
-        _worldPacket << int32(Stats.CreatureMovementInfoID);
-        _worldPacket << int32(Stats.HealthScalingExpansion);
-        _worldPacket << int32(Stats.RequiredExpansion);
-        _worldPacket << int32(Stats.VignetteID);
-        _worldPacket << int32(Stats.Class);
-        _worldPacket << int32(Stats.CreatureDifficultyID);
-        _worldPacket << int32(Stats.WidgetSetID);
-        _worldPacket << int32(Stats.WidgetSetUnitConditionID);
-
-        _worldPacket << SizedCString::Data(Stats.Title);
-        _worldPacket << SizedCString::Data(Stats.TitleAlt);
-        _worldPacket << SizedCString::Data(Stats.CursorName);
-
-        if (!Stats.QuestItems.empty())
-            _worldPacket.append(Stats.QuestItems.data(), Stats.QuestItems.size());
-
-        if (!Stats.QuestCurrencies.empty())
-            _worldPacket.append(Stats.QuestCurrencies.data(), Stats.QuestCurrencies.size());
-    }
+    _worldPacket << BitsSize<6>(Results);
+    for (CreatureQueryResult const& result : Results)
+        _worldPacket << result;
 
     return &_worldPacket;
 }
@@ -191,6 +211,8 @@ ByteBuffer& operator<<(ByteBuffer& data, PlayerGuidLookupData const& lookupData)
 {
     data << Bits<1>(lookupData.IsDeleted);
     data << SizedString::BitsSize<6>(lookupData.Name);
+    data << SizedString::BitsSize<9>(lookupData.Surname);
+    data << SizedString::BitsSize<9>(lookupData.Unknown1217);
 
     for (uint8 i = 0; i < MAX_DECLINED_NAME_CASES; ++i)
         data << SizedString::BitsSize<7>(lookupData.DeclinedNames.name[i]);
@@ -210,6 +232,8 @@ ByteBuffer& operator<<(ByteBuffer& data, PlayerGuidLookupData const& lookupData)
     data << uint8(lookupData.PvpFaction);
     data << int32(lookupData.TimerunningSeasonID);
     data << SizedString::Data(lookupData.Name);
+    data << SizedString::Data(lookupData.Surname);
+    data << SizedString::Data(lookupData.Unknown1217);
 
     return data;
 }

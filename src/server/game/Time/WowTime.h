@@ -20,7 +20,6 @@
 
 #include "Define.h"
 #include "Duration.h"
-#include "advstd.h"
 #include <compare>
 #include <ctime>
 
@@ -62,7 +61,7 @@ public:
     friend TC_GAME_API std::strong_ordering operator<=>(WowTime const& left, WowTime const& right);
     friend TC_GAME_API bool operator==(WowTime const& left, WowTime const& right)
     {
-        return advstd::is_eq(left <=> right);
+        return std::is_eq(left <=> right);
     }
 
     bool IsInRange(WowTime const& from, WowTime const& to) const;

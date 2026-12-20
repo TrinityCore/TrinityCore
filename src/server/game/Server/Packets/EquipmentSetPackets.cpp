@@ -81,8 +81,8 @@ void SaveEquipmentSet::Read()
         _worldPacket >> Set.Appearances[i];
     }
 
-    _worldPacket >> Set.Enchants[0];
-    _worldPacket >> Set.Enchants[1];
+    for (int32& enchant : Set.Enchants)
+        _worldPacket >> enchant;
 
     _worldPacket >> Set.SecondaryShoulderApparanceID;
     _worldPacket >> Set.SecondaryShoulderSlot;
