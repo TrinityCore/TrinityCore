@@ -41,6 +41,8 @@ An action set is an ordered sequence of AI actions stored in the `action_set` ta
 
 Action sets are named and configured through `action_set_properties`. This table assigns the action set a name, priority, and supported flags. A trigger or another script starts an action set by its `Id`; the AIGroup executes actions in order and starts the next action only after the current action has finished, as determined by its timing or movement completion. The action set may optionally loop, resume after interruption, pause in combat or until members return home, or continue to execute while the creature is dead.
 
+The `random_action_set` table groups action sets into chance-based choices. Rows with the same `Id` are candidates in one random action set; each row's `Probability` is its relative selection chance, and `ActionSetId` identifies the action set to run if selected. Use the `AI_GROUP_RANDOM_ACTION_SET` action, with `Extra2` set to the random action set's `Id`, to choose and start one candidate at random.
+
 Common fields in `action_set` include:
 
 * `Id`: Identifies the action set.
