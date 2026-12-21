@@ -3,8 +3,8 @@
 --------------
 
 * [What is... Action Triggers](#what-is-action-triggers)
-* [What is... Action Triggers Properties](#what-is-action-triggers-properties)
 * [What is... Object Triggers](#what-is-object-triggers)
+* [What is... Action Set](#what-is-action-set)
 
 --------------
 
@@ -27,13 +27,33 @@
 
 Action triggers is the base of AIGroup script, it is linked to creature using `TriggersId` in `creature_template` database table. Triggers are configured in the `action_triggers` database table and can respond to events such as spawning, entering combat, being hit by a spell, or reaching a health range. Each trigger links to an action set and can optionally filter on trigger parameters or control its chance and repeat behavior. When its condition is met, the AIGroup runs the linked action set.
 
-## What is... Action Triggers Properties
-
-`action_triggers_properties` is only used to store action triggers names. Currently active action triggers can be displayed by the .npc_info command if `action_triggers_properties` is populated.
+An accompanying `action_triggers_properties` table is used solely to store action trigger names. When populated, currently active action triggers can be displayed using the `.npc_info` command.
 
 ## What is... Object Triggers
 
 Object triggers are the base of the AIGroup script for game objects, and they are linked to a game object using `TriggersId` in the `gameobject_template` database table. Triggers are configured in the `object_triggers` database table and can respond to game object actions triggered by other scripts, specific events, or spells. When a game object action is received, the AIGroup runs the linked action set.
+
+An accompanying `object_triggers_properties` table is used solely to store object trigger names.
+
+## What is... Action Set
+
+An action set is an ordered sequence of AI actions stored in the `action_set` table. Rows with the same `Id` belong to the same action set; `Index` determines the execution order. Each row defines one action and may contain target, location, movement, timing, and extra parameters. When an action is performed, those parameters control the affected units or objects and how the action behaves.
+
+Action sets are named and configured through `action_set_properties`. This table assigns the action set a name, priority, and supported flags. A trigger or another script starts an action set by its `Id`; the AIGroup executes actions in order and starts the next action only after the current action has finished, as determined by its timing or movement completion. The action set may optionally loop, resume after interruption, pause in combat or until members return home, or continue to execute while the creature is dead.
+
+Common fields in `action_set` include:
+
+* `Id`: Identifies the action set.
+* `Index`: Defines the action's position in the set.
+* `Type`: Selects the AI action to execute.
+* `Unit`: Selects all units, a random unit, or a specific member of the AI group.
+* `Point`, `Path`, `TimeA`, `TimeB`, `MoveSpeed`, `StringId`, and the `LinearPath`, `CircularPath`, and `FlightPath` fields: Supply action-specific location, timing, movement, or string-identifier data.
+* `Extra0` through `Extra4`: Supply additional numeric parameters whose meaning depends on `Type`.
+* `Flags`: Configure behavior specific to the individual action.
+* `TargetType` and `TargetParam1` through `TargetParam4`: Define a custom target for the action.
+* `Comment`: Describes or identifies the row.
+
+For the available actions and the fields used by each one, see [Actions, Fields](#actions-fields).
 
 --------------
 
