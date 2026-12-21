@@ -1457,7 +1457,7 @@ void LFGMgr::OnDungeonEncounterDone(ObjectGuid gguid, std::span<uint32 const> du
     uint32 gDungeonId = GetDungeon(gguid);
     LFGDungeonData const* dungeonDone = GetLFGDungeon(gDungeonId);
     // LFGDungeons can point to a DungeonEncounter from any difficulty so we need this kind of lenient check
-    if (!advstd::ranges::contains(dungeonEncounters, dungeonDone->finalDungeonEncounterId))
+    if (!std::ranges::contains(dungeonEncounters, dungeonDone->finalDungeonEncounterId))
         return;
 
     FinishDungeon(gguid, gDungeonId, currMap);

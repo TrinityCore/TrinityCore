@@ -43,7 +43,7 @@ class Aura;
     -FIX sending PartyMemberStats
 */
 
-void WorldSession::SendPartyResult(PartyOperation operation, const std::string& member, PartyResult res, uint32 val /* = 0 */)
+void WorldSession::SendPartyResult(PartyOperation operation, std::string_view member, PartyResult res, uint32 val /* = 0 */)
 {
     WorldPackets::Party::PartyCommandResult packet;
 
@@ -59,12 +59,12 @@ void WorldSession::SendPartyResult(PartyOperation operation, const std::string& 
 void WorldSession::HandlePartyInviteOpcode(WorldPackets::Party::PartyInviteClient& packet)
 {
     Player* invitingPlayer = GetPlayer();
-    Player* invitedPlayer = ObjectAccessor::FindPlayerByName(packet.TargetName);
+    Player* invitedPlayer = ObjectAccessor::FindPlayerByName(packet.Target.Name);
 
     // no player
     if (!invitedPlayer)
     {
-        SendPartyResult(PARTY_OP_INVITE, packet.TargetName, ERR_BAD_PLAYER_NAME_S);
+        SendPartyResult(PARTY_OP_INVITE, packet.Target.Name, ERR_BAD_PLAYER_NAME_S);
         return;
     }
 
@@ -126,7 +126,7 @@ void WorldSession::HandlePartyInviteOpcode(WorldPackets::Party::PartyInviteClien
         {
             // tell the player that they were invited but it failed as they were already in a group
             WorldPackets::Party::PartyInvite partyInvite;
-            partyInvite.Initialize(invitingPlayer, packet.ProposedRoles, false);
+            partyInvite.Initialize(invitingPlayer, 0, false);
             invitedPlayer->SendDirectMessage(partyInvite.Write());
         }
 
@@ -179,7 +179,7 @@ void WorldSession::HandlePartyInviteOpcode(WorldPackets::Party::PartyInviteClien
     }
 
     WorldPackets::Party::PartyInvite partyInvite;
-    partyInvite.Initialize(invitingPlayer, packet.ProposedRoles, true);
+    partyInvite.Initialize(invitingPlayer, 0, true);
     invitedPlayer->SendDirectMessage(partyInvite.Write());
 
     SendPartyResult(PARTY_OP_INVITE, invitedPlayer->GetName(), ERR_PARTY_RESULT_OK);

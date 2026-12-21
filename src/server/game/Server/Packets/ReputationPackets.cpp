@@ -56,6 +56,7 @@ WorldPacket const* WorldPackets::Reputation::InitializeFactions::Write()
 ByteBuffer& operator<<(ByteBuffer& data, WorldPackets::Reputation::FactionStandingData const& factionStanding)
 {
     data << int32(factionStanding.Index);
+    data << int32(factionStanding.Delta);
     data << int32(factionStanding.Standing);
     data << int32(factionStanding.FactionID);
 

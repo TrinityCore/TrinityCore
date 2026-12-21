@@ -75,6 +75,12 @@ const ::google::protobuf::internal::GeneratedMessageReflection*
 const ::google::protobuf::Descriptor* BleepProxyList_descriptor_ = NULL;
 const ::google::protobuf::internal::GeneratedMessageReflection*
   BleepProxyList_reflection_ = NULL;
+const ::google::protobuf::Descriptor* SuperDistrictEntry_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  SuperDistrictEntry_reflection_ = NULL;
+const ::google::protobuf::Descriptor* SuperDistrictList_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  SuperDistrictList_reflection_ = NULL;
 
 }  // namespace
 
@@ -119,7 +125,7 @@ void protobuf_AssignDesc_RealmList_2eproto() {
       ::google::protobuf::MessageFactory::generated_factory(),
       sizeof(ClientVersion));
   ClientInformation_descriptor_ = file->message_type(2);
-  static const int ClientInformation_offsets_[14] = {
+  static const int ClientInformation_offsets_[15] = {
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(ClientInformation, platform_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(ClientInformation, buildvariant_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(ClientInformation, type_),
@@ -134,6 +140,7 @@ void protobuf_AssignDesc_RealmList_2eproto() {
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(ClientInformation, systemversion_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(ClientInformation, platformtype_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(ClientInformation, systemarch_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(ClientInformation, systemplatformtype_),
   };
   ClientInformation_reflection_ =
     new ::google::protobuf::internal::GeneratedMessageReflection(
@@ -209,7 +216,7 @@ void protobuf_AssignDesc_RealmList_2eproto() {
       ::google::protobuf::MessageFactory::generated_factory(),
       sizeof(RealmListRAFInfo));
   RealmEntry_descriptor_ = file->message_type(7);
-  static const int RealmEntry_offsets_[12] = {
+  static const int RealmEntry_offsets_[14] = {
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(RealmEntry, wowrealmaddress_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(RealmEntry, cfgtimezonesid_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(RealmEntry, populationstate_),
@@ -222,6 +229,8 @@ void protobuf_AssignDesc_RealmList_2eproto() {
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(RealmEntry, cfglanguagesid_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(RealmEntry, cfgcontentsetid_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(RealmEntry, usebleepchance_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(RealmEntry, superdistrictid_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(RealmEntry, gameserviceregionid_),
   };
   RealmEntry_reflection_ =
     new ::google::protobuf::internal::GeneratedMessageReflection(
@@ -401,6 +410,39 @@ void protobuf_AssignDesc_RealmList_2eproto() {
       ::google::protobuf::DescriptorPool::generated_pool(),
       ::google::protobuf::MessageFactory::generated_factory(),
       sizeof(BleepProxyList));
+  SuperDistrictEntry_descriptor_ = file->message_type(18);
+  static const int SuperDistrictEntry_offsets_[4] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictEntry, superdistrictid_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictEntry, holddownuntiltime_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictEntry, disallowlogin_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictEntry, norealmsavailable_),
+  };
+  SuperDistrictEntry_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      SuperDistrictEntry_descriptor_,
+      SuperDistrictEntry::default_instance_,
+      SuperDistrictEntry_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictEntry, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictEntry, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(SuperDistrictEntry));
+  SuperDistrictList_descriptor_ = file->message_type(19);
+  static const int SuperDistrictList_offsets_[1] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictList, superdistricts_),
+  };
+  SuperDistrictList_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      SuperDistrictList_descriptor_,
+      SuperDistrictList::default_instance_,
+      SuperDistrictList_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictList, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(SuperDistrictList, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(SuperDistrictList));
 }
 
 namespace {
@@ -449,6 +491,10 @@ void protobuf_RegisterTypes(const ::std::string&) {
     BleepProxy_descriptor_, &BleepProxy::default_instance());
   ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
     BleepProxyList_descriptor_, &BleepProxyList::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    SuperDistrictEntry_descriptor_, &SuperDistrictEntry::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    SuperDistrictList_descriptor_, &SuperDistrictList::default_instance());
 }
 
 }  // namespace
@@ -490,6 +536,10 @@ void protobuf_ShutdownFile_RealmList_2eproto() {
   delete BleepProxy_reflection_;
   delete BleepProxyList::default_instance_;
   delete BleepProxyList_reflection_;
+  delete SuperDistrictEntry::default_instance_;
+  delete SuperDistrictEntry_reflection_;
+  delete SuperDistrictList::default_instance_;
+  delete SuperDistrictList_reflection_;
 }
 
 void protobuf_AddDesc_RealmList_2eproto() {
@@ -504,7 +554,7 @@ void protobuf_AddDesc_RealmList_2eproto() {
     "\002(\007\022\031\n\021gameAccountRegion\030\002 \002(\r\"j\n\rClient"
     "Version\022\024\n\014versionMajor\030\001 \002(\r\022\024\n\014version"
     "Minor\030\002 \002(\r\022\027\n\017versionRevision\030\003 \002(\r\022\024\n\014"
-    "versionBuild\030\004 \002(\007\"\310\002\n\021ClientInformation"
+    "versionBuild\030\004 \002(\007\"\344\002\n\021ClientInformation"
     "\022\020\n\010platform\030\001 \002(\007\022\024\n\014buildVariant\030\002 \002(\t"
     "\022\014\n\004type\030\003 \002(\007\022\020\n\010timeZone\030\004 \002(\t\022\023\n\013curr"
     "entTime\030\005 \002(\r\022\022\n\ntextLocale\030\006 \002(\007\022\023\n\013aud"
@@ -512,45 +562,52 @@ void protobuf_AddDesc_RealmList_2eproto() {
     "\022.\n\007version\030\t \002(\0132\035.JSON.RealmList.Clien"
     "tVersion\022\016\n\006secret\030\n \002(\014\022\022\n\nclientArch\030\013"
     " \002(\007\022\025\n\rsystemVersion\030\014 \002(\t\022\024\n\014platformT"
-    "ype\030\r \002(\007\022\022\n\nsystemArch\030\016 \002(\007\"S\n RealmLi"
-    "stTicketClientInformation\022/\n\004info\030\001 \002(\0132"
-    "!.JSON.RealmList.ClientInformation\"B\n\030Re"
-    "almCharacterCountEntry\022\027\n\017wowRealmAddres"
-    "s\030\001 \002(\007\022\r\n\005count\030\002 \002(\r\"S\n\027RealmCharacter"
-    "CountList\0228\n\006counts\030\001 \003(\0132(.JSON.RealmLi"
-    "st.RealmCharacterCountEntry\"<\n\020RealmList"
-    "RAFInfo\022\027\n\017wowRealmAddress\030\001 \002(\007\022\017\n\007fact"
-    "ion\030\002 \002(\r\"\260\002\n\nRealmEntry\022\027\n\017wowRealmAddr"
-    "ess\030\001 \002(\007\022\026\n\016cfgTimezonesID\030\002 \002(\r\022\027\n\017pop"
-    "ulationState\030\003 \002(\r\022\027\n\017cfgCategoriesID\030\004 "
-    "\002(\r\022.\n\007version\030\005 \002(\0132\035.JSON.RealmList.Cl"
-    "ientVersion\022\023\n\013cfgRealmsID\030\006 \002(\r\022\r\n\005flag"
-    "s\030\007 \002(\r\022\014\n\004name\030\010 \002(\t\022\024\n\014cfgConfigsID\030\t "
-    "\002(\r\022\026\n\016cfgLanguagesID\030\n \002(\r\022\027\n\017cfgConten"
-    "tSetID\030\013 \002(\r\022\026\n\016useBleepChance\030\014 \002(\002\"l\n\023"
-    "RealmListUpdatePart\022\027\n\017wowRealmAddress\030\001"
-    " \002(\007\022*\n\006update\030\002 \001(\0132\032.JSON.RealmList.Re"
-    "almEntry\022\020\n\010deleting\030\003 \002(\010\"H\n\020RealmListU"
-    "pdates\0224\n\007updates\030\001 \003(\0132#.JSON.RealmList"
-    ".RealmListUpdatePart\"=\n\013UtilityInfo\022\030\n\020r"
-    "ealmPermissions\030\001 \002(\004\022\024\n\014entitlements\030\002 "
-    "\003(\005\"]\n\nBleepToken\022\035\n\025tokenLifespanNanoSe"
-    "cs\030\001 \002(\003\022\017\n\007address\030\002 \002(\t\022\r\n\005token\030\003 \002(\t"
-    "\022\020\n\010proxy_id\030\004 \002(\t\"P\n\tIPAddress\022\n\n\002ip\030\001 "
-    "\002(\t\022\014\n\004port\030\002 \002(\r\022)\n\005token\030\003 \001(\0132\032.JSON."
-    "RealmList.BleepToken\"T\n\024RealmIPAddressFa"
-    "mily\022\016\n\006family\030\001 \002(\r\022,\n\taddresses\030\002 \003(\0132"
-    "\031.JSON.RealmList.IPAddress\"T\n\032RealmListS"
-    "erverIPAddresses\0226\n\010families\030\001 \003(\0132$.JSO"
-    "N.RealmList.RealmIPAddressFamily\"Z\n\017Real"
-    "mJoinTicket\022\023\n\013gameAccount\030\001 \002(\t\022\020\n\010plat"
-    "form\030\002 \002(\007\022\014\n\004type\030\003 \002(\007\022\022\n\nclientArch\030\004"
-    " \002(\007\"\207\001\n\nBleepProxy\022!\n\031ping_token_valid_"
-    "duration\030\001 \002(\003\022\021\n\tping_port\030\002 \002(\003\022\017\n\007add"
-    "ress\030\003 \002(\t\022\022\n\nping_token\030\004 \002(\t\022\014\n\004port\030\005"
-    " \002(\003\022\020\n\010proxy_id\030\006 \002(\t\"=\n\016BleepProxyList"
-    "\022+\n\007proxies\030\001 \003(\0132\032.JSON.RealmList.Bleep"
-    "ProxyB\002H\002", 2049);
+    "ype\030\r \002(\007\022\022\n\nsystemArch\030\016 \002(\007\022\032\n\022systemP"
+    "latformType\030\017 \001(\007\"S\n RealmListTicketClie"
+    "ntInformation\022/\n\004info\030\001 \002(\0132!.JSON.Realm"
+    "List.ClientInformation\"B\n\030RealmCharacter"
+    "CountEntry\022\027\n\017wowRealmAddress\030\001 \002(\007\022\r\n\005c"
+    "ount\030\002 \002(\r\"S\n\027RealmCharacterCountList\0228\n"
+    "\006counts\030\001 \003(\0132(.JSON.RealmList.RealmChar"
+    "acterCountEntry\"<\n\020RealmListRAFInfo\022\027\n\017w"
+    "owRealmAddress\030\001 \002(\007\022\017\n\007faction\030\002 \002(\r\"\346\002"
+    "\n\nRealmEntry\022\027\n\017wowRealmAddress\030\001 \002(\007\022\026\n"
+    "\016cfgTimezonesID\030\002 \002(\r\022\027\n\017populationState"
+    "\030\003 \002(\r\022\027\n\017cfgCategoriesID\030\004 \002(\r\022.\n\007versi"
+    "on\030\005 \002(\0132\035.JSON.RealmList.ClientVersion\022"
+    "\023\n\013cfgRealmsID\030\006 \002(\r\022\r\n\005flags\030\007 \002(\r\022\014\n\004n"
+    "ame\030\010 \002(\t\022\024\n\014cfgConfigsID\030\t \002(\r\022\026\n\016cfgLa"
+    "nguagesID\030\n \002(\r\022\027\n\017cfgContentSetID\030\013 \002(\r"
+    "\022\026\n\016useBleepChance\030\014 \002(\002\022\027\n\017superDistric"
+    "tID\030\r \001(\005\022\033\n\023gameServiceRegionId\030\016 \001(\005\"l"
+    "\n\023RealmListUpdatePart\022\027\n\017wowRealmAddress"
+    "\030\001 \002(\007\022*\n\006update\030\002 \001(\0132\032.JSON.RealmList."
+    "RealmEntry\022\020\n\010deleting\030\003 \002(\010\"H\n\020RealmLis"
+    "tUpdates\0224\n\007updates\030\001 \003(\0132#.JSON.RealmLi"
+    "st.RealmListUpdatePart\"=\n\013UtilityInfo\022\030\n"
+    "\020realmPermissions\030\001 \002(\004\022\024\n\014entitlements\030"
+    "\002 \003(\005\"]\n\nBleepToken\022\035\n\025tokenLifespanNano"
+    "Secs\030\001 \002(\003\022\017\n\007address\030\002 \002(\t\022\r\n\005token\030\003 \002"
+    "(\t\022\020\n\010proxy_id\030\004 \002(\t\"P\n\tIPAddress\022\n\n\002ip\030"
+    "\001 \002(\t\022\014\n\004port\030\002 \002(\r\022)\n\005token\030\003 \001(\0132\032.JSO"
+    "N.RealmList.BleepToken\"T\n\024RealmIPAddress"
+    "Family\022\016\n\006family\030\001 \002(\r\022,\n\taddresses\030\002 \003("
+    "\0132\031.JSON.RealmList.IPAddress\"T\n\032RealmLis"
+    "tServerIPAddresses\0226\n\010families\030\001 \003(\0132$.J"
+    "SON.RealmList.RealmIPAddressFamily\"Z\n\017Re"
+    "almJoinTicket\022\023\n\013gameAccount\030\001 \002(\t\022\020\n\010pl"
+    "atform\030\002 \002(\007\022\014\n\004type\030\003 \002(\007\022\022\n\nclientArch"
+    "\030\004 \002(\007\"\207\001\n\nBleepProxy\022!\n\031ping_token_vali"
+    "d_duration\030\001 \002(\003\022\021\n\tping_port\030\002 \002(\003\022\017\n\007a"
+    "ddress\030\003 \002(\t\022\022\n\nping_token\030\004 \002(\t\022\014\n\004port"
+    "\030\005 \002(\003\022\020\n\010proxy_id\030\006 \002(\t\"=\n\016BleepProxyLi"
+    "st\022+\n\007proxies\030\001 \003(\0132\032.JSON.RealmList.Ble"
+    "epProxy\"z\n\022SuperDistrictEntry\022\027\n\017superDi"
+    "strictID\030\001 \002(\005\022\031\n\021holdDownUntilTime\030\002 \002("
+    "\r\022\025\n\rdisallowLogin\030\003 \002(\010\022\031\n\021noRealmsAvai"
+    "lable\030\004 \002(\010\"O\n\021SuperDistrictList\022:\n\016supe"
+    "rDistricts\030\001 \003(\0132\".JSON.RealmList.SuperD"
+    "istrictEntryB\002H\002", 2336);
   ::google::protobuf::MessageFactory::InternalRegisterGeneratedFile(
     "RealmList.proto", &protobuf_RegisterTypes);
   RealmListTicketIdentity::default_instance_ = new RealmListTicketIdentity();
@@ -571,6 +628,8 @@ void protobuf_AddDesc_RealmList_2eproto() {
   RealmJoinTicket::default_instance_ = new RealmJoinTicket();
   BleepProxy::default_instance_ = new BleepProxy();
   BleepProxyList::default_instance_ = new BleepProxyList();
+  SuperDistrictEntry::default_instance_ = new SuperDistrictEntry();
+  SuperDistrictList::default_instance_ = new SuperDistrictList();
   RealmListTicketIdentity::default_instance_->InitAsDefaultInstance();
   ClientVersion::default_instance_->InitAsDefaultInstance();
   ClientInformation::default_instance_->InitAsDefaultInstance();
@@ -589,6 +648,8 @@ void protobuf_AddDesc_RealmList_2eproto() {
   RealmJoinTicket::default_instance_->InitAsDefaultInstance();
   BleepProxy::default_instance_->InitAsDefaultInstance();
   BleepProxyList::default_instance_->InitAsDefaultInstance();
+  SuperDistrictEntry::default_instance_->InitAsDefaultInstance();
+  SuperDistrictList::default_instance_->InitAsDefaultInstance();
   ::google::protobuf::internal::OnShutdown(&protobuf_ShutdownFile_RealmList_2eproto);
 }
 
@@ -767,6 +828,7 @@ const int ClientInformation::kClientArchFieldNumber;
 const int ClientInformation::kSystemVersionFieldNumber;
 const int ClientInformation::kPlatformTypeFieldNumber;
 const int ClientInformation::kSystemArchFieldNumber;
+const int ClientInformation::kSystemPlatformTypeFieldNumber;
 #endif  // !_MSC_VER
 
 ClientInformation::ClientInformation()
@@ -803,6 +865,7 @@ void ClientInformation::SharedCtor() {
   systemversion_ = const_cast< ::std::string*>(&::google::protobuf::internal::GetEmptyStringAlreadyInited());
   platformtype_ = 0u;
   systemarch_ = 0u;
+  systemplatformtype_ = 0u;
   ::memset(_has_bits_, 0, sizeof(_has_bits_));
 }
 
@@ -1171,6 +1234,8 @@ const int RealmEntry::kCfgConfigsIDFieldNumber;
 const int RealmEntry::kCfgLanguagesIDFieldNumber;
 const int RealmEntry::kCfgContentSetIDFieldNumber;
 const int RealmEntry::kUseBleepChanceFieldNumber;
+const int RealmEntry::kSuperDistrictIDFieldNumber;
+const int RealmEntry::kGameServiceRegionIdFieldNumber;
 #endif  // !_MSC_VER
 
 RealmEntry::RealmEntry()
@@ -1205,6 +1270,8 @@ void RealmEntry::SharedCtor() {
   cfglanguagesid_ = 0u;
   cfgcontentsetid_ = 0u;
   usebleepchance_ = 0;
+  superdistrictid_ = 0;
+  gameserviceregionid_ = 0;
   ::memset(_has_bits_, 0, sizeof(_has_bits_));
 }
 
@@ -2034,6 +2101,155 @@ void BleepProxyList::Swap(BleepProxyList* other) {
   ::google::protobuf::Metadata metadata;
   metadata.descriptor = BleepProxyList_descriptor_;
   metadata.reflection = BleepProxyList_reflection_;
+  return metadata;
+}
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int SuperDistrictEntry::kSuperDistrictIDFieldNumber;
+const int SuperDistrictEntry::kHoldDownUntilTimeFieldNumber;
+const int SuperDistrictEntry::kDisallowLoginFieldNumber;
+const int SuperDistrictEntry::kNoRealmsAvailableFieldNumber;
+#endif  // !_MSC_VER
+
+SuperDistrictEntry::SuperDistrictEntry()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  // @@protoc_insertion_point(constructor:JSON.RealmList.SuperDistrictEntry)
+}
+
+void SuperDistrictEntry::InitAsDefaultInstance() {
+}
+
+SuperDistrictEntry::SuperDistrictEntry(const SuperDistrictEntry& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+  // @@protoc_insertion_point(copy_constructor:JSON.RealmList.SuperDistrictEntry)
+}
+
+void SuperDistrictEntry::SharedCtor() {
+  _cached_size_ = 0;
+  superdistrictid_ = 0;
+  holddownuntiltime_ = 0u;
+  disallowlogin_ = false;
+  norealmsavailable_ = false;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+SuperDistrictEntry::~SuperDistrictEntry() {
+  // @@protoc_insertion_point(destructor:JSON.RealmList.SuperDistrictEntry)
+  SharedDtor();
+}
+
+void SuperDistrictEntry::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void SuperDistrictEntry::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* SuperDistrictEntry::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return SuperDistrictEntry_descriptor_;
+}
+
+const SuperDistrictEntry& SuperDistrictEntry::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_RealmList_2eproto();
+  return *default_instance_;
+}
+
+SuperDistrictEntry* SuperDistrictEntry::default_instance_ = NULL;
+
+SuperDistrictEntry* SuperDistrictEntry::New() const {
+  return new SuperDistrictEntry;
+}
+
+void SuperDistrictEntry::Swap(SuperDistrictEntry* other) {
+  if (other != this) {
+    GetReflection()->Swap(this, other);}
+}
+
+::google::protobuf::Metadata SuperDistrictEntry::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = SuperDistrictEntry_descriptor_;
+  metadata.reflection = SuperDistrictEntry_reflection_;
+  return metadata;
+}
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int SuperDistrictList::kSuperDistrictsFieldNumber;
+#endif  // !_MSC_VER
+
+SuperDistrictList::SuperDistrictList()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  // @@protoc_insertion_point(constructor:JSON.RealmList.SuperDistrictList)
+}
+
+void SuperDistrictList::InitAsDefaultInstance() {
+}
+
+SuperDistrictList::SuperDistrictList(const SuperDistrictList& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+  // @@protoc_insertion_point(copy_constructor:JSON.RealmList.SuperDistrictList)
+}
+
+void SuperDistrictList::SharedCtor() {
+  _cached_size_ = 0;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+SuperDistrictList::~SuperDistrictList() {
+  // @@protoc_insertion_point(destructor:JSON.RealmList.SuperDistrictList)
+  SharedDtor();
+}
+
+void SuperDistrictList::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void SuperDistrictList::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* SuperDistrictList::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return SuperDistrictList_descriptor_;
+}
+
+const SuperDistrictList& SuperDistrictList::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_RealmList_2eproto();
+  return *default_instance_;
+}
+
+SuperDistrictList* SuperDistrictList::default_instance_ = NULL;
+
+SuperDistrictList* SuperDistrictList::New() const {
+  return new SuperDistrictList;
+}
+
+void SuperDistrictList::Swap(SuperDistrictList* other) {
+  if (other != this) {
+    GetReflection()->Swap(this, other);}
+}
+
+::google::protobuf::Metadata SuperDistrictList::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = SuperDistrictList_descriptor_;
+  metadata.reflection = SuperDistrictList_reflection_;
   return metadata;
 }
 

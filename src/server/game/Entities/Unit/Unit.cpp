@@ -595,6 +595,11 @@ void Unit::AtEndOfEncounter(EncounterType type)
 
         return false;
     }, true);
+
+    GetSpellHistory()->ResetCharges([](uint32 chargeCategoryId)
+    {
+        return sSpellCategoryStore.AssertEntry(chargeCategoryId)->GetFlags().HasFlag(SpellCategoryFlags::ResetChargesUponEndingEncounter);
+    });
 }
 
 void Unit::UpdateSplineMovement(uint32 t_diff)
@@ -9070,6 +9075,7 @@ void Unit::SetFlightCapabilityID(int32 flightCapabilityId, bool clientUpdate)
     UpdateAdvFlyingSpeed(ADV_FLYING_SURFACE_FRICTION, clientUpdate);
     UpdateAdvFlyingSpeed(ADV_FLYING_OVER_MAX_DECELERATION, clientUpdate);
     UpdateAdvFlyingSpeed(ADV_FLYING_LAUNCH_SPEED_COEFFICIENT, clientUpdate);
+    SetCanAdvFly(flightCapabilityId != 0);
 }
 
 void Unit::UpdateAdvFlyingSpeed(AdvFlyingRateTypeSingle speedType, bool clientUpdate)

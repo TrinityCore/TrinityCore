@@ -268,6 +268,7 @@ DB2Storage<PlayerDataElementAccountEntry>       sPlayerDataElementAccountStore("
 DB2Storage<PlayerDataElementCharacterEntry>     sPlayerDataElementCharacterStore("PlayerDataElementCharacter.db2", &PlayerDataElementCharacterLoadInfo::Instance);
 DB2Storage<PlayerDataFlagAccountEntry>          sPlayerDataFlagAccountStore("PlayerDataFlagAccount.db2", &PlayerDataFlagAccountLoadInfo::Instance);
 DB2Storage<PlayerDataFlagCharacterEntry>        sPlayerDataFlagCharacterStore("PlayerDataFlagCharacter.db2", &PlayerDataFlagCharacterLoadInfo::Instance);
+DB2Storage<PlayerExpectedStatEntry>             sPlayerExpectedStatStore("PlayerExpectedStat.db2", &PlayerExpectedStatLoadInfo::Instance);
 DB2Storage<PowerDisplayEntry>                   sPowerDisplayStore("PowerDisplay.db2", &PowerDisplayLoadInfo::Instance);
 DB2Storage<PowerTypeEntry>                      sPowerTypeStore("PowerType.db2", &PowerTypeLoadInfo::Instance);
 DB2Storage<PrestigeLevelInfoEntry>              sPrestigeLevelInfoStore("PrestigeLevelInfo.db2", &PrestigeLevelInfoLoadInfo::Instance);
@@ -437,7 +438,7 @@ typedef std::unordered_map<uint32, std::vector<ItemSpecOverrideEntry const*>> It
 typedef std::vector<MapDifficultyEntry const*> MapDifficultyContainer;
 typedef std::unordered_map<uint32, DB2Manager::MountTypeXCapabilitySet> MountCapabilitiesByTypeContainer;
 typedef std::unordered_map<uint32, DB2Manager::MountXDisplayContainer> MountDisplaysCointainer;
-typedef std::unordered_map<uint32, std::array<std::vector<NameGenEntry const*>, 2>> NameGenContainer;
+typedef std::unordered_map<uint32, std::array<std::array<std::vector<NameGenEntry const*>, AsUnderlyingType(NameType::Max)>, 2>> NameGenContainer;
 typedef std::array<std::vector<Trinity::wregex>, TOTAL_LOCALES + 1> NameValidationRegexContainer;
 typedef std::unordered_map<uint32, std::vector<uint32>> PhaseGroupContainer;
 typedef std::array<PowerTypeEntry const*, MAX_POWERS> PowerTypesContainer;
@@ -534,6 +535,7 @@ namespace
     std::unordered_map<uint32, ParagonReputationEntry const*> _paragonReputations;
     std::unordered_map<uint32 /*pathID*/, PathDb2> _paths;
     PhaseGroupContainer _phasesByGroup;
+    std::map<std::tuple<int32 /*contentSetId*/, Classes, int32 /*level*/>, PlayerExpectedStatEntry const*> _playerExpectedStats;
     PowerTypesContainer _powerTypes;
     PvpTalentSlotUnlockEntry const* _pvpTalentSlotUnlock[MAX_PVP_TALENT_SLOTS];
     QuestPackageItemContainer _questPackages;
@@ -911,6 +913,7 @@ uint32 DB2Manager::LoadStores(std::string const& dataPath, LocaleConstant defaul
     LOAD_DB2(sPlayerDataElementCharacterStore);
     LOAD_DB2(sPlayerDataFlagAccountStore);
     LOAD_DB2(sPlayerDataFlagCharacterStore);
+    LOAD_DB2(sPlayerExpectedStatStore);
     LOAD_DB2(sPowerDisplayStore);
     LOAD_DB2(sPowerTypeStore);
     LOAD_DB2(sPrestigeLevelInfoStore);
@@ -1409,7 +1412,14 @@ void DB2Manager::IndexLoadedStores()
         _mountDisplays[mountDisplay->MountID].push_back(mountDisplay);
 
     for (NameGenEntry const* nameGen : sNameGenStore)
-        _nameGenData[nameGen->RaceID][nameGen->Sex].push_back(nameGen);
+    {
+        std::array<std::array<std::vector<NameGenEntry const*>, 2>, 2>& raceData = _nameGenData[nameGen->RaceID];
+
+        ASSERT(nameGen->Sex < std::ssize(raceData));
+        ASSERT(nameGen->NameType < raceData[nameGen->Sex].size());
+
+        raceData[nameGen->Sex][nameGen->NameType].push_back(nameGen);
+    }
 
     for (NamesProfanityEntry const* namesProfanity : sNamesProfanityStore)
     {
@@ -1485,6 +1495,9 @@ void DB2Manager::IndexLoadedStores()
     for (PhaseXPhaseGroupEntry const* group : sPhaseXPhaseGroupStore)
         if (PhaseEntry const* phase = sPhaseStore.LookupEntry(group->PhaseID))
             _phasesByGroup[group->PhaseGroupID].push_back(phase->ID);
+
+    for (PlayerExpectedStatEntry const* playerExpectedStat : sPlayerExpectedStatStore)
+        _playerExpectedStats[{ playerExpectedStat->ContentSetID, Classes(playerExpectedStat->ClassID), playerExpectedStat->Level }] = playerExpectedStat;
 
     for (PowerTypeEntry const* powerType : sPowerTypeStore)
     {
@@ -2821,17 +2834,19 @@ DB2Manager::MountXDisplayContainer const* DB2Manager::GetMountDisplays(uint32 mo
     return Trinity::Containers::MapGetValuePtr(_mountDisplays, mountId);
 }
 
-std::string DB2Manager::GetNameGenEntry(uint8 race, uint8 gender) const
+std::string_view DB2Manager::GetNameGenEntry(uint8 race, uint8 gender, NameType type) const
 {
     ASSERT(gender < GENDER_NONE);
+    ASSERT(type < NameType::Max);
+
     auto ritr = _nameGenData.find(race);
     if (ritr == _nameGenData.end())
         return "";
 
-    if (ritr->second[gender].empty())
+    if (ritr->second[gender][AsUnderlyingType(type)].empty())
         return "";
 
-    return Trinity::Containers::SelectRandomContainerElement(ritr->second[gender])->Name;
+    return Trinity::Containers::SelectRandomContainerElement(ritr->second[gender][AsUnderlyingType(type)])->Name;
 }
 
 ResponseCodes DB2Manager::ValidateName(std::wstring const& name, LocaleConstant locale) const
@@ -2970,6 +2985,11 @@ uint32 DB2Manager::GetQuestUniqueBitFlag(uint32 questId)
 std::vector<uint32> const* DB2Manager::GetPhasesForGroup(uint32 group) const
 {
     return Trinity::Containers::MapGetValuePtr(_phasesByGroup, group);
+}
+
+PlayerExpectedStatEntry const* DB2Manager::GetPlayerExpectedStat(Classes playerClass, int32 level, int32 contentSetId)
+{
+    return Trinity::Containers::MapGetValuePtr(_playerExpectedStats, { contentSetId, playerClass, level });
 }
 
 PowerTypeEntry const* DB2Manager::GetPowerTypeEntry(Powers power) const

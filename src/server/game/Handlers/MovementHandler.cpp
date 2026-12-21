@@ -128,7 +128,7 @@ bool WorldSession::ValidateMovementInfo(Unit const* mover, MovementInfo* mi) con
     REMOVE_VIOLATING_FLAGS(mi->HasMovementFlag(MOVEMENTFLAG_FLYING | MOVEMENTFLAG_CAN_FLY) && GetSecurity() == SEC_PLAYER &&
         !mover->HasAuraType(SPELL_AURA_FLY) &&
         !mover->HasAuraType(SPELL_AURA_MOD_INCREASE_MOUNTED_FLIGHT_SPEED) &&
-        !mover->HasAuraType(SPELL_AURA_ADV_FLYING),
+        !mover->m_unitData->FlightCapabilityID,
         MOVEMENTFLAG_FLYING | MOVEMENTFLAG_CAN_FLY);
 
     REMOVE_VIOLATING_FLAGS(mi->HasMovementFlag(MOVEMENTFLAG_DISABLE_GRAVITY | MOVEMENTFLAG_CAN_FLY) && mi->HasMovementFlag(MOVEMENTFLAG_FALLING),

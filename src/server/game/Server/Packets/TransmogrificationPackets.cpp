@@ -17,6 +17,7 @@
 
 #include "TransmogrificationPackets.h"
 #include "PacketOperators.h"
+#include <algorithm>
 
 namespace WorldPackets::Transmogrification
 {

@@ -65,6 +65,7 @@ namespace WorldPackets
             ObjectGuid TargetGUID;
             uint32 TargetVirtualRealmAddress = 0;
             std::string Target;
+            std::string TargetSurname;
             std::string Text;
         };
 
@@ -112,6 +113,7 @@ namespace WorldPackets
 
             ChatAddonMessageParams Params;
             std::string PlayerName;
+            std::string PlayerSurname;
             ObjectGuid PlayerGUID;
             uint32 PlayerVirtualRealmAddress = 0;
             std::string ChannelName;

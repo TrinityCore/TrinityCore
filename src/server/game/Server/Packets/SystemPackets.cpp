@@ -134,7 +134,6 @@ WorldPacket const* FeatureSystemStatus::Write()
     _worldPacket << uint32(RAFSystem.RewardsVersion);
 
     _worldPacket << uint32(CommercePricePollTimeSeconds);
-    _worldPacket << uint32(KioskSessionDurationMinutes);
     _worldPacket << QuickJoinConfig;
     _worldPacket << int64(RedeemForBalanceAmount);
 
@@ -188,47 +187,46 @@ WorldPacket const* FeatureSystemStatus::Write()
     _worldPacket << Bits<1>(TutorialEnabled);
     _worldPacket << Bits<1>(VeteranTokenRedeemWillKick);
     _worldPacket << Bits<1>(WorldTokenRedeemWillKick);
-    _worldPacket << Bits<1>(KioskModeEnabled);
-    _worldPacket << Bits<1>(CompetitiveModeEnabled);
     _worldPacket << Bits<1>(RedeemForBalanceAvailable);
-
     _worldPacket << Bits<1>(WarModeEnabled);
     _worldPacket << Bits<1>(CommunitiesEnabled);
+
     _worldPacket << Bits<1>(BnetGroupsEnabled);
     _worldPacket << Bits<1>(CharacterCommunitiesEnabled);
     _worldPacket << Bits<1>(ClubPresenceAllowSubscribeAll);
     _worldPacket << Bits<1>(VoiceChatParentalDisabled);
     _worldPacket << Bits<1>(VoiceChatParentalMuted);
     _worldPacket << Bits<1>(QuestSessionEnabled);
-
     _worldPacket << Bits<1>(IsChatMuted);
     _worldPacket << Bits<1>(ClubFinderEnabled);
+
     _worldPacket << Bits<1>(CommunityFinderEnabled);
     _worldPacket << Bits<1>(BrowserCrashReporterEnabled);
     _worldPacket << Bits<1>(SpeakForMeAllowed);
     _worldPacket << Bits<1>(DoesAccountNeedAADCPrompt);
     _worldPacket << Bits<1>(IsAccountOptedInToAADC);
     _worldPacket << Bits<1>(LfgRequireAuthenticatorEnabled);
-
     _worldPacket << Bits<1>(ScriptsDisallowedForBeta);
     _worldPacket << Bits<1>(TimerunningEnabled);
+
     _worldPacket << Bits<1>(PlayerIdentityOptionsEnabled);
     _worldPacket << Bits<1>(IsPlayerContentTrackingEnabled);
     _worldPacket << Bits<1>(LfdEnabled);
     _worldPacket << Bits<1>(LfrEnabled);
     _worldPacket << Bits<1>(PetHappinessEnabled);
     _worldPacket << Bits<1>(GuildEventsEditsEnabled);
-
     _worldPacket << Bits<1>(GuildTradeSkillsEnabled);
+
     _worldPacket << SizedString::BitsSize<10>(Unknown1027);
+
     _worldPacket << Bits<1>(IsAccountCurrencyTransferEnabled);
     _worldPacket << Bits<1>(NetEaseChatTelemetryEnabled);
     _worldPacket << Bits<1>(LobbyMatchmakerQueueFromMainlineEnabled);
     _worldPacket << Bits<1>(CanSendLobbyMatchmakerPartyCustomizations);
     _worldPacket << Bits<1>(AddonProfilingEnabled);
-
     _worldPacket << Bits<1>(GlobalUserGeneratedContentMuteEnabled);
     _worldPacket << Bits<1>(AccountUserGeneratedContentIsRisky);
+
     _worldPacket << Bits<1>(FriendsDisabled);
 
     _worldPacket.FlushBits();
@@ -253,43 +251,43 @@ WorldPacket const* FeatureSystemStatusGlueScreen::Write()
     _worldPacket << Bits<1>(VeteranTokenRedeemWillKick);
     _worldPacket << Bits<1>(WorldTokenRedeemWillKick);
     _worldPacket << Bits<1>(ExpansionPreorderInStore);
-    _worldPacket << Bits<1>(KioskModeEnabled);
-
-    _worldPacket << Bits<1>(CompetitiveModeEnabled);
     _worldPacket << Bits<1>(BoostEnabled);
+
     _worldPacket << Bits<1>(TrialBoostEnabled);
     _worldPacket << Bits<1>(RedeemForBalanceAvailable);
     _worldPacket << Bits<1>(LiveRegionCharacterListEnabled);
     _worldPacket << Bits<1>(LiveRegionCharacterCopyEnabled);
     _worldPacket << Bits<1>(LiveRegionAccountCopyEnabled);
     _worldPacket << Bits<1>(LiveRegionKeyBindingsCopyEnabled);
-
     _worldPacket << Bits<1>(BrowserCrashReporterEnabled);
     _worldPacket << Bits<1>(IsEmployeeAccount);
+
     _worldPacket << Bits<1>(UseBleep);
     _worldPacket << OptionalInit(EuropaTicketSystemStatus);
     _worldPacket << Bits<1>(NameReservationOnly);
     _worldPacket << OptionalInit(LaunchDurationETA);
     _worldPacket << Bits<1>(TimerunningEnabled);
     _worldPacket << Bits<1>(ScriptsDisallowedForBeta);
-
     _worldPacket << Bits<1>(PlayerIdentityOptionsEnabled);
     _worldPacket << Bits<1>(AccountExportEnabled);
+
     _worldPacket << Bits<1>(AccountLockedPostExport);
 
     _worldPacket << SizedCString::BitsSize<11>(RealmHiddenAlert);
 
     _worldPacket << Bits<1>(CharacterSelectListModeRealmless);
     _worldPacket << Bits<1>(WowTokenLimitedMode);
-
     _worldPacket << Bits<1>(NavBarEnabled);
     _worldPacket << Bits<1>(GlobalUserGeneratedContentMuteEnabled);
+
     _worldPacket << Bits<1>(AccountUserGeneratedContentIsRisky);
+    _worldPacket << Bits<1>(ShowRealmsCheatButton);
+    _worldPacket << OptionalInit(SplashScreenGameMode);
+    _worldPacket << OptionalInit(SplashScreenGameModeRecId);
 
     _worldPacket.FlushBits();
 
     _worldPacket << uint32(CommercePricePollTimeSeconds);
-    _worldPacket << uint32(KioskSessionDurationMinutes);
     _worldPacket << int64(RedeemForBalanceAmount);
     _worldPacket << int32(MaxCharactersOnThisRealm);
     _worldPacket << Size<uint32>(LiveRegionCharacterCopySourceRegions);
@@ -319,6 +317,12 @@ WorldPacket const* FeatureSystemStatusGlueScreen::Write()
         _worldPacket << int32(*LaunchDurationETA);
 
     _worldPacket << SizedCString::Data(RealmHiddenAlert);
+
+    if (SplashScreenGameMode)
+        _worldPacket << uint8(*SplashScreenGameMode);
+
+    if (SplashScreenGameModeRecId)
+        _worldPacket << int32(*SplashScreenGameModeRecId);
 
     if (!LiveRegionCharacterCopySourceRegions.empty())
         _worldPacket.append(LiveRegionCharacterCopySourceRegions.data(), LiveRegionCharacterCopySourceRegions.size());

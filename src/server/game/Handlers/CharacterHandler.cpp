@@ -802,6 +802,13 @@ void WorldSession::HandleCharCreateOpcode(WorldPackets::Character::CreateCharact
         return;
     }
 
+    // surnames are not supported in this game version
+    if (!charCreate.CreateInfo->Surname.empty())
+    {
+        SendCharCreate(CHAR_NAME_FAILURE);
+        return;
+    }
+
     if (charCreate.CreateInfo->TimerunningSeasonID)
     {
         SendCharCreate(CHAR_CREATE_TIMERUNNING);
@@ -1657,6 +1664,13 @@ void WorldSession::HandleCheckCharacterNameAvailability(WorldPackets::Character:
         return;
     }
 
+    // surnames are not supported in this game version
+    if (!checkCharacterNameAvailability.Surname.empty())
+    {
+        SendPacket(WorldPackets::Character::CheckCharacterNameAvailabilityResult(checkCharacterNameAvailability.SequenceIndex, CHAR_NAME_FAILURE).Write());
+        return;
+    }
+
     // Ensure that there is no character with the desired new name
     CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_CHECK_NAME);
     stmt->setString(0, checkCharacterNameAvailability.Name);
@@ -2065,8 +2079,7 @@ void WorldSession::HandleEquipmentSetSave(WorldPackets::EquipmentSet::SaveEquipm
     saveEquipmentSet.Set.IgnoreMask &= 0x7FFFF; /// clear invalid bits (i > EQUIPMENT_SLOT_END)
     if (saveEquipmentSet.Set.Type == EquipmentSetInfo::EQUIPMENT)
     {
-        saveEquipmentSet.Set.Enchants[0] = 0;
-        saveEquipmentSet.Set.Enchants[1] = 0;
+        saveEquipmentSet.Set.Enchants.fill(0);
     }
     else
     {
@@ -2085,11 +2098,9 @@ void WorldSession::HandleEquipmentSetSave(WorldPackets::EquipmentSet::SaveEquipm
             return true;
         };
 
-        if (saveEquipmentSet.Set.Enchants[0] && !validateIllusion(saveEquipmentSet.Set.Enchants[0]))
-            return;
-
-        if (saveEquipmentSet.Set.Enchants[1] && !validateIllusion(saveEquipmentSet.Set.Enchants[1]))
-            return;
+        for (int32 enchantId : saveEquipmentSet.Set.Enchants)
+            if (enchantId && !validateIllusion(enchantId))
+                return;
     }
 
     _player->SetEquipmentSet(saveEquipmentSet.Set);
@@ -2366,7 +2377,7 @@ void WorldSession::HandleCharRaceOrFactionChangeCallback(std::shared_ptr<WorldPa
 
         // Race specific languages
         constexpr std::array<uint8, 4> racesWithoutSpecificLanguages = { RACE_ORC, RACE_HUMAN, RACE_MAGHAR_ORC, RACE_KUL_TIRAN };
-        if (!advstd::ranges::contains(racesWithoutSpecificLanguages, factionChangeInfo->RaceID))
+        if (!std::ranges::contains(racesWithoutSpecificLanguages, factionChangeInfo->RaceID))
         {
             stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_CHAR_SKILL_LANGUAGE);
             stmt->setUInt64(0, lowGuid);
@@ -2750,7 +2761,8 @@ void WorldSession::HandleRandomizeCharNameOpcode(WorldPackets::Character::Genera
 
     WorldPackets::Character::GenerateRandomCharacterNameResult result;
     result.Success = true;
-    result.Name = sDB2Manager.GetNameGenEntry(packet.Race, packet.Sex);
+    result.Name = sDB2Manager.GetNameGenEntry(packet.Race, packet.Sex, NameType::Name);
+    result.Surname = sDB2Manager.GetNameGenEntry(packet.Race, packet.Sex, NameType::Surname);
 
     SendPacket(result.Write());
 }
@@ -2956,6 +2968,7 @@ void WorldSession::SendCharRename(ResponseCodes result, WorldPackets::Character:
     WorldPackets::Character::CharacterRenameResult packet;
     packet.Result = result;
     packet.Name = renameInfo->NewName;
+    packet.Surname = renameInfo->NewSurname;
     if (result == RESPONSE_SUCCESS)
         packet.Guid = renameInfo->Guid;
 
@@ -2988,6 +3001,7 @@ void WorldSession::SendCharFactionChange(ResponseCodes result, WorldPackets::Cha
     {
         packet.Display.emplace();
         packet.Display->Name = factionChangeInfo->Name;
+        packet.Display->Surname = factionChangeInfo->Surname;
         packet.Display->SexID = factionChangeInfo->SexID;
         packet.Display->Customizations = &factionChangeInfo->Customizations;
         packet.Display->RaceID = factionChangeInfo->RaceID;
