@@ -6,6 +6,7 @@
 * [What is... Object Triggers](#what-is-object-triggers)
 * [What is... Action Set](#what-is-action-set)
 * [What is... AI Group Members](#what-is-ai-group-members)
+* [What is... Spawn Event List](#what-is-spawn-event-list)
 
 --------------
 
@@ -61,6 +62,10 @@ For the available actions and the fields used by each one, see [Actions, Fields]
 ## What is... AI Group Members
 
 The `ai_group_members` table associates creature and game object spawns with an AI group anchored by a main creature spawn (`MainMemberGUID`). Each row identifies a member by `MemberGUID` and `MemberType`, then assigns it an `AIGroupUnit` slot. Add one row for each member; rows with the same `MainMemberGUID` form the same group. In an action set, the `Unit` field can be used to force a member with the specified `AIGroupUnit` to perform an action.
+
+## What is... Spawn Event List
+
+The `spawn_event_list` table is used to assign specific event types to a specific `AIGroup`. Currently, only the `Spawn` event is available. Once configured, the group executes a specified action set on spawn.
 
 --------------
 
