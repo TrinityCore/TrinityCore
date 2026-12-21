@@ -37,11 +37,6 @@ class TC_GAME_API AIGroupCreature : public CreatureAI
 
         static int32 Permissible(Creature const* /*creature*/) { return PERMIT_BASE_NO; }
 
-        AIGroupActiveActionSetList const& GetActiveActionSets() const
-        {
-            return _script.GetActiveActionSets();
-        }
-
         // Custom hooks
         void InitializeAI() override;
 

@@ -68,7 +68,6 @@ class TC_GAME_API AIGroupScript
         void PerformActionSet(uint32 actionSetId, ObjectGuid invokerGuid = ObjectGuid::Empty, bool triggerActions = false, bool allowWhileDead = false);
         void PerformRandomActionSet(uint32 randomActionSetId, ObjectGuid invokerGuid = ObjectGuid::Empty);
         void TerminateActionSets();
-        AIGroupActiveActionSetList const& GetActiveActionSets() const { return mActionSets; }
         void ReplaceActionTriggers();
         void ResetActionTriggers();
         void TryPerformActionSet(ActionTriggersHolder& holder, WorldObject* object = nullptr, uint32 triggerParam1 = 0, uint32 triggerParam2 = 0);
