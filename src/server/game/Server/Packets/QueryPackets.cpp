@@ -16,6 +16,33 @@
  */
 
 #include "QueryPackets.h"
+#include "ObjectMgr.h"
+
+ByteBuffer& operator<<(ByteBuffer& data, QuestPOIData const& questPOIData)
+{
+    data << uint32(questPOIData.QuestID);
+    data << uint32(questPOIData.Blobs.size());
+
+    for (QuestPOIBlobData const& questPOIBlobData : questPOIData.Blobs)
+    {
+        data << uint32(questPOIBlobData.BlobIndex);
+        data << int32(questPOIBlobData.ObjectiveIndex);
+        data << uint32(questPOIBlobData.MapID);
+        data << uint32(questPOIBlobData.WorldMapAreaID);
+        data << uint32(questPOIBlobData.Floor);
+        data << uint32(questPOIBlobData.Priority);
+        data << uint32(questPOIBlobData.Flags);
+        data << uint32(questPOIBlobData.Points.size());
+
+        for (QuestPOIBlobPoint const& questPOIBlobPoint : questPOIBlobData.Points)
+        {
+            data << int32(questPOIBlobPoint.X);
+            data << int32(questPOIBlobPoint.Y);
+        }
+    }
+
+    return data;
+}
 
 void WorldPackets::Query::QueryCreature::Read()
 {
@@ -326,4 +353,31 @@ void WorldPackets::Query::QuestPOIQuery::Read()
     }
 
     _worldPacket.rfinish();
+}
+
+WorldPacket const* WorldPackets::Query::QuestPOIQueryResponse::Write()
+{
+    _worldPacket << uint32(QuestPOIDataStats.size());
+
+    for (auto const& questPOIData : QuestPOIDataStats)
+    {
+        std::visit([this]<typename BlobType>(BlobType questPOIData)
+        {
+            if constexpr (std::is_same_v<BlobType, QuestPOIData const*>)
+            {
+                if (!questPOIData->QueryDataBuffer.empty())
+                    _worldPacket.append(questPOIData->QueryDataBuffer.data(), questPOIData->QueryDataBuffer.size());
+                else
+                    _worldPacket << *questPOIData;
+            }
+            else
+            {
+                _worldPacket << uint32(questPOIData);   // quest ID
+                _worldPacket << uint32(0);              // blob count
+            }
+
+        }, questPOIData);
+    }
+
+    return &_worldPacket;
 }

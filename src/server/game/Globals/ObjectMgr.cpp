@@ -8267,78 +8267,55 @@ void ObjectMgr::LoadQuestPOI()
 
     _questPOIStore.reserve(result->GetRowCount());
 
-    //                                                  0       1   2  3
-    QueryResult points = WorldDatabase.Query("SELECT QuestID, Idx1, X, Y FROM quest_poi_points ORDER BY QuestID DESC, Idx2");
+    //                                                        0       1   2  3
+    QueryResult pointsResult = WorldDatabase.Query("SELECT QuestID, Idx1, X, Y FROM quest_poi_points ORDER BY QuestID DESC, Idx2");
 
-    std::vector<std::vector<std::vector<QuestPOIBlobPoint>>> POIs;
-    if (points)
+    std::unordered_map<uint32, std::map<uint32, std::vector<QuestPOIBlobPoint>>> allPoints;
+
+    if (pointsResult)
     {
-        // The first result should have the highest questId
-        Field* fields = points->Fetch();
-        uint32 const maxQuestPOIId = fields[0].GetUInt32();
-        POIs.resize(maxQuestPOIId + 1);
-
         do
         {
-            fields = points->Fetch();
+            Field* fields = pointsResult->Fetch();
 
-            uint32 questId            = fields[0].GetUInt32();
-            uint32 id                 = fields[1].GetUInt32();
-            int32  x                  = fields[2].GetInt32();
-            int32  y                  = fields[3].GetInt32();
+            uint32 QuestID            = fields[0].GetUInt32();
+            uint32 Idx1               = fields[1].GetUInt32();
+            int32 x                   = fields[2].GetInt32();
+            int32 y                   = fields[3].GetInt32();
 
-            if (POIs[questId].size() <= id + 1)
-                POIs[questId].resize(id + 10);
-
-            QuestPOIBlobPoint point;
-            point.X = x;
-            point.Y = y;
-
-            POIs[questId][id].push_back(point);
-        } while (points->NextRow());
+            allPoints[QuestID][Idx1].emplace_back(x, y);
+        } while (pointsResult->NextRow());
     }
 
     do
     {
         Field* fields = result->Fetch();
 
-        uint32 questId            = fields[0].GetUInt32();
-        uint32 id                 = fields[1].GetUInt32();
-        int32 objIndex            = fields[2].GetInt32();
-        uint32 mapId              = fields[3].GetUInt32();
-        uint32 WorldMapAreaId     = fields[4].GetUInt32();
-        uint32 FloorId            = fields[5].GetUInt32();
-        uint32 unk3               = fields[6].GetUInt32();
-        uint32 unk4               = fields[7].GetUInt32();
+        uint32 questID              = fields[0].GetUInt32();
+        uint32 blobIndex            = fields[1].GetUInt32();
+        int32 objectiveIndex        = fields[2].GetInt32();
+        uint32 mapId                = fields[3].GetUInt32();
+        uint32 worldMapAreaId       = fields[4].GetUInt32();
+        uint32 floorId              = fields[5].GetUInt32();
+        uint32 priority             = fields[6].GetUInt32();
+        uint32 flags                = fields[7].GetUInt32();
 
-        QuestPOIBlobData POI;
-        POI.BlobIndex = id;
-        POI.ObjectiveIndex = objIndex;
-        POI.MapID = mapId;
-        POI.WorldMapAreaID = WorldMapAreaId;
-        POI.Floor = FloorId;
-        POI.Unk3 = unk3;
-        POI.Unk4 = unk4;
+        if (!GetQuestTemplate(questID))
+            TC_LOG_ERROR("sql.sql", "`quest_poi` `QuestID` ({}) `id` ({}) does not exist in `quest_template`", questID, blobIndex);
 
-        if (questId < POIs.size() && id < POIs[questId].size())
+        if (std::map<uint32, std::vector<QuestPOIBlobPoint>>* blobs = Trinity::Containers::MapGetValuePtr(allPoints, questID))
         {
-            POI.QuestPOIBlobPointStats = POIs[questId][id];
-
-            auto itr = _questPOIStore.find(questId);
-            if (itr == _questPOIStore.end())
+            if (std::vector<QuestPOIBlobPoint>* points = Trinity::Containers::MapGetValuePtr(*blobs, blobIndex))
             {
-                QuestPOIWrapper wrapper;
-                QuestPOIData data;
-                data.QuestID = questId;
-                wrapper.POIData = data;
-
-                std::tie(itr, std::ignore) = _questPOIStore.emplace(questId, std::move(wrapper));
+                QuestPOIData& poiData = _questPOIStore[questID];
+                poiData.QuestID = questID;
+                poiData.Blobs.emplace_back(blobIndex, objectiveIndex, mapId, worldMapAreaId, floorId, priority, flags, std::move(*points));
+                continue;
             }
-
-            itr->second.POIData.QuestPOIBlobDataStats.push_back(POI);
         }
-        else
-            TC_LOG_ERROR("sql.sql", "Table quest_poi references unknown quest points for quest {} POI id {}", questId, id);
+
+        TC_LOG_ERROR("sql.sql", "Table quest_poi references unknown quest points for quest {} POI id {}", questID, blobIndex);
+
     } while (result->NextRow());
 
     TC_LOG_INFO("server.loading", ">> Loaded {} quest POI definitions in {} ms", _questPOIStore.size(), GetMSTimeDiffToNow(oldMSTime));
@@ -10190,7 +10167,7 @@ CreatureTemplate const* ObjectMgr::GetCreatureTemplate(uint32 entry) const
     return Trinity::Containers::MapGetValuePtr(_creatureTemplateStore, entry);
 }
 
-QuestPOIWrapper const* ObjectMgr::GetQuestPOIWrapper(uint32 questId) const
+QuestPOIData const* ObjectMgr::GetQuestPOIData(uint32 questId) const
 {
     return Trinity::Containers::MapGetValuePtr(_questPOIStore, questId);
 }
@@ -10371,34 +10348,11 @@ void ObjectMgr::InitializeQueriesData(QueryDataGroup mask)
     TC_LOG_INFO("server.loading", ">> Initialized query cache data in {} ms", GetMSTimeDiffToNow(oldMSTime));
 }
 
-void QuestPOIWrapper::InitializeQueryData()
-{
-    QueryDataBuffer = BuildQueryData();
-}
-
-ByteBuffer QuestPOIWrapper::BuildQueryData() const
+void QuestPOIData::InitializeQueryData()
 {
     ByteBuffer tempBuffer;
-    tempBuffer << uint32(POIData.QuestID);                                      // quest ID
-    tempBuffer << uint32(POIData.QuestPOIBlobDataStats.size());                 // POI count
+    tempBuffer << *this;
+    tempBuffer.shrink_to_fit();
 
-    for (QuestPOIBlobData const& questPOIBlobData : POIData.QuestPOIBlobDataStats)
-    {
-        tempBuffer << uint32(questPOIBlobData.BlobIndex);                       // POI index
-        tempBuffer << int32(questPOIBlobData.ObjectiveIndex);                   // objective index
-        tempBuffer << uint32(questPOIBlobData.MapID);                           // mapid
-        tempBuffer << uint32(questPOIBlobData.WorldMapAreaID);                  // areaid
-        tempBuffer << uint32(questPOIBlobData.Floor);                           // floorid
-        tempBuffer << uint32(questPOIBlobData.Unk3);                            // unknown
-        tempBuffer << uint32(questPOIBlobData.Unk4);                            // unknown
-        tempBuffer << uint32(questPOIBlobData.QuestPOIBlobPointStats.size());   // POI points count
-
-        for (QuestPOIBlobPoint const& questPOIBlobPoint : questPOIBlobData.QuestPOIBlobPointStats)
-        {
-            tempBuffer << int32(questPOIBlobPoint.X); // POI point x
-            tempBuffer << int32(questPOIBlobPoint.Y); // POI point y
-        }
-    }
-
-    return tempBuffer;
+    QueryDataBuffer = tempBuffer.Move();
 }

@@ -808,29 +808,26 @@ struct QuestPOIBlobData
     uint32 MapID = 0;
     uint32 WorldMapAreaID = 0;
     uint32 Floor = 0;
-    uint32 Unk3 = 0;
-    uint32 Unk4 = 0;
-    std::vector<QuestPOIBlobPoint> QuestPOIBlobPointStats;
+    uint32 Priority = 0;
+    uint32 Flags = 0;
+    std::vector<QuestPOIBlobPoint> Points;
+
+    QuestPOIBlobData() = default;
+    QuestPOIBlobData(uint32 blobIndex, int32 objectiveIndex, int32 mapID, int32 worldMapAreaID, int32 floorID, int32 priority, int32 flags,
+        std::vector<QuestPOIBlobPoint>&& points) : BlobIndex(blobIndex), ObjectiveIndex(objectiveIndex), MapID(mapID), WorldMapAreaID(worldMapAreaID),
+        Floor(floorID), Priority(priority), Flags(flags), Points(std::move(points)) { }
 };
 
 struct QuestPOIData
 {
     uint32 QuestID = 0;
-    std::vector<QuestPOIBlobData> QuestPOIBlobDataStats;
-};
-
-struct QuestPOIWrapper
-{
-    QuestPOIData POIData;
-    ByteBuffer QueryDataBuffer;
+    std::vector<QuestPOIBlobData> Blobs;
 
     void InitializeQueryData();
-    ByteBuffer BuildQueryData() const;
-
-    QuestPOIWrapper() : QueryDataBuffer(0) { }
+    std::vector<uint8> QueryDataBuffer;
 };
 
-typedef std::unordered_map<uint32, QuestPOIWrapper> QuestPOIContainer;
+typedef std::unordered_map<uint32, QuestPOIData> QuestPOIContainer;
 
 struct QuestGreeting
 {
@@ -1102,7 +1099,7 @@ class TC_GAME_API ObjectMgr
             return nullptr;
         }
 
-        QuestPOIWrapper const* GetQuestPOIWrapper(uint32 questId) const;
+        QuestPOIData const* GetQuestPOIData(uint32 questId) const;
 
         VehicleTemplate const* GetVehicleTemplate(Vehicle* veh) const;
         VehicleAccessoryList const* GetVehicleAccessoryList(Vehicle* veh) const;

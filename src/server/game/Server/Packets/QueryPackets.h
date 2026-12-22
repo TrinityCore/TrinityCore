@@ -27,6 +27,9 @@
 #include "Packet.h"
 #include "QuestDef.h"
 #include "SharedDefines.h"
+#include <variant>
+
+struct QuestPOIData;
 
 namespace WorldPackets
 {
@@ -388,9 +391,21 @@ namespace WorldPackets
             void Read() override;
 
             uint32 MissingQuestCount = 0;
-            uint32 MissingQuestPOIs[MAX_QUEST_LOG_SIZE] = { };
+            std::array<int32, MAX_QUEST_LOG_SIZE> MissingQuestPOIs = { };
+        };
+
+        class QuestPOIQueryResponse final : public ServerPacket
+        {
+        public:
+            explicit QuestPOIQueryResponse() : ServerPacket(SMSG_QUEST_POI_QUERY_RESPONSE, 4 + 4) { }
+
+            WorldPacket const* Write() override;
+
+            std::vector<std::variant<QuestPOIData const*, uint32 /*questId, no blobs*/>> QuestPOIDataStats;
         };
     }
 }
+
+ByteBuffer& operator<<(ByteBuffer& data, QuestPOIData const& questPOIData);
 
 #endif // TRINITYCORE_QUERY_PACKETS_H
