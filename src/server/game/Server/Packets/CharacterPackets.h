@@ -15,14 +15,16 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef CharacterPackets_h__
-#define CharacterPackets_h__
+#ifndef TRINITYCORE_CHARACTER_PACKETS_H
+#define TRINITYCORE_CHARACTER_PACKETS_H
 
 #include "Packet.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "SharedDefines.h"
 #include <memory>
+
+class Field;
 
 namespace WorldPackets
 {
@@ -84,6 +86,60 @@ namespace WorldPackets
             std::string Name;
             uint8 FaceID            = 0;
             uint8 HairStyleID       = 0;
+        };
+
+        class EnumCharactersResult final : public ServerPacket
+        {
+        public:
+            struct CharacterInfo
+            {
+                /**
+                 * @fn  void WorldPackets::Character::EnumCharactersResult::CharacterInfo::CharacterInfo(Field* fields);
+                 *
+                 * @brief   Initialize the struct with values from QueryResult
+                 *
+                 * @param   fields         Field set of CharacterDatabaseStatements::CHAR_SEL_ENUM
+                 */
+                CharacterInfo(Field const* fields);
+
+                ObjectGuid Guid;
+                std::string Name;
+                uint8 RaceID             = 0;
+                uint8 ClassID            = 0;
+                uint8 SexID              = 0;
+                uint8 SkinID             = 0;
+                uint8 FaceID             = 0;
+                uint8 HairStyle          = 0;
+                uint8 HairColor          = 0;
+                uint8 FacialHairStyle    = 0;
+                uint8 ExperienceLevel    = 0;
+                int32 ZoneID             = 0;
+                int32 MapID              = 0;
+                TaggedPosition<Position::XYZ> PreloadPos;
+                uint32 GuildID           = 0;
+                uint32 Flags             = 0; ///< Character flag @see enum CharacterFlags
+                uint32 Flags2            = 0; ///< Character flags 2 flags @see enum CharacterFlags2
+                bool FirstLogin      = false;
+
+                uint32 PetCreatureDisplayID = 0;
+                uint32 PetExperienceLevel   = 0;
+                uint32 PetCreatureFamilyID  = 0;
+
+                struct VisualItemInfo
+                {
+                    uint8 InvType           = 0;
+                    uint32 DisplayID        = 0;
+                    uint32 DisplayEnchantID = 0;
+                };
+
+                std::array<VisualItemInfo, 23> VisualItems = { };
+            };
+
+            explicit EnumCharactersResult() : ServerPacket(SMSG_CHAR_ENUM) { }
+
+            WorldPacket const* Write() override;
+
+            std::vector<CharacterInfo> Characters; ///< all characters on the list
         };
 
         class CreateCharacter final : public ClientPacket
@@ -385,4 +441,4 @@ namespace WorldPackets
     }
 }
 
-#endif // CharacterPackets_h__
+#endif // TRINITYCORE_CHARACTER_PACKETS_H
