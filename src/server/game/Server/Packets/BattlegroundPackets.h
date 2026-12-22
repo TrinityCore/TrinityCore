@@ -33,10 +33,11 @@ namespace WorldPackets
         class SeasonInfo final : public ServerPacket
         {
         public:
-            explicit SeasonInfo() : ServerPacket(SMSG_SEASON_INFO, 4 + 4 + 4 + 4 + 4 + 1) { }
+            explicit SeasonInfo() : ServerPacket(SMSG_SEASON_INFO, 8 + 4 + 4 + 4 + 4 + 4 + 4 + 4 + 1) { }
 
             WorldPacket const* Write() override;
 
+            Timestamp<> CurrentPvpSeasonEnd;
             int32 MythicPlusDisplaySeasonID = 0;
             int32 MythicPlusMilestoneSeasonID = 0;
             int32 PreviousArenaSeason = 0;

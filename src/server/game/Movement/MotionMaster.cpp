@@ -747,38 +747,57 @@ void MotionMaster::MoveTierTransition(uint32 id, Position const& pos, AnimTier n
     Add(new GenericMovementGenerator(std::move(initializer), EFFECT_MOTION_TYPE, id, { .ScriptResult = std::move(scriptResult) }));
 }
 
-void MotionMaster::MoveCharge(float x, float y, float z, float speed /*= SPEED_CHARGE*/, uint32 id /*= EVENT_CHARGE*/, bool generatePath /*= false*/,
-    Unit const* target /*= nullptr*/, Movement::SpellEffectExtraData const* spellEffectExtraData /*= nullptr*/)
+void MotionMaster::MoveCharge(uint32 id, Position const& pos, Optional<float> speed /*= {}*/, Optional<float> speedMultiplier /*= {}*/,
+    bool generatePath /*= false*/, Unit const* target /*= nullptr*/, Movement::SpellEffectExtraData const* spellEffectExtraData /*= nullptr*/,
+    Scripting::v2::ActionResultSetter<MovementStopReason>&& scriptResult /*= {}*/)
 {
-/*
-    if (_slot[MOTION_SLOT_CONTROLLED] && _slot[MOTION_SLOT_CONTROLLED]->GetMovementGeneratorType() != DISTRACT_MOTION_TYPE)
-        return;
-*/
-    TC_LOG_DEBUG("movement.motionmaster", "MotionMaster::MoveCharge: '{}', charging point Id: {} (X: {}, Y: {}, Z: {})", _owner->GetGUID(), id, x, y, z);
-    PointMovementGenerator* movement = new PointMovementGenerator(id, x, y, z, generatePath, speed, {}, target, spellEffectExtraData);
+    if (!speed)
+    {
+        float baseSpeed = _owner->IsControlledByPlayer() ? playerBaseMoveSpeed[MOVE_RUN] : baseMoveSpeed[MOVE_RUN];
+        if (Creature* creature = _owner->ToCreature())
+            baseSpeed *= creature->GetCreatureTemplate()->speed_run;
+
+        speed = baseSpeed * 4.0f * speedMultiplier.value_or(1.0f);
+    }
+
+    TC_LOG_DEBUG("movement.motionmaster", "MotionMaster::MoveCharge: '{}', charging point Id: {} ({})", _owner->GetGUID(), id, pos);
+    PointMovementGenerator* movement = new PointMovementGenerator(id, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), generatePath, *speed, {},
+        target, spellEffectExtraData, {}, {}, {}, std::move(scriptResult));
     movement->Priority = MOTION_PRIORITY_HIGHEST;
     movement->BaseUnitState = UNIT_STATE_CHARGING;
     Add(movement);
 }
 
-void MotionMaster::MoveCharge(PathGenerator const& path, float speed /*= SPEED_CHARGE*/, Unit const* target /*= nullptr*/,
-    Movement::SpellEffectExtraData const* spellEffectExtraData /*= nullptr*/)
+int32 MotionMaster::MoveCharge(PathGenerator const& path, Optional<float> speed /*= {*/, Optional<float> speedMultiplier /*= {}*/,
+    Unit const* target /*= nullptr*/, Movement::SpellEffectExtraData const* spellEffectExtraData /*= nullptr*/)
 {
-    G3D::Vector3 dest = path.GetActualEndPosition();
-
-    MoveCharge(dest.x, dest.y, dest.z, speed, EVENT_CHARGE_PREPATH);
+    MoveCharge(EVENT_CHARGE_PREPATH, Vector3ToPosition(path.GetActualEndPosition()), speed, speedMultiplier, false, target, spellEffectExtraData, {});
 
     // If this is ever changed to not happen immediately then all spell effect handlers that use this must be updated
 
     // Charge movement is not started when using EVENT_CHARGE_PREPATH
+    PointMovementGenerator* movement = static_cast<PointMovementGenerator*>(GetMovementGenerator([](MovementGenerator const* a) -> bool
+    {
+        if (a->GetMovementGeneratorType() == POINT_MOTION_TYPE)
+        {
+            PointMovementGenerator const* pointMovement = dynamic_cast<PointMovementGenerator const*>(a);
+            return pointMovement && pointMovement->GetId() == EVENT_CHARGE_PREPATH;
+        }
+        return false;
+    }));
+    if (!movement)
+        return 0;
+
     Movement::MoveSplineInit init(_owner);
     init.MovebyPath(path.GetPath());
-    init.SetVelocity(speed);
+    if (Optional<float> movementGeneratorSpeed = movement->GetSpeed())
+        init.SetVelocity(*movementGeneratorSpeed);
+    init.SetUnlimitedSpeed();
     if (target)
         init.SetFacing(target);
     if (spellEffectExtraData)
         init.SetSpellEffectExtraData(*spellEffectExtraData);
-    init.Launch();
+    return init.Launch();
 }
 
 void MotionMaster::MoveKnockbackFrom(Position const& origin, float speedXY, float speedZ, float angle /*= M_PI*/, Movement::SpellEffectExtraData const* spellEffectExtraData /*= nullptr*/)

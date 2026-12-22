@@ -1,4 +1,4 @@
-from re import compile, MULTILINE
+from re import compile, MULTILINE, DOTALL
 from os import walk, getcwd
 
 notice = ('''/*
@@ -32,6 +32,8 @@ EnumValueSkipLinePattern = compile(r'^\s*//')
 EnumValueCommentPattern = compile(r'//,?[ \t]*([^\n]+)$')
 CommentMatchFormat = compile(r'^(((TITLE +(.+?))|(DESCRIPTION +(.+?))) *){1,2}$')
 CommentSkipFormat = compile(r'^SKIP *$')
+ScopeOpenPattern = compile(r'(?<!\w)(?<!enum )(namespace|class|struct)\s+((?:\w+::)*\w+)\s*(?:<[^>{;]*>)?\s*(?:final\s*)?(?::[^;{]*)?\{')
+CommentOrLiteralPattern = compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', flags=DOTALL)
 
 def strescape(str):
     res = ''
@@ -42,17 +44,39 @@ def strescape(str):
             res += char
     return '"' + res + '"'
 
+def findScopes(text):
+    # Returns (start, end, name) for every namespace/class/struct body, using brace matching.
+    # Comments and string/char literals are blanked out first to ensure { and } embedded in comments dont confuse the scope searcher,
+    # keeping length and newlines so positions still line up with the original text.
+    masked = CommentOrLiteralPattern.sub(lambda m: ''.join(c if c == '\n' else ' ' for c in m.group(0)), text)
+    headers = {m.end() - 1: m.group(2) for m in ScopeOpenPattern.finditer(masked)}
+    scopes = []
+    stack = []
+    for i, c in enumerate(masked):
+        if c == '{':
+            stack.append(i)
+        elif c == '}' and stack:
+            start = stack.pop()
+            if start in headers:
+                scopes.append((start, i, headers[start]))
+    return scopes
+
+def scopePrefix(scopes, pos):
+    names = [name for start, end, name in sorted(scopes) if start < pos < end]
+    return ''.join(name + '::' for name in names)
+
 def processFile(path, filename):
     input = open('%s/%s.h' % (path, filename),'r')
     if input is None:
         print('Failed to open %s.h' % filename)
         return
-        
+
     file = input.read()
+    scopes = findScopes(file)
 
     enums = []
     for enum in EnumPattern.finditer(file):
-        prefix = enum.group(1) or ''
+        prefix = enum.group(1) or scopePrefix(scopes, enum.start())
         name = enum.group(3)
         values = []
         # support enum class
@@ -61,22 +85,22 @@ def processFile(path, filename):
             valuePrefix = name + '::'
         for value in EnumValuesPattern.finditer(enum.group(4)):
             valueData = value.group(0)
-            
+
             valueNameMatch = EnumValueNamePattern.search(valueData)
             if valueNameMatch is None:
                 if EnumValueSkipLinePattern.search(valueData) is None:
                     print('Name of value not found: %s' % repr(valueData))
                 continue
             valueName = valueNameMatch.group(1)
-                
+
             valueCommentMatch = EnumValueCommentPattern.search(valueData)
             valueComment = None
             if valueCommentMatch:
                 valueComment = valueCommentMatch.group(1)
-            
+
             valueTitle = None
             valueDescription = None
-            
+
             if valueComment is not None:
                 if CommentSkipFormat.match(valueComment) is not None:
                     continue
@@ -86,20 +110,20 @@ def processFile(path, filename):
                     valueDescription = commentMatch.group(6)
                 else:
                     valueDescription = valueComment
-            
+
             if valueTitle is None:
                 valueTitle = valueName
             if valueDescription is None:
                 valueDescription = ''
-            
+
             values.append((valueName, valueTitle, valueDescription, valuePrefix))
-                
+
         enums.append((prefix + name, prefix, values))
         print('%s.h: Enum %s parsed with %d values' % (filename, name, len(values)))
-        
+
     if not enums:
         return
-        
+
     print('Done parsing %s.h (in %s)\n' % (filename, path))
     output = open('%s/enuminfo_%s.cpp' % (path, filename), 'w')
     if output is None:

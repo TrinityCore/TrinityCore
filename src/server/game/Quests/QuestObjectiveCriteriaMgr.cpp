@@ -180,7 +180,7 @@ void QuestObjectiveCriteriaMgr::ResetCriteriaTree(QuestObjective const* questObj
 
     CriteriaMgr::WalkCriteriaTree(tree, [this](CriteriaTree const* criteriaTree)
     {
-        if (criteriaTree->Criteria && advstd::ranges::contains(CriteriaMgr::GetRetroactivelyUpdateableCriteriaTypes(), CriteriaType(criteriaTree->Criteria->Entry->Type)))
+        if (criteriaTree->Criteria && std::ranges::contains(CriteriaMgr::GetRetroactivelyUpdateableCriteriaTypes(), CriteriaType(criteriaTree->Criteria->Entry->Type)))
             UpdateCriteria(criteriaTree->Criteria, 0, 0, 0, nullptr, _owner);
     });
 }

@@ -2631,7 +2631,7 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
                 if (conversation->IsPrivateObject())
                 {
                     if (!e.action.destroyConversation.isPrivate
-                        || !advstd::ranges::contains(targets, conversation->GetPrivateObjectOwner(), [](WorldObject const* target) { return target->GetGUID(); }))
+                        || !std::ranges::contains(targets, conversation->GetPrivateObjectOwner(), [](WorldObject const* target) { return target->GetGUID(); }))
                         return;
                 }
                 else if (e.action.destroyConversation.isPrivate)

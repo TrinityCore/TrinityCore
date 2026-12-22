@@ -317,6 +317,7 @@ namespace WorldPackets
     namespace Collections
     {
         class CollectionItemSetFavorite;
+        class AddAccountCosmetic;
     }
 
     namespace Combat
@@ -998,7 +999,7 @@ class TC_GAME_API WorldSession
         void SendNotification(char const* format, ...) ATTR_PRINTF(2, 3);
         void SendNotification(uint32 stringId, ...);
         void SendPetNameInvalid(uint32 error, std::string const& name, Optional<DeclinedName> const& declinedName);
-        void SendPartyResult(PartyOperation operation, std::string const& member, PartyResult res, uint32 val = 0);
+        void SendPartyResult(PartyOperation operation, std::string_view member, PartyResult res, uint32 val = 0);
         void SendQueryTimeResponse();
 
         void SendAuthResponse(uint32 code, bool queued, uint32 queuePos = 0);
@@ -1808,6 +1809,7 @@ class TC_GAME_API WorldSession
 
         // Collections
         void HandleCollectionItemSetFavorite(WorldPackets::Collections::CollectionItemSetFavorite& collectionItemSetFavorite);
+        void HandleAddAccountCosmetic(WorldPackets::Collections::AddAccountCosmetic const& addAccountCosmetic);
 
         // Transmogrification
         void HandleTransmogrifyItems(WorldPackets::Transmogrification::TransmogrifyItems& transmogrifyItems);

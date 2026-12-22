@@ -332,18 +332,6 @@ class TC_GAME_API BaseEntity
             this->SetUpdateFieldValue(setter, value);
         }
 
-        template<typename Action>
-        void DoWithSuppressingObjectUpdates(Action&& action)
-        {
-            bool wasUpdatedBeforeAction = m_objectUpdated;
-            action();
-            if (m_objectUpdated && !wasUpdatedBeforeAction)
-            {
-                RemoveFromObjectUpdate();
-                m_objectUpdated = false;
-            }
-        }
-
         void BuildMovementUpdate(ByteBuffer& data, CreateObjectBits flags, Player const* target) const;
         virtual UF::UpdateFieldFlag GetUpdateFieldFlagsFor(Player const* target) const;
         static void BuildEntityFragments(ByteBuffer& data, std::span<WowCS::EntityFragment const> fragments);

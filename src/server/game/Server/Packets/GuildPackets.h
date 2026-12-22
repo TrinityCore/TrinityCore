@@ -46,6 +46,7 @@ namespace WorldPackets
             ObjectGuid GuildGUID;
 
             uint32 VirtualRealmAddress = 0; ///< a special identifier made from the Index, BattleGroup and Region.
+            int32 SuperDistrictID = 0;
 
             std::string GuildName;
 
@@ -106,6 +107,7 @@ namespace WorldPackets
             int32 GuildRepToCap = 0;
             float LastSave = 0.0f;
             std::string_view Name;
+            std::string_view Surname;
             uint32 VirtualRealmAddress = 0;
             std::string_view Note;
             std::string_view OfficerNote;
@@ -115,6 +117,7 @@ namespace WorldPackets
             uint8 Gender = 0;
             uint64 GuildClubMemberID = 0;
             uint8 RaceID = 0;
+            uint64 DiscordUserID = 0;
             int32 TimerunningSeasonID = 0;
             bool Authenticated = false;
             GuildRosterProfessionData Profession[2];
@@ -219,6 +222,7 @@ namespace WorldPackets
             uint32 OldGuildVirtualRealmAddress = 0;
             uint32 InviterVirtualRealmAddress = 0;
             std::string InviterName;
+            std::string InviterSurname;
             std::string GuildName;
             std::string OldGuildName;
         };
@@ -245,6 +249,7 @@ namespace WorldPackets
             ObjectGuid Guid;
             uint32 VirtualRealmAddress = 0;
             std::string Name;
+            std::string Surname;
             bool LoggedOn = false;
         };
 
@@ -267,6 +272,7 @@ namespace WorldPackets
 
             ObjectGuid Guid;
             std::string Name;
+            std::string Surname;
             uint32 VirtualRealmAddress = 0;
         };
 
@@ -342,9 +348,11 @@ namespace WorldPackets
 
             ObjectGuid LeaverGUID;
             std::string LeaverName;
+            std::string LeaverSurname;
             uint32 LeaverVirtualRealmAddress = 0;
             ObjectGuid RemoverGUID;
             std::string RemoverName;
+            std::string RemoverSurname;
             uint32 RemoverVirtualRealmAddress = 0;
             bool Removed = false;
         };
@@ -358,9 +366,11 @@ namespace WorldPackets
 
             ObjectGuid NewLeaderGUID;
             std::string NewLeaderName;
+            std::string NewLeaderSurname;
             uint32 NewLeaderVirtualRealmAddress = 0;
             ObjectGuid OldLeaderGUID;
             std::string OldLeaderName;
+            std::string OldLeaderSurname;
             uint32 OldLeaderVirtualRealmAddress = 0;
             bool SelfPromoted = false;
         };

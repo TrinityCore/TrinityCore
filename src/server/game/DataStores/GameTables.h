@@ -40,25 +40,6 @@ struct GtBarberShopCostBaseEntry
     float Cost = 0.0f;
 };
 
-struct GtBaseMPEntry
-{
-    float Rogue = 0.0f;
-    float Druid = 0.0f;
-    float Hunter = 0.0f;
-    float Mage = 0.0f;
-    float Paladin = 0.0f;
-    float Priest = 0.0f;
-    float Shaman = 0.0f;
-    float Warlock = 0.0f;
-    float Warrior = 0.0f;
-    float DeathKnight = 0.0f;
-    float Monk = 0.0f;
-    float DemonHunter = 0.0f;
-    float Evoker = 0.0f;
-    float Adventurer = 0.0f;
-    float Traveler = 0.0f;
-};
-
 struct GtBattlePetXPEntry
 {
     float Wins = 0.0f;
@@ -107,11 +88,6 @@ struct GtCombatRatingsMultByILvl
     float WeaponMultiplier = 0.0f;
     float TrinketMultiplier = 0.0f;
     float JewelryMultiplier = 0.0f;
-};
-
-struct GtHpPerStaEntry
-{
-    float Health = 0.0f;
 };
 
 struct GtItemSocketCostPerLevelEntry
@@ -197,11 +173,9 @@ private:
 TC_GAME_API extern GameTable<GtArtifactKnowledgeMultiplierEntry>    sArtifactKnowledgeMultiplierGameTable;
 TC_GAME_API extern GameTable<GtArtifactLevelXPEntry>                sArtifactLevelXPGameTable;
 TC_GAME_API extern GameTable<GtBarberShopCostBaseEntry>             sBarberShopCostBaseGameTable;
-TC_GAME_API extern GameTable<GtBaseMPEntry>                         sBaseMPGameTable;
 TC_GAME_API extern GameTable<GtBattlePetXPEntry>                    sBattlePetXPGameTable;
 TC_GAME_API extern GameTable<GtCombatRatingsEntry>                  sCombatRatingsGameTable;
 TC_GAME_API extern GameTable<GtCombatRatingsMultByILvl>             sCombatRatingsMultByILvlGameTable;
-TC_GAME_API extern GameTable<GtHpPerStaEntry>                       sHpPerStaGameTable;
 TC_GAME_API extern GameTable<GtItemLevelByLevelEntry>               sItemLevelByLevelTable;
 TC_GAME_API extern GameTable<GtItemSocketCostPerLevelEntry>         sItemSocketCostPerLevelGameTable;
 TC_GAME_API extern GameTable<GtNpcManaCostScalerEntry>              sNpcManaCostScalerGameTable;

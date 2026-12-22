@@ -43,7 +43,6 @@
 #include "Unit.h"
 #include "UpdateData.h"
 #include "ZoneScript.h"
-#include "advstd.h"
 #include <G3D/AABox.h>
 #include <G3D/Box.h>
 #include <G3D/CollisionDetection.h>
@@ -563,11 +562,7 @@ void AreaTrigger::_UpdateDuration(int32 newDuration)
     _duration = newDuration;
 
     // should be sent in object create packets only
-    DoWithSuppressingObjectUpdates([&]()
-    {
-        SetUpdateFieldValue(m_values.ModifyValue(&AreaTrigger::m_areaTriggerData).ModifyValue(&UF::AreaTriggerData::Duration), _duration);
-        const_cast<UF::AreaTriggerData&>(*m_areaTriggerData).ClearChanged(&UF::AreaTriggerData::Duration);
-    });
+    const_cast<uint32&>(*m_areaTriggerData->Duration) = _duration;
 }
 
 float AreaTrigger::CalcCurrentScale() const
@@ -597,7 +592,7 @@ float AreaTrigger::GetOverrideCurveValueAtProgress(UF::OverrideCurve const& over
 
     // unpack ParameterCurve
     if (*overrideCurve.ParameterCurve & 1u)
-        return advstd::bit_cast<float>(*overrideCurve.ParameterCurve & ~1u);
+        return std::bit_cast<float>(*overrideCurve.ParameterCurve & ~1u);
 
     std::array<DBCPosition2D, 2> points;
     for (std::size_t i = 0; i < overrideCurve.Points.size(); ++i)
@@ -655,7 +650,7 @@ void AreaTrigger::SetOverrideCurve(UF::MutableFieldReference<UF::OverrideCurve, 
 
     if (float const* simpleFloat = std::get_if<float>(&curve->Curve))
     {
-        uint32 packedCurve = advstd::bit_cast<uint32>(*simpleFloat);
+        uint32 packedCurve = std::bit_cast<uint32>(*simpleFloat);
         packedCurve |= 1;
 
         SetUpdateFieldValue(overrideCurveMutator.ModifyValue(&UF::OverrideCurve::ParameterCurve), packedCurve);
