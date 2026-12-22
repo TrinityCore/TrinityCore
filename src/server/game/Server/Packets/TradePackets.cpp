@@ -16,6 +16,7 @@
  */
 
 #include "TradePackets.h"
+#include "ItemDefines.h"
 
 namespace WorldPackets::Trade
 {
@@ -51,7 +52,8 @@ WorldPacket const* TradeStatus::Write()
     {
         case TRADE_STATUS_FAILED:
             _worldPacket << int32(BagResult);
-            _worldPacket << bool(FailureForYou);
+            // client has swapped logic for these 2 errors
+            _worldPacket << bool(BagResult == EQUIP_ERR_ITEM_MAX_COUNT || BagResult == EQUIP_ERR_ITEM_MAX_LIMIT_CATEGORY_COUNT_EXCEEDED_IS ? !FailureForYou : FailureForYou);
             _worldPacket << int32(ItemID);
             break;
         case TRADE_STATUS_INITIATED:
