@@ -2451,7 +2451,7 @@ struct MountEntry
     float MountFlyRideHeight;
     int32 UiModelSceneID;
 
-    bool IsSelfMount() const { return (Flags & MOUNT_FLAG_SELF_MOUNT) != 0; }
+    EnumFlag<MountFlags> GetFlags() const { return static_cast<MountFlags>(Flags); }
 };
 
 // structure for MountCapability.db2
