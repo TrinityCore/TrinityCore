@@ -48,8 +48,8 @@ enum class AreaTriggerFieldFlags : uint32
     WowLabsCircle       = 0x0002,
     CanLoop             = 0x0004,
     AbsoluteOrientation = 0x0008,
-    DynamicShape        = 0x0010,
-    Attached            = 0x0020,
+    Attached            = 0x0010,
+    DynamicShape        = 0x0020,
     FaceMovementDir     = 0x0040,   // applies when attached to unit (refers to movement direction of the unit)
     FollowsTerrain      = 0x0080,
     UsesUnitRawFacing   = 0x0100,   // uses GetTransOffsetO instead of GetOrientation when attached to unit on a transport/vehicle
