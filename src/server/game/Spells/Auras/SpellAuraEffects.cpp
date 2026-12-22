@@ -457,7 +457,7 @@ NonDefaultConstructible<pAuraEffectHandler> AuraEffectHandler[TOTAL_AURAS]=
     &AuraEffect::HandleNULL,                                      //385 SPELL_AURA_385
     &AuraEffect::HandleUnused,                                    //386 SPELL_AURA_386
     &AuraEffect::HandleUnused,                                    //387 SPELL_AURA_387
-    &AuraEffect::HandleNULL,                                      //388 SPELL_AURA_MOD_TAXI_FLIGHT_SPEED
+    &AuraEffect::HandleNoImmediateEffect,                         //388 SPELL_AURA_MOD_TAXI_FLIGHT_SPEED implemented in FlightPathMovementGenerator::DoReset
     &AuraEffect::HandleUnused,                                    //389 SPELL_AURA_389
     &AuraEffect::HandleUnused,                                    //390 SPELL_AURA_390
     &AuraEffect::HandleUnused,                                    //391 SPELL_AURA_391
