@@ -265,21 +265,6 @@ void TempSummon::InitStats(WorldObject* summoner, Milliseconds duration)
         RemoveNpcFlag(UNIT_NPC_FLAG_WILD_BATTLE_PET);
 }
 
-bool TempSummon::SetVisibleCreatureTemplate(uint32 creatureId)
-{
-    CreatureTemplate const* creatureTemplate = sObjectMgr->GetCreatureTemplate(creatureId);
-    CreatureModel const* model = creatureTemplate ? creatureTemplate->GetFirstValidModel() : nullptr;
-    if (!model || !sObjectMgr->GetCreatureModelInfo(model->CreatureDisplayID))
-        return false;
-
-    m_creatureIdVisibleToSummoner = creatureId;
-    m_displayIdVisibleToSummoner = model->CreatureDisplayID;
-    // Viewer-dependent values can change while the underlying fields stay equal.
-    ForceUpdateFieldChange(m_values.ModifyValue(&Object::m_objectData).ModifyValue(&UF::ObjectData::EntryID));
-    ForceUpdateFieldChange(m_values.ModifyValue(&Unit::m_unitData).ModifyValue(&UF::UnitData::DisplayID));
-    return true;
-}
-
 void TempSummon::InitSummon(WorldObject* summoner)
 {
     if (summoner)

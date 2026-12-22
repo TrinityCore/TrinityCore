@@ -65,8 +65,6 @@ class TC_GAME_API TempSummon : public Creature
         void ModifyTimer(Milliseconds mod) { m_timer += mod; m_lifetime += mod; }
         Optional<uint32> GetCreatureIdVisibleToSummoner() const { return m_creatureIdVisibleToSummoner; }
         Optional<uint32> GetDisplayIdVisibleToSummoner() const { return m_displayIdVisibleToSummoner; }
-        // Override entry and display only for the summoner; preserve the server template and native display.
-        bool SetVisibleCreatureTemplate(uint32 creatureId);
         bool CanFollowOwner() const { return m_canFollowOwner; }
         void SetCanFollowOwner(bool can) { m_canFollowOwner = can; }
 

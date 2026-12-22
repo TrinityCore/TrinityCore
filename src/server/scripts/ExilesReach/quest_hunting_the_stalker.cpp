@@ -77,6 +77,18 @@ Creature* FindOwned(Player* owner, uint32 entry)
     return nearest;
 }
 
+// UpdateEntry changes the current entry to a racial pet. Only the private
+// summon created as the stalker belongs to this hunt.
+Creature* FindStalker(Player* owner, float range = 120.0f)
+{
+    std::list<Creature*> summons;
+    owner->GetCreatureListWithOptionsInGrid(summons, range, { .IsSummon = true, .PrivateObjectOwnerGuid = owner->GetGUID() });
+    for (Creature* summon : summons)
+        if (summon->GetOriginalEntry() == Stalker && summon->IsAlive() && !summon->IsDestroyedObject())
+            return summon;
+    return nullptr;
+}
+
 Milliseconds PlayBound(Player* owner, Creature* actor, uint32 conversationId, int32 actorId)
 {
     if (!owner || !actor)
@@ -124,7 +136,7 @@ struct npc_hunter_trap_q59356 : ScriptedAI
         if (!HunterHunt::Eligible(owner, true)) { me->DespawnOrUnsummon(); return; }
         _events.Update(diff);
         while (_events.ExecuteEvent())
-            if (HunterHunt::Eligible(owner) && !HunterHunt::FindOwned(owner, HunterHunt::Stalker))
+            if (HunterHunt::Eligible(owner) && !HunterHunt::FindStalker(owner))
                 owner->CastSpell(owner, HunterHunt::FactionCheck, true);
     }
 private:
@@ -140,7 +152,7 @@ class spell_hunter_hunt_faction_q59356 : public SpellScript
     {
         Player* owner = GetCaster()->ToPlayer();
         if (!HunterHunt::Eligible(owner) || !HunterHunt::FindOwned(owner, HunterHunt::Trap)
-            || HunterHunt::FindOwned(owner, HunterHunt::Stalker))
+            || HunterHunt::FindStalker(owner))
             return;
         // A relog may retain the aura after its old summons disappeared.
         owner->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
@@ -277,11 +289,23 @@ class spell_hunter_hunt_linked_phase_q59356 : public AuraScript
             if (owner->IsInWorld() && owner->GetClass() == CLASS_HUNTER && owner->GetTeam() == ALLIANCE)
                 PhasingHandler::OnConditionChange(owner, true);
     }
+
+    void HandleRemove(AuraEffect const* effect, AuraEffectHandleModes mode)
+    {
+        // The linked summon handler searches by the spell's original entry
+        // and misses a stalker whose entry has changed.
+        if (Player* owner = GetTarget()->ToPlayer(); owner && owner->IsInWorld())
+            if (Creature* stalker = HunterHunt::FindStalker(owner, 250.0f); stalker && stalker->GetEntry() != HunterHunt::Stalker)
+                stalker->DespawnOrUnsummon();
+
+        RefreshPhase(effect, mode);
+    }
+
     void Register() override
     {
         AfterEffectApply += AuraEffectApplyFn(spell_hunter_hunt_linked_phase_q59356::RefreshPhase,
             EFFECT_0, SPELL_AURA_LINKED_SUMMON, AURA_EFFECT_HANDLE_REAL);
-        AfterEffectRemove += AuraEffectRemoveFn(spell_hunter_hunt_linked_phase_q59356::RefreshPhase,
+        AfterEffectRemove += AuraEffectRemoveFn(spell_hunter_hunt_linked_phase_q59356::HandleRemove,
             EFFECT_0, SPELL_AURA_LINKED_SUMMON, AURA_EFFECT_HANDLE_REAL);
     }
 };
@@ -289,24 +313,34 @@ class spell_hunter_hunt_linked_phase_q59356 : public AuraScript
 struct npc_hunter_stalker_q59356 : ScriptedAI
 {
     npc_hunter_stalker_q59356(Creature* creature) : ScriptedAI(creature) { }
+
     void InitializeAI() override
     {
         ScriptedAI::InitializeAI();
         TempSummon* summon = me->ToTempSummon();
         Player* owner = summon ? ObjectAccessor::GetPlayer(*me, summon->GetSummonerGUID()) : nullptr;
-        if (HunterHunt::Eligible(owner) && HunterHunt::Owned(me, owner))
-            ApplyRacialAppearance(owner);
+        if (!HunterHunt::Eligible(owner) || me->GetPrivateObjectOwner() != owner->GetGUID())
+            return;
+
+        // The summon is private. Select its template before the initial CREATE
+        // while retaining the original GUID and summoned level.
+        if (uint32 entry = ExilesReachHunter::PetEntry(owner); entry && !me->UpdateEntry(entry, nullptr, false))
+            return;
+
+        _owner = owner->GetGUID();
     }
+
     void IsSummonedBy(WorldObject* summoner) override
     {
         Player* owner = summoner ? summoner->ToPlayer() : nullptr;
-        Creature* trap = HunterHunt::Eligible(owner) ? HunterHunt::FindOwned(owner, HunterHunt::Trap) : nullptr;
-        TempSummon* summon = me->ToTempSummon();
-        if (!trap || !summon || !HunterHunt::Owned(me, owner)) { me->DespawnOrUnsummon(); return; }
-        // Capture91/93 keeps GUID entry164990, but a dwarf sees entry167375
-        // and display/native display707. Preserve this hunt actor's AI and stats.
-        if (!ApplyRacialAppearance(owner)) { me->DespawnOrUnsummon(); return; }
-        _owner = owner->GetGUID();
+        Creature* trap = HunterHunt::Eligible(owner) && _owner == owner->GetGUID()
+            ? HunterHunt::FindOwned(owner, HunterHunt::Trap) : nullptr;
+        if (!trap)
+        {
+            me->DespawnOrUnsummon();
+            return;
+        }
+
         _trap = trap->GetGUID();
         me->SetReactState(REACT_PASSIVE);
         me->DespawnOrUnsummon(60s);
@@ -360,7 +394,9 @@ struct npc_hunter_stalker_q59356 : ScriptedAI
             else if (eventId == 99)
             {
                 owner->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
-                me->DespawnOrUnsummon();
+                if (!me->IsDestroyedObject())
+                    me->DespawnOrUnsummon();
+                return;
             }
             else if (eventId == 2)
             {
@@ -380,17 +416,6 @@ private:
             && me->GetExactDist(trap) <= CONTACT_DISTANCE;
     }
 
-    bool ApplyRacialAppearance(Player const* owner)
-    {
-        uint32 racialEntry = ExilesReachHunter::PetEntry(owner);
-        if (!racialEntry)
-            return true;
-        TempSummon* summon = me->ToTempSummon();
-        if (!summon || !summon->SetVisibleCreatureTemplate(racialEntry))
-            return false;
-        me->SetDisplayId(*summon->GetDisplayIdVisibleToSummoner(), true);
-        return true;
-    }
     ObjectGuid _owner, _trap;
     Position _escape;
     EventMap _events;
@@ -434,7 +459,7 @@ private:
             && player->GetClass() == CLASS_HUNTER && player->GetTeam() == ALLIANCE
             && player->HasAura(HunterHunt::LinkedSummons)
             && !HunterHunt::FindOwned(player, HunterHunt::Companion)
-            && !HunterHunt::FindOwned(player, HunterHunt::Stalker))
+            && !HunterHunt::FindStalker(player))
             // Private hunt actors are not persistent. Clear only an orphaned
             // aura, so its static Austin phase cannot remain hidden after load.
             player->RemoveAurasDueToSpell(HunterHunt::LinkedSummons);
