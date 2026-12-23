@@ -20,7 +20,7 @@ INSERT INTO `instance_template` (`map`, `parent`, `script`) VALUES
 -- SAI
 DELETE FROM `smart_scripts` WHERE `entryorguid` IN (164760, 164753) AND `source_type`=0;
 INSERT INTO `smart_scripts` (`entryorguid`, `source_type`, `id`, `link`, `Difficulties`, `event_type`, `event_phase_mask`, `event_chance`, `event_flags`, `event_param1`, `event_param2`, `event_param3`, `event_param4`, `event_param5`, `event_param_string`, `action_type`, `action_param1`, `action_param2`, `action_param3`, `action_param4`, `action_param5`, `action_param6`, `action_param7`, `action_param_string`, `target_type`, `target_param1`, `target_param2`, `target_param3`, `target_param4`, `target_param_string`, `target_x`, `target_y`, `target_z`, `target_o`, `comment`) VALUES
-(164753, 0, 0, 0, '', 54, 0, 100, 0, 0, 0, 0, 0, 0, '', 85, 320329, 0, 0, 0, 0, 0, 0, NULL, 1, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 'Invis Stalker - On Spawned - Cast Self \'Displaced Blastwave\''),
+(164753, 0, 0, 0, '', 60, 0, 100, 1, 2500, 2500, 0, 0, 0, '', 85, 320329, 0, 0, 0, 0, 0, 0, NULL, 1, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 'Invis Stalker - 2.5s After Spawn - Cast Self \'Displaced Blastwave\''),
 (164760, 0, 0, 0, '', 54, 0, 100, 0, 0, 0, 0, 0, 0, '', 85, 320730, 0, 0, 0, 0, 0, 0, NULL, 1, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 'Invis Stalker - On Spawned - Cast Self \'Displaced Blastwave\'');
 
 -- Areatriggers
@@ -29,7 +29,7 @@ INSERT INTO `areatrigger_create_properties` (`Id`, `IsCustom`, `AreaTriggerId`, 
 (19864, 0, 23821, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 5000, 40.91895294189453125, 0, 0.100000001490116119, 0.100000001490116119, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, '', 71535), -- Spell: 321948 (Localized Explosive Contrivance)
 (19347, 0, 23341, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 70000, 0, 0, 2.75, 2.75, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_dealer_xyexa_displacement_trap',71423), -- Spell: 319636 (Displacement Trap)
 (19415, 0, 23403, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 1000, 0, 4, 100, 100, 6, 6, 3, 3, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_dealer_xyexa_explosive_contrivance', 71423), -- Spell: 320230 (Explosive Contrivance)
-(21843, 0, 26053, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 1000, 0, 4, 100, 100, 6, 6, 3, 3, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_dealer_xyexa_Localizedd_explosive_contrivance', 44730), -- Spell: 342962 (Localized Explosive Contrivance)
+(21843, 0, 26053, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 1000, 0, 4, 100, 100, 6, 6, 3, 3, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_dealer_xyexa_localized_explosive_contrivance', 44730), -- Spell: 342962 (Localized Explosive Contrivance)
 (1409, 0, 16446, 0, 0, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 4000, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, '', 71423); -- Spell: 320183 (Displacement Trap)
 
 DELETE FROM `areatrigger_template` WHERE `Id` IN (23821, 23341, 23403, 16446, 26053) AND `IsCustom`=0;
@@ -91,7 +91,7 @@ INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Lan
 -- Spells
 DELETE FROM `spell_script_names` WHERE `ScriptName` IN ('spell_dealer_xyexa_explosive_contrivance_energy_bar', 'spell_dealer_xyexa_displacement_trap_selector', 'spell_dealer_xyexa_displacement_trap_charge',
 'spell_dealer_xyexa_displacement_trap_visual', 'spell_dealer_xyexa_displaced_blastwave_selector', 'spell_dealer_xyexa_displaced_blastwave_summon', 'spell_dealer_xyexa_localized_explosive_contrivance',
-'spell_dealer_xyexa_arcane_lightning', 'spell_dealer_xyexa_arcane_lightning_remove_marker', 'spell_dealer_xyexa_localized_explosive_contrivance_damage', 'spell_dealer_xyexa_arcane_lightning_ally_periodic_marker', 'spell_dealer_xyexa_arcane_lightning_ally_selector');
+'spell_dealer_xyexa_arcane_lightning', 'spell_dealer_xyexa_arcane_lightning_remove_marker', 'spell_dealer_xyexa_arcane_lightning_ally_periodic_marker', 'spell_dealer_xyexa_arcane_lightning_ally_selector', 'spell_dealer_xyexa_localized_explosive_contrivance_damage');
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (323815, 'spell_dealer_xyexa_explosive_contrivance_energy_bar'),
 (319619, 'spell_dealer_xyexa_displacement_trap_selector'),
@@ -100,7 +100,6 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (324090, 'spell_dealer_xyexa_displaced_blastwave_selector'),
 (320326, 'spell_dealer_xyexa_displaced_blastwave_summon'),
 (321948, 'spell_dealer_xyexa_localized_explosive_contrivance'),
-(342961, 'spell_dealer_xyexa_localized_explosive_contrivance_damage'),
 (323687, 'spell_dealer_xyexa_arcane_lightning'),
 (323688, 'spell_dealer_xyexa_arcane_lightning_remove_marker'),
 (323690, 'spell_dealer_xyexa_arcane_lightning_ally_periodic_marker'),

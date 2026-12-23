@@ -20,6 +20,7 @@
 #include "Containers.h"
 #include "InstanceScript.h"
 #include "Map.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptedCreature.h"
 #include "ScriptMgr.h"
@@ -63,8 +64,8 @@ namespace Texts
     static constexpr uint8 DisplacedBlastwave          = 2;
     static constexpr uint8 LocalizedExplosive          = 3;
     static constexpr uint8 LocalizedExplosiveWarning   = 4;
-    static constexpr uint8 ExplosiveContrivance        = 5;
-    static constexpr uint8 ExplosiveContrivanceWarning = 6;
+    static constexpr uint8 ExplosiveContrivanceWarning = 5;
+    static constexpr uint8 ExplosiveContrivance        = 6;
     static constexpr uint8 Death                       = 7;
     static constexpr uint8 Wipe                        = 8;
     static constexpr uint8 Slay                        = 9;
@@ -89,12 +90,20 @@ struct boss_dealer_xyexa : public BossAI
         me->SetPower(me->GetPowerType(), 0);
     }
 
+    void RemoveArcaneLightning()
+    {
+        instance->DoRemoveAurasDueToSpellOnPlayers(Spells::ArcaneLightning);
+        instance->DoRemoveAurasDueToSpellOnPlayers(Spells::ArcaneLightningPeriodicMarker);
+        instance->DoRemoveAurasDueToSpellOnPlayers(Spells::ArcaneLightningAllySelector);
+    }
+
     void JustDied(Unit* /*killer*/) override
     {
         instance->SendEncounterUnit(ENCOUNTER_FRAME_DISENGAGE, me);
         Talk(Texts::Death);
         _JustDied();
         me->RemoveAllAreaTriggers();
+        RemoveArcaneLightning();
     }
 
     void OnSpellCast(SpellInfo const* spell) override
@@ -107,7 +116,8 @@ struct boss_dealer_xyexa : public BossAI
             case Spells::DisplacedBlastwaveSelector:
                 Talk(Texts::DisplacedBlastwave);
                 break;
-            case Spells::ExplosiveContrivanceDamage:
+            case Spells::ExplosiveContrivanceAreaTrigger:
+            case Spells::LocalizedExplosiveContrivanceAreaTrigger:
                 for (AreaTrigger* displacementTraps : me->GetAreaTriggers(Spells::DisplacementTrapAreaTrigger))
                     displacementTraps->Remove();
                 break;
@@ -132,6 +142,7 @@ struct boss_dealer_xyexa : public BossAI
         _EnterEvadeMode();
         _DespawnAtEvade();
         me->RemoveAllAreaTriggers();
+        RemoveArcaneLightning();
     }
 
     void KilledUnit(Unit* victim) override
@@ -195,7 +206,7 @@ struct boss_dealer_xyexa : public BossAI
                 case Events::DisplacementTrap:
                 {
                     DoCastSelf(Spells::DisplacementTrapSelector);
-                    events.Repeat(16100ms);
+                    events.Repeat(17s);
                     break;
                 }
                 case Events::DisplacedBlastwave:
@@ -206,7 +217,10 @@ struct boss_dealer_xyexa : public BossAI
                 }
                 case Events::LocalizedExplosive:
                 {
-                    DoCastSelf(Spells::LocalizedExplosiveContrivance);
+                    Unit* target = SelectTarget(SelectTargetMethod::Random, 0, 100.0f, true, false);
+                    if (!target)
+                        target = me->GetVictim();
+                    DoCast(target, Spells::LocalizedExplosiveContrivance);
                     events.Repeat(35100ms);
                     break;
                 }
@@ -214,6 +228,8 @@ struct boss_dealer_xyexa : public BossAI
                 {
                     if (Unit* target = SelectTarget(SelectTargetMethod::Random, 0, NonTankTargetSelector(me)))
                         DoCast(target, Spells::ArcaneLightning);
+                    else
+                        events.Repeat(500ms);
                     break;
                 }
                 case Events::CheckEnergy:
@@ -260,10 +276,17 @@ class spell_dealer_xyexa_displacement_trap_selector : public SpellScript
 
     void HandleHitTarget(SpellEffIndex /*effIndex*/) const
     {
-        GetCaster()->CastSpell(GetHitUnit(), Spells::DisplacementTrapMissile, CastSpellExtraArgsInit{
-            .TriggerFlags = TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR,
-            .TriggeringSpell = GetSpell()
-        });
+        Unit* caster = GetCaster();
+        caster->m_Events.AddEventAtOffset([caster, targetGuid = GetHitUnit()->GetGUID()]
+        {
+            if (!caster->IsInCombat())
+                return;
+
+            if (Unit* target = ObjectAccessor::GetUnit(*caster, targetGuid))
+                caster->CastSpell(target, Spells::DisplacementTrapMissile, CastSpellExtraArgsInit{
+                    .TriggerFlags = TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR
+                });
+        }, 340ms);
     }
 
     void Register() override
@@ -326,7 +349,7 @@ class spell_dealer_xyexa_displaced_blastwave_selector : public SpellScript
         return ValidateSpellInfo({ Spells::DisplacedBlastwaveSummonFront });
     }
 
-    void HandleHitTarget(SpellEffIndex /*effIndex*/) const
+    void HandleHit(SpellEffIndex /*effIndex*/) const
     {
         GetCaster()->CastSpell(GetCaster()->GetPosition(), Spells::DisplacedBlastwaveSummonFront, CastSpellExtraArgsInit{
             .TriggerFlags = TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR,
@@ -336,7 +359,7 @@ class spell_dealer_xyexa_displaced_blastwave_selector : public SpellScript
 
     void Register() override
     {
-        OnEffectHitTarget += SpellEffectFn(spell_dealer_xyexa_displaced_blastwave_selector::HandleHitTarget, EFFECT_0, SPELL_EFFECT_DUMMY);
+        OnEffectHit += SpellEffectFn(spell_dealer_xyexa_displaced_blastwave_selector::HandleHit, EFFECT_0, SPELL_EFFECT_DUMMY);
     }
 };
 
@@ -403,36 +426,12 @@ class spell_dealer_xyexa_localized_explosive_contrivance_aura : public AuraScrip
     }
 };
 
-// 342961 - Localized Explosive Contrivance
-class spell_dealer_xyexa_localized_explosive_contrivance_damage : public SpellScript
-{
-    bool Validate(SpellInfo const* /*spellInfo*/) override
-    {
-        return ValidateSpellInfo({ Spells::DisplacementTrapAreaTrigger, Spells::DisplacementTrapCharge });
-    }
-
-    void HandleHitTarget(SpellEffIndex /*effIndex*/) const
-    {
-        Unit* target = GetHitUnit();
-        if (!target->HasAura(Spells::DisplacementTrapCharge))
-        {
-            for (AreaTrigger* displacementTraps : target->GetAreaTriggers(Spells::DisplacementTrapAreaTrigger))
-                displacementTraps->Remove();
-        }
-    }
-
-    void Register() override
-    {
-        OnEffectHitTarget += SpellEffectFn(spell_dealer_xyexa_localized_explosive_contrivance_damage::HandleHitTarget, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
-    }
-};
-
 // 323687 - Arcane Lightning
 class spell_dealer_xyexa_arcane_lightning : public AuraScript
 {
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ Spells::ArcaneVulnerability, Spells::ArcaneLightningDamage, Spells::ArcaneLightningAllyLightning, Spells::ArcaneLightningPeriodicMarker });
+        return ValidateSpellInfo({ Spells::ArcaneVulnerability, Spells::ArcaneLightningDamage, Spells::ArcaneLightningAllyLightning, Spells::ArcaneLightningPeriodicMarker, Spells::ArcaneLightningAllySelector });
     }
 
     void HandlePeriodic(AuraEffect const* /*aurEff*/) const
@@ -443,7 +442,8 @@ class spell_dealer_xyexa_arcane_lightning : public AuraScript
 
     void OnRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/) const
     {
-        if (GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_DEATH && GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_EXPIRE)
+        Unit* caster = GetCaster();
+        if (!caster || !caster->IsAlive() || !caster->IsInCombat())
             return;
 
         Unit* target = GetTarget();
@@ -470,8 +470,7 @@ class spell_dealer_xyexa_arcane_lightning : public AuraScript
         if (!marked)
             return;
 
-        if (Unit* caster = GetCaster())
-            caster->CastSpell(marked, Spells::ArcaneLightningDamage, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
+        caster->CastSpell(marked, Spells::ArcaneLightningDamage, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
         target->CastSpell(marked, Spells::ArcaneLightningAllyLightning, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
         target->CastSpell(marked, Spells::ArcaneLightningPeriodicMarker, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
     }
@@ -505,6 +504,11 @@ class spell_dealer_xyexa_arcane_lightning_remove_marker : public SpellScript
 // 323690 - Arcane Lightning
 class spell_dealer_xyexa_arcane_lightning_ally_periodic_marker : public AuraScript
 {
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ Spells::ArcaneLightningAllySelector });
+    }
+
     void PeriodicTick(AuraEffect const* /*aurEff*/) const
     {
         Unit* target = GetTarget();
@@ -577,15 +581,42 @@ struct at_dealer_xyexa_displacement_trap : AreaTriggerAI
 {
     using AreaTriggerAI::AreaTriggerAI;
 
+    static constexpr uint32 ArmingTimeMs = 1600;
+
+    void OnUpdate(uint32 /*diff*/) override
+    {
+        if (_trapArmed || at->GetTimeSinceCreated() < ArmingTimeMs)
+            return;
+
+        _trapArmed = true;
+
+        for (ObjectGuid const& guid : at->GetInsideUnits())
+            if (Unit* unit = ObjectAccessor::GetUnit(*at, guid))
+                TrapUnit(unit);
+    }
+
     void OnUnitEnter(Unit* unit) override
+    {
+        if (_trapArmed)
+            TrapUnit(unit);
+    }
+
+    void TrapUnit(Unit* unit)
     {
         if (!unit->IsPlayer())
             return;
 
         unit->CastSpell(unit, Spells::DisplacementTrapVisual, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
-        unit->CastSpell(unit, Spells::DisplacementTrapCharge, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
+        unit->m_Events.AddEventAtOffset([unit]
+        {
+            if (unit->IsAlive())
+                unit->CastSpell(unit, Spells::DisplacementTrapCharge, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
+        }, 160ms);
         at->Remove();
     }
+
+private:
+    bool _trapArmed = false;
 };
 
 // 320230 - Explosive Contrivance
@@ -599,7 +630,7 @@ struct at_dealer_xyexa_explosive_contrivance : AreaTriggerAI
         if (!caster)
             return;
 
-        if (!unit->IsPlayer())
+        if (!unit->IsPlayer() || unit->HasAura(Spells::ContrivanceProtection))
             return;
 
         caster->CastSpell(unit, Spells::ExplosiveContrivanceDamage, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
@@ -617,7 +648,7 @@ struct at_dealer_xyexa_localized_explosive_contrivance : AreaTriggerAI
         if (!caster)
             return;
 
-        if (!unit->IsPlayer())
+        if (!unit->IsPlayer() || unit->HasAura(Spells::ContrivanceProtection))
             return;
 
         caster->CastSpell(unit, Spells::LocalizedExplosiveContrivanceDamage, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
@@ -629,7 +660,7 @@ void AddSC_boss_dealer_xyexa()
 {
     using namespace Scripts::Shadowlands::DeOtherSide::DealerXyexa;
 
-    RegisteDeOtherSideCreatureAI(boss_dealer_xyexa);
+    RegisterDeOtherSideCreatureAI(boss_dealer_xyexa);
 
     RegisterSpellScript(spell_dealer_xyexa_explosive_contrivance_energy_bar);
     RegisterSpellScript(spell_dealer_xyexa_displacement_trap_selector);
@@ -638,7 +669,6 @@ void AddSC_boss_dealer_xyexa()
     RegisterSpellScript(spell_dealer_xyexa_displaced_blastwave_selector);
     RegisterSpellScript(spell_dealer_xyexa_displaced_blastwave_summon);
     RegisterSpellAndAuraScriptPair(spell_dealer_xyexa_localized_explosive_contrivance, spell_dealer_xyexa_localized_explosive_contrivance_aura);
-    RegisterSpellScript(spell_dealer_xyexa_localized_explosive_contrivance_damage);
     RegisterSpellScript(spell_dealer_xyexa_arcane_lightning);
     RegisterSpellScript(spell_dealer_xyexa_arcane_lightning_remove_marker);
     RegisterSpellScript(spell_dealer_xyexa_arcane_lightning_ally_periodic_marker);

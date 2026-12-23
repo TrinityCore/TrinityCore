@@ -22,7 +22,7 @@
 
 BossBoundaryData const boundaries =
 {
-    { DATA_DEALER_XYEXA, new ZRangeBoundary(-49.0f, -40.0f) }
+    { DATA_DEALER_XYEXA, new ZRangeBoundary(-49.0f, -15.0f) }
 };
 
 static constexpr ObjectData creatureData[] =

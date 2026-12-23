@@ -53,6 +53,6 @@ inline AI* GetDeOtherSideAI(T* obj)
     return GetInstanceAI<AI>(obj, DOSScriptName);
 }
 
-#define RegisteDeOtherSideCreatureAI(ai_name) RegisterCreatureAIWithFactory(ai_name, GetDeOtherSideAI)
+#define RegisterDeOtherSideCreatureAI(ai_name) RegisterCreatureAIWithFactory(ai_name, GetDeOtherSideAI)
 
 #endif // _De_Other_Side_h__
