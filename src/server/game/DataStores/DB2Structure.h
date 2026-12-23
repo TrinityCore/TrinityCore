@@ -1502,6 +1502,41 @@ struct GossipNPCOptionEntry
     int32 GossipOptionID;
 };
 
+// structure for GroupFinderActivity.db2
+struct GroupFinderActivityEntry
+{
+    uint32 ID;
+    LocalizedString FullName;
+    LocalizedString ShortName;
+    uint8 GroupFinderCategoryID;
+    int8 OrderIndex;
+    uint16 GroupFinderActivityGrpID;
+    uint32 Flags;
+    uint16 MinGearLevelSuggestion;
+    int32 PlayerConditionID;
+    uint16 MapID;
+    uint8 DifficultyID;
+    uint16 AreaID;
+    uint8 MaxPlayers;
+    uint8 DisplayType;
+    int32 MinLevel;
+    int32 MaxLevel;
+    int32 MinLevelSuggestion;
+    int32 MaxLevelSuggestion;
+    int32 OverrideContentTuningID;
+    int32 MapChallengeModeID;
+};
+
+// structure for GroupFinderCategory.db2
+struct GroupFinderCategoryEntry
+{
+    uint32 ID;
+    LocalizedString Name;
+    LocalizedString Description;
+    int32 OrderIndex;
+    int32 Flags;
+};
+
 // structure for GuildColorBackground.db2
 struct GuildColorBackgroundEntry
 {
