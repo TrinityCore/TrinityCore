@@ -27,7 +27,7 @@ namespace WorldPackets
         class RecruitAFriendFailure final : public ServerPacket
         {
         public:
-            RecruitAFriendFailure() : ServerPacket(SMSG_RECRUIT_A_FRIEND_FAILURE, 1 + 4) { }
+            explicit RecruitAFriendFailure() : ServerPacket(SMSG_RECRUIT_A_FRIEND_FAILURE, 1 + 4) { }
 
             WorldPacket const* Write() override;
 

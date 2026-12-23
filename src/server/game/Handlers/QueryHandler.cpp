@@ -296,9 +296,15 @@ void WorldSession::HandleQuestPOIQuery(WorldPackets::Query::QuestPOIQuery& quest
     WorldPackets::Query::QuestPOIQueryResponse response;
 
     for (uint32 questId : questIds)
+    {
         if (_player->FindQuestSlot(questId) != MAX_QUEST_LOG_SIZE)
+        {
             if (QuestPOIData const* poiData = sObjectMgr->GetQuestPOIData(questId))
-                response.QuestPOIDataStats.push_back(poiData);
+                response.QuestPOIDataStats.emplace_back(poiData);
+            else
+                response.QuestPOIDataStats.emplace_back(questId);
+        }
+    }
 
     SendPacket(response.Write());
 }

@@ -423,12 +423,24 @@ WorldPacket const* QuestPOIQueryResponse::Write()
     _worldPacket << int32(QuestPOIDataStats.size());
     _worldPacket << int32(QuestPOIDataStats.size());
 
-    for (QuestPOIData const* questPOIData : QuestPOIDataStats)
+    for (auto const& questPOIData : QuestPOIDataStats)
     {
-        if (!questPOIData->QueryDataBuffer.empty())
-            _worldPacket.append(questPOIData->QueryDataBuffer.data(), questPOIData->QueryDataBuffer.size());
-        else
-            _worldPacket << *questPOIData;
+        std::visit([this]<typename BlobType>(BlobType questPOIData)
+        {
+            if constexpr (std::is_same_v<BlobType, QuestPOIData const*>)
+            {
+                if (!questPOIData->QueryDataBuffer.empty())
+                    _worldPacket.append(questPOIData->QueryDataBuffer.data(), questPOIData->QueryDataBuffer.size());
+                else
+                    _worldPacket << *questPOIData;
+            }
+            else
+            {
+                _worldPacket << uint32(questPOIData);   // quest ID
+                _worldPacket << uint32(0);              // blob count
+            }
+
+        }, questPOIData);
     }
 
     return &_worldPacket;
