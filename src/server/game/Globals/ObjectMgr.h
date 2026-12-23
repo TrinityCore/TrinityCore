@@ -801,25 +801,24 @@ struct QuestPOIBlobPoint
 
 struct QuestPOIBlobData
 {
-    int32 BlobIndex;
-    int32 ObjectiveIndex;
-    int32 QuestObjectiveID;
-    int32 QuestObjectID;
-    int32 MapID;
-    int32 UiMapID;
-    int32 Priority;
-    int32 Flags;
-    int32 WorldEffectID;
-    int32 PlayerConditionID;
-    int32 NavigationPlayerConditionID;
-    int32 SpawnTrackingID;
+    int32 BlobIndex = 0;
+    int32 ObjectiveIndex = 0;
+    int32 QuestObjectiveID = 0;
+    int32 QuestObjectID = 0;
+    int32 MapID = 0;
+    int32 UiMapID = 0;
+    int32 Priority = 0;
+    int32 Flags = 0;
+    int32 WorldEffectID = 0;
+    int32 PlayerConditionID = 0;
+    int32 NavigationPlayerConditionID = 0;
+    int32 SpawnTrackingID = 0;
     std::vector<QuestPOIBlobPoint> Points;
-    bool AlwaysAllowMergingBlobs;
+    bool AlwaysAllowMergingBlobs = false;
 
-    QuestPOIBlobData() : BlobIndex(0), ObjectiveIndex(0), QuestObjectiveID(0), QuestObjectID(0), MapID(0), UiMapID(0), Priority(0), Flags(0), WorldEffectID(0),
-        PlayerConditionID(0), NavigationPlayerConditionID(0), SpawnTrackingID(0), AlwaysAllowMergingBlobs(false) { }
+    QuestPOIBlobData() = default;
     QuestPOIBlobData(int32 blobIndex, int32 objectiveIndex, int32 questObjectiveID, int32 questObjectID, int32 mapID, int32 uiMapID, int32 priority,
-        int32 flags, int32 worldEffectID, int32 playerConditionID, int32 navigationPlayerConditionID, int32 spawnTrackingID, std::vector<QuestPOIBlobPoint> points,
+        int32 flags, int32 worldEffectID, int32 playerConditionID, int32 navigationPlayerConditionID, int32 spawnTrackingID, std::vector<QuestPOIBlobPoint>&& points,
         bool alwaysAllowMergingBlobs) : BlobIndex(blobIndex), ObjectiveIndex(objectiveIndex), QuestObjectiveID(questObjectiveID),
         QuestObjectID(questObjectID), MapID(mapID), UiMapID(uiMapID), Priority(priority), Flags(flags), WorldEffectID(worldEffectID),
         PlayerConditionID(playerConditionID), NavigationPlayerConditionID(navigationPlayerConditionID), SpawnTrackingID(spawnTrackingID), Points(std::move(points)),

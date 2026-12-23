@@ -8415,7 +8415,7 @@ void ObjectMgr::LoadQuestPOI()
         return;
     }
 
-    //                                                0        1    2  3  4
+    //                                                        0       1   2  3  4
     QueryResult pointsResult = WorldDatabase.Query("SELECT QuestID, Idx1, X, Y, Z FROM quest_poi_points ORDER BY QuestID DESC, Idx1, Idx2");
 
     std::unordered_map<int32, std::map<int32, std::vector<QuestPOIBlobPoint>>> allPoints;

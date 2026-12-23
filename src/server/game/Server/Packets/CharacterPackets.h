@@ -169,9 +169,9 @@ namespace WorldPackets
                 TaggedPosition<Position::XYZ> PreloadPos;
                 ObjectGuid GuildGUID;
                 uint32 Flags             = 0; ///< Character flag @see enum CharacterFlags
-                uint32 Flags2            = 0; ///< Character customization flags @see enum CharacterCustomizeFlags
-                uint32 Flags3            = 0; ///< Character flags 3 @todo research
-                uint32 Flags4            = 0; ///< Character flags 4 @todo research
+                uint32 Flags2            = 0; ///< Character flags 2 flags @see enum CharacterFlags2
+                uint32 Flags3            = 0; ///< Character flags 3 flags @see enum CharacterFlags3
+                uint32 Flags4            = 0; ///< Character flags 4 flags @see enum CharacterFlags4
                 bool FirstLogin      = false;
                 uint8 CantLoginReason    = 0;
                 Timestamp<> CreateTime;

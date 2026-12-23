@@ -360,7 +360,7 @@ namespace WorldPackets
 
             WorldPacket const* Write() override;
 
-            std::vector<QuestPOIData const*> QuestPOIDataStats;
+            std::vector<std::variant<QuestPOIData const*, uint32 /*questId, no blobs*/>> QuestPOIDataStats;
         };
 
         class QueryQuestCompletionNPCs final : public ClientPacket
