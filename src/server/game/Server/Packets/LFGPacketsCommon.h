@@ -30,7 +30,9 @@ namespace WorldPackets
         {
             None = 0,
             Battlegrounds = 1,
-            Lfg = 2
+            Lfg = 2,
+            PetBattle = 3,
+            Activity = 4
         };
 
         struct RideTicket
