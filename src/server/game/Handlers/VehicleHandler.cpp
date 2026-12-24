@@ -184,14 +184,13 @@ void WorldSession::HandleRequestVehicleExit(WorldPackets::Vehicle::RequestVehicl
 {
     if (Vehicle* vehicle = GetPlayer()->GetVehicle())
     {
-        auto itr = vehicle->GetSeatIteratorForPassenger(GetPlayer());
-        if (itr != vehicle->Seats.end())
+        if (VehicleSeatEntry const* seat = vehicle->GetSeatForPassenger(GetPlayer()))
         {
-            if (itr->second.SeatInfo->CanEnterOrExit())
+            if (seat->CanEnterOrExit())
                 GetPlayer()->ExitVehicle();
             else
                 TC_LOG_ERROR("network", "Player {} tried to exit vehicle, but seatflags {} (ID: {}) don't permit that.",
-                    GetPlayer()->GetGUID().ToString(), vehicle->GetVehicleInfo()->SeatID[itr->first], itr->second.SeatInfo->Flags);
+                    GetPlayer()->GetGUID().ToString(), seat->ID, seat->Flags);
         }
     }
 }

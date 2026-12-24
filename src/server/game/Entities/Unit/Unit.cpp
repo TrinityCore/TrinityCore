@@ -14147,13 +14147,13 @@ bool Unit::SetMoveCantSwim(bool cantSwim)
 
 void Unit::SendSetVehicleRecId(uint32 vehicleId)
 {
-    if (Player* player = ToPlayer())
+    if (Player* playerMover = GetPlayerMovingMe())
     {
         WorldPackets::Vehicle::MoveSetVehicleRecID moveSetVehicleRec;
         moveSetVehicleRec.MoverGUID = GetGUID();
         moveSetVehicleRec.SequenceIndex = m_movementCounter++;
         moveSetVehicleRec.VehicleRecID = vehicleId;
-        player->SendDirectMessage(moveSetVehicleRec.Write());
+        playerMover->SendDirectMessage(moveSetVehicleRec.Write());
     }
 
     WorldPackets::Vehicle::SetVehicleRecID setVehicleRec;
