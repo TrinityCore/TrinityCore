@@ -108,6 +108,7 @@
 #include "UpdateFieldFlags.h"
 #include "UpdateMask.h"
 #include "Util.h"
+#include "Vehicle.h"
 #include "VehiclePackets.h"
 #include "Weather.h"
 #include "WeatherMgr.h"
@@ -22334,6 +22335,24 @@ void Player::SendInitialPacketsAfterAddToMap()
         setCompoundState << uint16(SMSG_MOVE_SET_CAN_FLY);
         setCompoundState << GetPackGUID();
         setCompoundState << uint32(GetMovementCounterAndInc());
+    }
+
+    if (Vehicle const* vehicleKit = GetVehicleKit())
+    {
+        setCompoundState << uint8(2 + GetPackGUID().size() + 4 + 4);
+        setCompoundState << uint16(SMSG_FORCE_SET_VEHICLE_REC_ID);
+        setCompoundState << GetPackGUID();
+        setCompoundState << uint32(GetMovementCounterAndInc());
+        setCompoundState << int32(vehicleKit->GetVehicleInfo()->ID);
+
+        // SMSG_FORCE_SET_VEHICLE_REC_ID is not handled by client, we won't be expecting ACK
+        // It also cannot be immediately handled during login because control vehicle aura fails due to visibility
+        // HACK: just delay to next update
+        m_Events.AddEventAtOffset([this]
+        {
+            if (Vehicle const* vehicleKit = GetVehicleKit())
+                FinishVehicleKitChange(vehicleKit->GetVehicleInfo()->ID);
+        }, 0ms);
     }
 
     if (setCompoundState.size() > 4)

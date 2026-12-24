@@ -205,8 +205,5 @@ void WorldSession::HandleMoveSetVehicleRecAck(WorldPackets::Vehicle::MoveSetVehi
     if (expectedVehicleId != setVehicleRecIdAck.VehicleRecID)
         return;
 
-    WorldPackets::Vehicle::SetVehicleRecID setVehicleRec;
-    setVehicleRec.VehicleGUID = mover->GetGUID();
-    setVehicleRec.VehicleRecID = setVehicleRecIdAck.VehicleRecID;
-    mover->SendMessageToSet(setVehicleRec.Write(), _player);
+    mover->FinishVehicleKitChange(expectedVehicleId);
 }
