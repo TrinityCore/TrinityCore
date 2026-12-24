@@ -355,4 +355,21 @@ WorldPacket const* LFGTeleportDenied::Write()
 
     return &_worldPacket;
 }
+
+ByteBuffer& operator<<(ByteBuffer& data, LfgListBlacklistActivity const& activity)
+{
+    data << uint32(activity.ActivityID);
+    data << uint32(activity.Reason);
+
+    return data;
+}
+
+WorldPacket const* LfgListUpdateBlacklist::Write()
+{
+    _worldPacket << Size<uint32>(Blacklist);
+    for (LfgListBlacklistActivity const& activity : Blacklist)
+        _worldPacket << activity;
+
+    return &_worldPacket;
+}
 }

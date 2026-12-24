@@ -26,6 +26,7 @@
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "PremadeGroupsMgr.h"
 
 void WorldSession::HandleLfgJoinOpcode(WorldPackets::LFG::DFJoin& dfJoin)
 {
@@ -141,8 +142,11 @@ void WorldSession::HandleLfgListGetStatus(WorldPackets::LFG::LFGListGetStatus& /
 {
 }
 
-void WorldSession::HandleLfgRequestLFGListBlacklist(WorldPackets::LFG::LFGRequestLFGListBlacklist& /*lfgListGetStatus*/)
+void WorldSession::HandleLfgRequestLFGListBlacklist(WorldPackets::LFG::LFGRequestLFGListBlacklist& /*requestLfgListBlackList*/)
 {
+    WorldPackets::LFG::LfgListUpdateBlacklist updateBlacklist;
+    sPremadeGroupsMgr->BuildLfgListBlacklistForPlayer(updateBlacklist.Blacklist, _player);
+    SendPacket(updateBlacklist.Write());
 }
 
 void WorldSession::SendLfgPlayerLockInfo()

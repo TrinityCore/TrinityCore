@@ -101,6 +101,7 @@ enum LfgLockStatusType
     LFG_LOCKSTATUS_TOO_LOW_GEAR_SCORE            = 4,
     LFG_LOCKSTATUS_TOO_HIGH_GEAR_SCORE           = 5,
     LFG_LOCKSTATUS_RAID_LOCKED                   = 6,
+    LFG_LOCKSTATUS_FACTION_RESTRICTED            = 10,
     LFG_LOCKSTATUS_NO_SPEC                       = 14,
     LFG_LOCKSTATUS_HAS_RESTRICTION               = 15,
     LFG_LOCKSTATUS_ATTUNEMENT_TOO_LOW_LEVEL      = 1001,
@@ -108,7 +109,8 @@ enum LfgLockStatusType
     LFG_LOCKSTATUS_QUEST_NOT_COMPLETED           = 1022,
     LFG_LOCKSTATUS_MISSING_ITEM                  = 1025,
     LFG_LOCKSTATUS_NOT_IN_SEASON                 = 1031,
-    LFG_LOCKSTATUS_MISSING_ACHIEVEMENT           = 1034
+    LFG_LOCKSTATUS_MISSING_ACHIEVEMENT           = 1034,
+    LFG_LOCKSTATUS_FAILED_MODIFIER_TREE          = 1055
 };
 
 /// Answer state (Also used to check compatibilites)

@@ -411,6 +411,22 @@ namespace WorldPackets
 
             lfg::LfgTeleportResult Reason;
         };
+
+        struct LfgListBlacklistActivity
+        {
+            uint32 ActivityID = 0;
+            uint32 Reason = 0;
+        };
+
+        class LfgListUpdateBlacklist final : public ServerPacket
+        {
+        public:
+            LfgListUpdateBlacklist() : ServerPacket(SMSG_LFG_LIST_UPDATE_BLACKLIST, 800) { }
+
+            std::vector<LfgListBlacklistActivity> Blacklist;
+
+            WorldPacket const* Write() override;
+        };
     }
 }
 
