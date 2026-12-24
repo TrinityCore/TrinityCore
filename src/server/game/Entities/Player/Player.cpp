@@ -25177,6 +25177,12 @@ void Player::SendInitialPacketsAfterAddToMap()
     if (HasAuraType(SPELL_AURA_DISABLE_INERTIA))
         setCompoundState.StateChanges.emplace_back(SMSG_MOVE_DISABLE_INERTIA, m_movementCounter++);
 
+    if (Vehicle const* vehicleKit = GetVehicleKit())
+    {
+        WorldPackets::Movement::MoveStateChange& stateChange = setCompoundState.StateChanges.emplace_back(SMSG_MOVE_SET_VEHICLE_REC_ID, m_movementCounter++);
+        stateChange.VehicleRecID = vehicleKit->GetVehicleInfo()->ID;
+    }
+
     if (!setCompoundState.StateChanges.empty())
     {
         setCompoundState.MoverGUID = GetGUID();

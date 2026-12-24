@@ -198,8 +198,12 @@ void WorldSession::HandleRequestVehicleExit(WorldPackets::Vehicle::RequestVehicl
 void WorldSession::HandleMoveSetVehicleRecAck(WorldPackets::Vehicle::MoveSetVehicleRecIdAck& setVehicleRecIdAck)
 {
     Unit* mover = ValidateAndGetUnitBeingMoved(setVehicleRecIdAck.Data.Status.guid, setVehicleRecIdAck.GetOpcode(), true);
-    if (!mover)
+    if (!ValidateMovementInfo(mover, &setVehicleRecIdAck.Data.Status))
         return;
 
-    ValidateMovementInfo(mover, &setVehicleRecIdAck.Data.Status);
+    int32 expectedVehicleId = mover->GetVehicleKit() ? mover->GetVehicleKit()->GetVehicleInfo()->ID : 0;
+    if (expectedVehicleId != setVehicleRecIdAck.VehicleRecID)
+        return;
+
+    mover->FinishVehicleKitChange(expectedVehicleId);
 }
