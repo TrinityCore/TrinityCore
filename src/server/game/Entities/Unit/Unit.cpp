@@ -8334,15 +8334,7 @@ void Unit::Mount(uint32 mount, uint32 VehicleId, uint32 creatureEntry)
     {
         // mount as a vehicle
         if (VehicleId)
-        {
-            if (CreateVehicleKit(VehicleId, creatureEntry))
-            {
-                player->SendOnCancelExpectedVehicleRideAura();
-
-                // mounts can also have accessories
-                GetVehicleKit()->InstallAllAccessories(false);
-            }
-        }
+            CreateVehicleKit(VehicleId, creatureEntry, !IsInWorld());
 
         // disable pet controls
         player->DisablePetControlsOnMount(REACT_PASSIVE, COMMAND_FOLLOW);
@@ -10176,7 +10168,12 @@ void Unit::RemoveFromWorld()
             ai->OnDespawn();
 
         if (IsVehicle())
-            RemoveVehicleKit(true);
+        {
+            if (IsPlayer())
+                GetVehicleKit()->RemoveAllPassengers();
+            else
+                RemoveVehicleKit(true);
+        }
 
         RemoveCharmAuras();
         RemoveBindSightAuras();
@@ -12027,6 +12024,22 @@ void Unit::RemoveVehicleKit(bool onRemoveFromWorld /*= false*/)
     m_updateFlag.Vehicle = false;
     m_unitTypeMask &= ~UNIT_MASK_VEHICLE;
     RemoveNpcFlag(UNIT_NPC_FLAG_SPELLCLICK | UNIT_NPC_FLAG_PLAYER_VEHICLE);
+}
+
+void Unit::FinishVehicleKitChange(uint32 vehicleId)
+{
+    WorldPackets::Vehicle::SetVehicleRecID setVehicleRec;
+    setVehicleRec.VehicleGUID = GetGUID();
+    setVehicleRec.VehicleRecID = vehicleId;
+    SendMessageToSet(setVehicleRec.Write(), true);
+
+    if (vehicleId && IsPlayer())
+    {
+        ToPlayer()->SendOnCancelExpectedVehicleRideAura();
+
+        // mounts can also have accessories
+        GetVehicleKit()->InstallAllAccessories(false);
+    }
 }
 
 bool Unit::IsOnVehicle(Unit const* vehicle) const
@@ -13927,11 +13940,8 @@ void Unit::SendSetVehicleRecId(uint32 vehicleId)
         moveSetVehicleRec.VehicleRecID = vehicleId;
         playerMover->SendDirectMessage(moveSetVehicleRec.Write());
     }
-
-    WorldPackets::Vehicle::SetVehicleRecID setVehicleRec;
-    setVehicleRec.VehicleGUID = GetGUID();
-    setVehicleRec.VehicleRecID = vehicleId;
-    SendMessageToSet(setVehicleRec.Write(), true);
+    else
+        FinishVehicleKitChange(vehicleId);
 }
 
 void Unit::ApplyMovementForce(ObjectGuid id, Position origin, float magnitude, MovementForceType type, Position direction /*= {}*/, ObjectGuid transportGuid /*= ObjectGuid::Empty*/)
