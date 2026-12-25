@@ -1273,7 +1273,7 @@ void OpcodeTable::Initialize()
     /*0x476*/ DEFINE_HANDLER(CMSG_REQUEST_VEHICLE_EXIT,                    STATUS_LOGGEDIN, PROCESS_INPLACE,      &WorldSession::HandleRequestVehicleExit        );
     /*0x477*/ DEFINE_HANDLER(CMSG_REQUEST_VEHICLE_PREV_SEAT,               STATUS_LOGGEDIN, PROCESS_INPLACE,      &WorldSession::HandleRequestVehiclePrevSeat    );
     /*0x478*/ DEFINE_HANDLER(CMSG_REQUEST_VEHICLE_NEXT_SEAT,               STATUS_LOGGEDIN, PROCESS_INPLACE,      &WorldSession::HandleRequestVehicleNextSeat    );
-    /*0x479*/ DEFINE_HANDLER(CMSG_REQUEST_VEHICLE_SWITCH_SEAT,             STATUS_LOGGEDIN, PROCESS_INPLACE,      &WorldSession::HandleMoveChangeVehicleSeats    );
+    /*0x479*/ DEFINE_HANDLER(CMSG_REQUEST_VEHICLE_SWITCH_SEAT,             STATUS_LOGGEDIN, PROCESS_INPLACE,      &WorldSession::HandleRequestVehicleSwitchSeat  );
     /*0x47A*/ DEFINE_HANDLER(CMSG_PET_LEARN_TALENT,                        STATUS_LOGGEDIN, PROCESS_INPLACE,      &WorldSession::HandlePetLearnTalent            );
     /*0x47B*/ DEFINE_HANDLER(CMSG_PET_UNLEARN_TALENTS,                     STATUS_NEVER,    PROCESS_INPLACE,      &WorldSession::Handle_NULL                     );
     /*0x47C*/ DEFINE_SERVER_OPCODE_HANDLER(SMSG_SET_PHASE_SHIFT,           STATUS_NEVER);
