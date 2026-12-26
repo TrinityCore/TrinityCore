@@ -103,7 +103,10 @@ enum class GossipOptionNpc : uint8
     ItemUpgrade                     = 64,
     HouseFinder                     = 65,
     TieredEntrance                  = 66,
-    RewardsShop                     = 67,
+    PetUntrainer                    = 67,
+    TransmogOptIn                   = 68,
+    TransmogOptOut                  = 69,
+    RewardsShop                     = 70,
 
     Count
 };

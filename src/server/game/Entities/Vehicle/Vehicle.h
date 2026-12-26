@@ -63,7 +63,6 @@ class TC_GAME_API Vehicle final : public TransportBase
         bool IsVehicleInUse() const;
         bool IsControllableVehicle() const;
 
-        SeatMap::iterator GetSeatIteratorForPassenger(Unit* passenger);
         SeatMap Seats;                                      ///< The collection of all seats on the vehicle. Including vacant ones.
 
         VehicleSeatEntry const* GetSeatForPassenger(Unit const* passenger) const;
@@ -89,6 +88,7 @@ class TC_GAME_API Vehicle final : public TransportBase
             STATUS_UNINSTALLING,
         };
 
+        SeatMap::iterator GetSeatIteratorForPassenger(Unit* passenger);
         void InitMovementInfoForBase();
 
         ObjectGuid GetTransportGUID() const override { return GetBase()->GetGUID(); }

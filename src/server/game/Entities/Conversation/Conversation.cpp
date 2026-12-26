@@ -76,12 +76,8 @@ void Conversation::Update(uint32 diff)
     if (GetDuration() > Milliseconds(diff))
     {
         _duration -= Milliseconds(diff);
-        DoWithSuppressingObjectUpdates([&]()
-        {
-            // Only sent in CreateObject
-            ApplyModUpdateFieldValue(m_values.ModifyValue(&Conversation::m_conversationData).ModifyValue(&UF::ConversationData::Progress), int32(diff), true);
-            const_cast<UF::ConversationData&>(*m_conversationData).ClearChanged(&UF::ConversationData::Progress);
-        });
+        // Only sent in CreateObject
+        const_cast<uint32&>(*m_conversationData->Progress) += diff;
     }
     else
     {

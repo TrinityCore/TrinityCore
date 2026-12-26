@@ -771,7 +771,7 @@ struct npc_high_overlord_saurfang_icc : public ScriptedAI
                 case EVENT_INTRO_HORDE_8:
                     Talk(SAY_INTRO_HORDE_8);
                     GuardBroadcast(ACTION_CHARGE);
-                    me->GetMotionMaster()->MoveCharge(chargePos[0].GetPositionX(), chargePos[0].GetPositionY(), chargePos[0].GetPositionZ(), 8.5f, POINT_CHARGE);
+                    me->GetMotionMaster()->MoveCharge(POINT_CHARGE, chargePos[0], 12.0f);
                     break;
                 case EVENT_OUTRO_HORDE_2:   // say
                     if (Creature* deathbringer = ObjectAccessor::GetCreature(*me, _instance->GetGuidData(DATA_DEATHBRINGER_SAURFANG)))
@@ -921,7 +921,7 @@ struct npc_muradin_bronzebeard_icc : public ScriptedAI
                 case EVENT_INTRO_ALLIANCE_5:
                     Talk(SAY_INTRO_ALLIANCE_5);
                     GuardBroadcast(ACTION_CHARGE);
-                    me->GetMotionMaster()->MoveCharge(chargePos[0].GetPositionX(), chargePos[0].GetPositionY(), chargePos[0].GetPositionZ(), 8.5f, POINT_CHARGE);
+                    me->GetMotionMaster()->MoveCharge(POINT_CHARGE, chargePos[0], 12.0f);
                     break;
             }
         }
@@ -960,7 +960,7 @@ struct npc_saurfang_event : public ScriptedAI
     void DoAction(int32 action) override
     {
         if (action == ACTION_CHARGE && _index)
-            me->GetMotionMaster()->MoveCharge(chargePos[_index].GetPositionX(), chargePos[_index].GetPositionY(), chargePos[_index].GetPositionZ(), 13.0f, POINT_CHARGE);
+            me->GetMotionMaster()->MoveCharge(POINT_CHARGE, chargePos[_index], 20.0f);
         else if (action == ACTION_DESPAWN)
             me->DespawnOrUnsummon();
     }

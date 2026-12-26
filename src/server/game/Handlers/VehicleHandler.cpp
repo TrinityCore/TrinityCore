@@ -184,14 +184,13 @@ void WorldSession::HandleRequestVehicleExit(WorldPackets::Vehicle::RequestVehicl
 {
     if (Vehicle* vehicle = GetPlayer()->GetVehicle())
     {
-        auto itr = vehicle->GetSeatIteratorForPassenger(GetPlayer());
-        if (itr != vehicle->Seats.end())
+        if (VehicleSeatEntry const* seat = vehicle->GetSeatForPassenger(GetPlayer()))
         {
-            if (itr->second.SeatInfo->CanEnterOrExit())
+            if (seat->CanEnterOrExit())
                 GetPlayer()->ExitVehicle();
             else
                 TC_LOG_ERROR("network", "Player {} tried to exit vehicle, but seatflags {} (ID: {}) don't permit that.",
-                    GetPlayer()->GetGUID().ToString(), vehicle->GetVehicleInfo()->SeatID[itr->first], itr->second.SeatInfo->Flags);
+                    GetPlayer()->GetGUID().ToString(), seat->ID, seat->Flags);
         }
     }
 }
@@ -199,8 +198,12 @@ void WorldSession::HandleRequestVehicleExit(WorldPackets::Vehicle::RequestVehicl
 void WorldSession::HandleMoveSetVehicleRecAck(WorldPackets::Vehicle::MoveSetVehicleRecIdAck& setVehicleRecIdAck)
 {
     Unit* mover = ValidateAndGetUnitBeingMoved(setVehicleRecIdAck.Data.Status.guid, setVehicleRecIdAck.GetOpcode(), true);
-    if (!mover)
+    if (!ValidateMovementInfo(mover, &setVehicleRecIdAck.Data.Status))
         return;
 
-    ValidateMovementInfo(mover, &setVehicleRecIdAck.Data.Status);
+    int32 expectedVehicleId = mover->GetVehicleKit() ? mover->GetVehicleKit()->GetVehicleInfo()->ID : 0;
+    if (expectedVehicleId != setVehicleRecIdAck.VehicleRecID)
+        return;
+
+    mover->FinishVehicleKitChange(expectedVehicleId);
 }

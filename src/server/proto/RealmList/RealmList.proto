@@ -31,6 +31,7 @@ message ClientInformation {
   required string systemVersion = 12;
   required fixed32 platformType = 13;
   required fixed32 systemArch = 14;
+  optional fixed32 systemPlatformType = 15;
 }
 
 message RealmListTicketClientInformation {
@@ -64,6 +65,8 @@ message RealmEntry {
   required uint32 cfgLanguagesID = 10;
   required uint32 cfgContentSetID = 11;
   required float useBleepChance = 12;
+  optional int32 superDistrictID = 13;
+  optional int32 gameServiceRegionId = 14;
 }
 
 message RealmListUpdatePart {
@@ -121,4 +124,15 @@ message BleepProxy {
 
 message BleepProxyList {
   repeated BleepProxy proxies = 1;
+}
+
+message SuperDistrictEntry {
+  required int32 superDistrictID = 1;
+  required uint32 holdDownUntilTime = 2;
+  required bool disallowLogin = 3;
+  required bool noRealmsAvailable = 4;
+}
+
+message SuperDistrictList {
+  repeated SuperDistrictEntry superDistricts = 1;
 }

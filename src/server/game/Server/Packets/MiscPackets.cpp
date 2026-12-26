@@ -747,6 +747,7 @@ WorldPacket const* AccountMountUpdate::Write()
     for (auto const& [spellId, flags] : *Mounts)
     {
         _worldPacket << int32(spellId);
+        _worldPacket << uint64(0);      // SuperDistrictUnlockFlags (related to SuperDistrictSetCollection.db2)
         _worldPacket << Bits<4>(flags);
     }
 

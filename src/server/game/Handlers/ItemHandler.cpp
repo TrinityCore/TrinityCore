@@ -354,6 +354,9 @@ void WorldSession::HandleReadItem(WorldPackets::Item::ReadItem& readItem)
     {
         InventoryResult msg = _player->CanUseItem(item);
         if (msg == EQUIP_ERR_OK)
+            msg = _player->CanUseItems();
+
+        if (msg == EQUIP_ERR_OK)
         {
             WorldPackets::Item::ReadItemResultOK packet;
             packet.Item = item->GetGUID();
@@ -1142,16 +1145,19 @@ void WorldSession::HandleCancelTempEnchantmentOpcode(WorldPackets::Item::CancelT
     if (!Player::IsEquipmentPos(INVENTORY_SLOT_BAG_0, cancelTempEnchantment.Slot))
         return;
 
+    if (cancelTempEnchantment.EnchantSlot != TEMP_ENCHANTMENT_SLOT && cancelTempEnchantment.EnchantSlot != IMBUE_ENCHANTMENT_SLOT)
+        return;
+
     Item* item = GetPlayer()->GetItemByPos(INVENTORY_SLOT_BAG_0, cancelTempEnchantment.Slot);
 
     if (!item)
         return;
 
-    if (!item->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT))
+    if (!item->GetEnchantmentId(cancelTempEnchantment.EnchantSlot))
         return;
 
-    GetPlayer()->ApplyEnchantment(item, TEMP_ENCHANTMENT_SLOT, false);
-    item->ClearEnchantment(TEMP_ENCHANTMENT_SLOT);
+    GetPlayer()->ApplyEnchantment(item, cancelTempEnchantment.EnchantSlot, false);
+    item->ClearEnchantment(cancelTempEnchantment.EnchantSlot);
 }
 
 void WorldSession::HandleGetItemPurchaseData(WorldPackets::Item::GetItemPurchaseData& packet)
@@ -1190,8 +1196,14 @@ void WorldSession::HandleUseCritterItem(WorldPackets::Item::UseCritterItem& useC
     if (!item)
         return;
 
+    if (InventoryResult canUseItemsResult = _player->CanUseItems(); canUseItemsResult != EQUIP_ERR_OK)
+    {
+        _player->SendEquipError(canUseItemsResult, item);
+        return;
+    }
+
     for (ItemEffectEntry const* itemEffect : item->GetEffects())
-   {
+    {
         if (itemEffect->TriggerType != ITEM_SPELLTRIGGER_ON_LEARN)
             continue;
 

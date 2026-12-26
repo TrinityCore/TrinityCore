@@ -142,6 +142,14 @@ struct ParabolicInPlaceInitializer
     int32 time = minimal_duration;
 };
 
+struct ConstantInitializer
+{
+    inline int32 operator()(Spline<int32> const& /*s*/, int32 /*i*/) const
+    {
+        return minimal_duration;
+    }
+};
+
 struct CommonInitializer
 {
     float velocityInv;
@@ -167,7 +175,12 @@ void MoveSpline::init_spline(MoveSplineInitArgs const& args)
         spline.init_spline(args.path.data(), args.path.size(), mode, args.initialOrientation);
 
     // init spline timestamps
-    if (splineflags.Falling)
+    if (splineflags.TransportEnter || splineflags.TransportExit)
+    {
+        ConstantInitializer init;
+        spline.initLengths(init);
+    }
+    else if (splineflags.Falling)
     {
         FallInitializer init{ .start_elevation = spline.getPoint(spline.first()).z };
         spline.initLengths(init);

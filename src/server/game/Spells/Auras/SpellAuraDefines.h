@@ -19,7 +19,7 @@
 
 #include "Define.h"
 
-#define MAX_AURAS 300
+#define MAX_AURAS std::numeric_limits<uint16>::max()
 
 enum AURA_FLAGS
 {

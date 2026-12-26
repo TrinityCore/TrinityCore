@@ -150,6 +150,7 @@ ByteBuffer& operator<<(ByteBuffer& data, AuthSuccessInfo const& successInfo)
     for (CharacterTemplate const* characterTemplate : successInfo.Templates)
     {
         data << uint32(characterTemplate->TemplateSetId);
+        data << uint32(characterTemplate->Purpose);
         data << Size<uint32>(characterTemplate->Classes);
         for (CharacterTemplateClass const& templateClass : characterTemplate->Classes)
         {

@@ -5896,6 +5896,31 @@ SpellCastResult Spell::CheckCast(bool strict, int32* param1 /*= nullptr*/, int32
             }
         }
 
+        if (!m_spellInfo->HasAttribute(SPELL_ATTR12_ALLOW_DURING_SPELL_OVERRIDE) && unitCaster->IsPlayer())
+        {
+            if (OverrideSpellDataEntry const* overrideSpellData = sOverrideSpellDataStore.LookupEntry(unitCaster->ToPlayer()->GetOverrideSpellsId()))
+            {
+                if (!overrideSpellData->HasFlag(OverrideSpellDataFlags::CanCastSpells | OverrideSpellDataFlags::IsExtraBar))
+                {
+                    bool allowed = std::ranges::any_of(overrideSpellData->Spells, [this](uint32 spellId)
+                    {
+                        if (!spellId)
+                            return false;
+                        if (spellId == m_spellInfo->Id)
+                            return true;
+                        if (!m_originalCastId.IsEmpty() && spellId == m_originalCastId.GetEntry())
+                            return true;
+                        if (m_triggeredByAuraSpell && spellId == m_triggeredByAuraSpell->Id)
+                            return true;
+                        return false;
+                    });
+
+                    if (!allowed)
+                        return SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
+                }
+            }
+        }
+
         // Check vehicle flags
         if (!(_triggeredCastFlags & TRIGGERED_IGNORE_CASTER_MOUNTED_OR_ON_VEHICLE))
         {
@@ -6043,7 +6068,7 @@ SpellCastResult Spell::CheckCast(bool strict, int32* param1 /*= nullptr*/, int32
         uint32 zone, area;
         m_caster->GetZoneAndAreaId(zone, area);
 
-        SpellCastResult locRes = m_spellInfo->CheckLocation(m_caster->GetMapId(), zone, area, m_caster->ToPlayer());
+        SpellCastResult locRes = m_spellInfo->CheckLocation(m_caster->GetMapId(), m_caster->GetMap()->GetDifficultyID(), zone, area, m_caster->ToPlayer());
         if (locRes != SPELL_CAST_OK)
             return locRes;
     }
@@ -6072,6 +6097,11 @@ SpellCastResult Spell::CheckCast(bool strict, int32* param1 /*= nullptr*/, int32
                 return SPELL_FAILED_REQUIRES_SPELL_FOCUS;
         }
     }
+
+    if (m_spellInfo->MinFactionID && !IsTriggered())
+        if (Player const* playerCaster = m_caster->ToPlayer())
+            if (playerCaster->GetReputationRank(m_spellInfo->MinFactionID) < ReputationRank(m_spellInfo->MinReputation))
+                return SPELL_FAILED_REPUTATION;
 
     SpellCastResult castResult = SPELL_CAST_OK;
 
@@ -6538,6 +6568,10 @@ SpellCastResult Spell::CheckCast(bool strict, int32* param1 /*= nullptr*/, int32
 
                 if (target->HasSummonPending())
                     return SPELL_FAILED_SUMMON_PENDING;
+
+                for (AreaTableEntry const* area = sAreaTableStore.LookupEntry(m_caster->GetAreaId()); area; area = sAreaTableStore.LookupEntry(area->ParentAreaID))
+                    if (area->GetFlags().HasFlag(AreaFlags::NoPlayerSummoning))
+                        return SPELL_FAILED_NOT_HERE;
 
                 // check if our map is dungeon
                 if (InstanceMap const* map = m_caster->GetMap()->ToInstanceMap())

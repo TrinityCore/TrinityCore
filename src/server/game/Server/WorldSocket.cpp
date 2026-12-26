@@ -64,7 +64,7 @@ std::array<uint8, 32> const WorldSocket::EncryptionKeySeed = { 0x71, 0xC9, 0xED,
 
 WorldSocket::WorldSocket(Trinity::Net::IoContextTcpSocket&& socket) : BaseSocket(std::move(socket)),
     _type(CONNECTION_TYPE_REALM), _key(0), _serverChallenge(), _sessionKey(), _encryptKey(), _overSpeedPings(0),
-    _worldSession(nullptr), _authed(false), _canRequestHotfixes(true), _headerBuffer(sizeof(IncomingPacketHeader)), _sendBufferSize(4096), _compressionStream(nullptr)
+    _worldSession(nullptr), _authState(AuthState::None), _canRequestHotfixes(true), _headerBuffer(sizeof(IncomingPacketHeader)), _sendBufferSize(4096), _compressionStream(nullptr)
 {
 }
 
@@ -254,6 +254,7 @@ void WorldSocket::SendAuthSession()
     memcpy(challenge.DosChallenge.data(), Trinity::Crypto::GetRandomBytes<32>().data(), 32);
     challenge.DosZeroBits = 1;
 
+    _authState = AuthState::WaitingForClientAuth;
     SendPacketAndLogOpcode(*challenge.Write());
 }
 
@@ -332,7 +333,6 @@ void WorldSocket::SetWorldSession(WorldSession* session)
 {
     std::scoped_lock sessionGuard(_worldSessionLock);
     _worldSession = session;
-    _authed = true;
 }
 
 bool WorldSocket::ReadHeaderHandler()
@@ -616,10 +616,9 @@ WorldSocket::ReadDataHandlerResult WorldSocket::HandleAuthSession(WorldPacket&& 
 {
     LogOpcodeText(CMSG_AUTH_SESSION);
 
-    if (_authed)
+    if (_authState != AuthState::WaitingForClientAuth)
     {
-        std::scoped_lock guard(_worldSessionLock);
-        TC_LOG_ERROR("network", "WorldSocket::ProcessIncoming: received duplicate CMSG_AUTH_SESSION from {}", _worldSession->GetPlayerInfo());
+        TC_LOG_ERROR("network", "WorldSocket::ProcessIncoming: received unexpected CMSG_AUTH_SESSION from {}", GetRemoteIpAddress());
         return ReadDataHandlerResult::Error;
     }
 
@@ -845,7 +844,6 @@ void WorldSocket::HandleAuthSessionCallback(WorldPackets::Auth::AuthSession cons
     // At this point, we can safely hook a successful login
     sScriptMgr->OnAccountLogin(account.Game.Id);
 
-    _authed = true;
     _worldSession = new WorldSession(account.Game.Id, std::move(*joinTicket->mutable_gameaccount()), account.BattleNet.Id,
         std::move(account.BattleNet.Email), static_pointer_cast<WorldSocket>(shared_from_this()), account.Game.Security,
         account.Game.Expansion, mutetime, std::move(account.Game.OS), account.Game.TimezoneOffset, account.Game.Build, buildVariant,
@@ -855,7 +853,6 @@ void WorldSocket::HandleAuthSessionCallback(WorldPackets::Auth::AuthSession cons
     {
         LoadSessionPermissionsCallback(std::move(result));
     }));
-    AsyncRead(Trinity::Net::InvokeReadHandlerCallback<WorldSocket>{ .Socket = this });
 }
 
 void WorldSocket::LoadSessionPermissionsCallback(PreparedQueryResult result)
@@ -863,17 +860,18 @@ void WorldSocket::LoadSessionPermissionsCallback(PreparedQueryResult result)
     // RBAC must be loaded before adding session to check for skip queue permission
     _worldSession->GetRBACData()->LoadFromDBCallback(std::move(result));
 
+    _authState = AuthState::WaitingForClientEncryptionAck;
     SendPacketAndLogOpcode(*WorldPackets::Auth::EnterEncryptedMode(_encryptKey, true).Write());
+    AsyncRead(Trinity::Net::InvokeReadHandlerCallback<WorldSocket>{ .Socket = this });
 }
 
 WorldSocket::ReadDataHandlerResult WorldSocket::HandleAuthContinuedSession(WorldPacket&& packet)
 {
     LogOpcodeText(CMSG_AUTH_CONTINUED_SESSION);
 
-    if (_authed)
+    if (_authState != AuthState::WaitingForClientAuth)
     {
-        std::scoped_lock guard(_worldSessionLock);
-        TC_LOG_ERROR("network", "WorldSocket::ProcessIncoming: received duplicate CMSG_AUTH_CONTINUED_SESSION from {}", _worldSession->GetPlayerInfo());
+        TC_LOG_ERROR("network", "WorldSocket::ProcessIncoming: received unexpected CMSG_AUTH_CONTINUED_SESSION from {}", GetRemoteIpAddress());
         return ReadDataHandlerResult::Error;
     }
 
@@ -946,6 +944,7 @@ void WorldSocket::HandleAuthContinuedSessionCallback(WorldPackets::Auth::AuthCon
     // only first 32 bytes of the hmac are used
     memcpy(_encryptKey.data(), encryptKeyGen.GetDigest().data(), 32);
 
+    _authState = AuthState::WaitingForClientEncryptionAck;
     SendPacketAndLogOpcode(*WorldPackets::Auth::EnterEncryptedMode(_encryptKey, true).Write());
     AsyncRead(Trinity::Net::InvokeReadHandlerCallback<WorldSocket>{ .Socket = this });
 }
@@ -1036,6 +1035,13 @@ WorldSocket::ReadDataHandlerResult WorldSocket::HandleEnterEncryptedModeAck()
 {
     LogOpcodeText(CMSG_ENTER_ENCRYPTED_MODE_ACK);
 
+    if (_authState != AuthState::WaitingForClientEncryptionAck)
+    {
+        TC_LOG_ERROR("network", "WorldSocket::ReadDataHandler: received unexpected CMSG_ENTER_ENCRYPTED_MODE_ACK from {}", GetRemoteIpAddress());
+        return ReadDataHandlerResult::Error;
+    }
+
+    _authState = AuthState::Authed;
     _authCrypt.Init(_encryptKey);
     if (_type == CONNECTION_TYPE_REALM)
         sWorld->AddSession(_worldSession);

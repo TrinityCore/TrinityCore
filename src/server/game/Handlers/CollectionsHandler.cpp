@@ -18,6 +18,9 @@
 #include "WorldSession.h"
 #include "CollectionMgr.h"
 #include "CollectionPackets.h"
+#include "DB2Structure.h"
+#include "Item.h"
+#include "Player.h"
 
 void WorldSession::HandleCollectionItemSetFavorite(WorldPackets::Collections::CollectionItemSetFavorite& collectionItemSetFavorite)
 {
@@ -43,4 +46,49 @@ void WorldSession::HandleCollectionItemSetFavorite(WorldPackets::Collections::Co
         default:
             break;
     }
+}
+
+void WorldSession::HandleAddAccountCosmetic(WorldPackets::Collections::AddAccountCosmetic const& addAccountCosmetic)
+{
+    Item* cosmeticItem = _player->GetItemByGuid(addAccountCosmetic.ItemGUID);
+    if (!cosmeticItem)
+    {
+        _player->SendEquipError(EQUIP_ERR_ITEM_NOT_FOUND, nullptr, nullptr);
+        return;
+    }
+
+    if (InventoryResult canUseItemsResult = _player->CanUseItems(); canUseItemsResult != EQUIP_ERR_OK)
+    {
+        _player->SendEquipError(canUseItemsResult, cosmeticItem, nullptr);
+        return;
+    }
+
+    if (!Player::IsInventoryPos(cosmeticItem->GetBagSlot(), cosmeticItem->GetSlot()))
+    {
+        _player->SendEquipError(EQUIP_ERR_CLIENT_LOCKED_OUT, cosmeticItem, nullptr);
+        return;
+    }
+
+    ItemModifiedAppearanceEntry const* itemModifiedAppearance = cosmeticItem->GetItemModifiedAppearance();
+    if (!itemModifiedAppearance)
+    {
+        _player->SendEquipError(EQUIP_ERR_CLIENT_LOCKED_OUT, cosmeticItem, nullptr);
+        return;
+    }
+
+    if (!GetCollectionMgr()->CanAddAppearance(itemModifiedAppearance))
+    {
+        _player->SendEquipError(EQUIP_ERR_CLIENT_LOCKED_OUT, cosmeticItem, nullptr);
+        return;
+    }
+
+    if (!CollectionMgr::IsItemAppearanceCosmetic(itemModifiedAppearance))
+    {
+        _player->SendEquipError(EQUIP_ERR_CLIENT_LOCKED_OUT, cosmeticItem, nullptr);
+        return;
+    }
+
+    GetCollectionMgr()->AddItemAppearance(itemModifiedAppearance);
+
+    _player->DestroyItem(cosmeticItem->GetBagSlot(), cosmeticItem->GetSlot(), true);
 }

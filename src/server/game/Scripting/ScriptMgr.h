@@ -836,7 +836,7 @@ class TC_GAME_API GuildScript : public ScriptObject
         virtual void OnAddMember(Guild* guild, Player* player, uint8 plRank);
 
         // Called when a member is removed from the guild.
-        virtual void OnRemoveMember(Guild* guild, ObjectGuid guid, bool isDisbanding, bool isKicked);
+        virtual void OnRemoveMember(Guild* guild, Player* player, bool isDisbanding, bool isKicked);
 
         // Called when the guild MOTD (message of the day) changes.
         virtual void OnMOTDChanged(Guild* guild, std::string const& newMotd);
@@ -1259,7 +1259,7 @@ class TC_GAME_API ScriptMgr
     public: /* GuildScript */
 
         void OnGuildAddMember(Guild* guild, Player* player, uint8 plRank);
-        void OnGuildRemoveMember(Guild* guild, ObjectGuid guid, bool isDisbanding, bool isKicked);
+        void OnGuildRemoveMember(Guild* guild, Player* player, bool isDisbanding, bool isKicked);
         void OnGuildMOTDChanged(Guild* guild, const std::string& newMotd);
         void OnGuildInfoChanged(Guild* guild, const std::string& newInfo);
         void OnGuildCreate(Guild* guild, Player* leader, const std::string& name);

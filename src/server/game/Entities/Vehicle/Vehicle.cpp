@@ -874,6 +874,11 @@ bool VehicleJoinEvent::Execute(uint64, uint32)
         if (!veSeat->HasFlag(VEHICLE_SEAT_FLAG_B_KEEP_PET))
             player->UnsummonPetTemporaryIfAny();
 
+        if (!veSeat->HasFlag(VEHICLE_SEAT_FLAG_PASSENGER_MAY_SHAPESHIFT))
+            if (SpellShapeshiftFormEntry const* form = sSpellShapeshiftFormStore.LookupEntry(player->GetShapeshiftForm()))
+                if (!form->GetFlags().HasFlag(SpellShapeshiftFormFlags::Stance))
+                    player->RemoveAurasByType(SPELL_AURA_MOD_SHAPESHIFT);
+
         // This is not perfectly mirroring official behavior (aura removal is delayed, most likely on heartbeat)
         player->RemoveAurasWithInterruptFlags(SpellAuraInterruptFlags::Standing);
     }
@@ -908,14 +913,7 @@ bool VehicleJoinEvent::Execute(uint64, uint32)
     Passenger->SetControlled(true, UNIT_STATE_ROOT);         // SMSG_FORCE_ROOT - In some cases we send SMSG_SPLINE_MOVE_ROOT here (for creatures)
     // also adds MOVEMENTFLAG_ROOT
 
-    std::function<void(Movement::MoveSplineInit&)> initializer = [=](Movement::MoveSplineInit& init)
-    {
-        init.DisableTransportPathTransformations();
-        init.MoveTo(x, y, z, false, true);
-        init.SetFacing(o);
-        init.SetTransportEnter();
-    };
-    Passenger->GetMotionMaster()->LaunchMoveSpline(std::move(initializer), EVENT_VEHICLE_BOARD, MOTION_PRIORITY_HIGHEST);
+    Passenger->GetMotionMaster()->MoveEnterVehicle({ x, y, z, o });
 
     for (auto const& [guid, threatRef] : Passenger->GetThreatManager().GetThreatenedByMeList())
         threatRef->GetOwner()->GetThreatManager().AddThreat(Target->GetBase(), 0.0f, nullptr, true, true);

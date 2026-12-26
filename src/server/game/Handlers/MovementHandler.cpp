@@ -779,7 +779,16 @@ void WorldSession::HandleSetCollisionHeightAck(WorldPackets::Movement::MoveSetCo
     if (!mover)
         return;
 
-    ValidateMovementInfo(mover, &setCollisionHeightAck.Data.Status);
+    if (!ValidateMovementInfo(mover, &setCollisionHeightAck.Data.Status))
+        return;
+
+    setCollisionHeightAck.Data.Status.time = AdjustClientMovementTime(setCollisionHeightAck.Data.Status.time);
+
+    WorldPackets::Movement::MoveUpdateCollisionHeight updateCollisionHeight;
+    updateCollisionHeight.Status = &mover->m_movementInfo;
+    updateCollisionHeight.Height = setCollisionHeightAck.Height;
+    updateCollisionHeight.Scale = mover->GetObjectScale();
+    mover->SendMessageToSet(updateCollisionHeight.Write(), false);
 }
 
 void WorldSession::HandleMoveApplyMovementForceAck(WorldPackets::Movement::MoveApplyMovementForceAck& moveApplyMovementForceAck)

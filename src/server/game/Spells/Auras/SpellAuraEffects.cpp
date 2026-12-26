@@ -457,7 +457,7 @@ NonDefaultConstructible<pAuraEffectHandler> AuraEffectHandler[TOTAL_AURAS]=
     &AuraEffect::HandleNULL,                                      //385 SPELL_AURA_385
     &AuraEffect::HandleUnused,                                    //386 SPELL_AURA_386
     &AuraEffect::HandleUnused,                                    //387 SPELL_AURA_387
-    &AuraEffect::HandleNULL,                                      //388 SPELL_AURA_MOD_TAXI_FLIGHT_SPEED
+    &AuraEffect::HandleNoImmediateEffect,                         //388 SPELL_AURA_MOD_TAXI_FLIGHT_SPEED implemented in FlightPathMovementGenerator::DoReset
     &AuraEffect::HandleUnused,                                    //389 SPELL_AURA_389
     &AuraEffect::HandleUnused,                                    //390 SPELL_AURA_390
     &AuraEffect::HandleUnused,                                    //391 SPELL_AURA_391
@@ -5651,9 +5651,23 @@ void AuraEffect::HandleAuraOverrideSpells(AuraApplication const* aurApp, uint8 m
     {
         target->SetOverrideSpellsId(overrideId);
         if (OverrideSpellDataEntry const* overrideSpells = sOverrideSpellDataStore.LookupEntry(overrideId))
+        {
             for (uint8 i = 0; i < MAX_OVERRIDE_SPELL; ++i)
                 if (uint32 spellId = overrideSpells->Spells[i])
                     target->AddTemporarySpell(spellId);
+
+            if (!overrideSpells->HasFlag(OverrideSpellDataFlags::IsExtraBar))
+            {
+                if (!overrideSpells->HasFlag(OverrideSpellDataFlags::CanAutoAttack))
+                    target->AttackStop();
+
+                if (!overrideSpells->HasFlag(OverrideSpellDataFlags::CanCastSpells))
+                    for (CurrentSpellTypes i = CURRENT_GENERIC_SPELL; i < CURRENT_MAX_SPELL; i = CurrentSpellTypes(i + 1))
+                        if (Spell* currentSpell = target->GetCurrentSpell(i))
+                            if (!currentSpell->GetSpellInfo()->HasAttribute(SPELL_ATTR12_ALLOW_DURING_SPELL_OVERRIDE))
+                                target->InterruptSpell(i, false);
+            }
+        }
     }
     else
     {
@@ -6471,7 +6485,7 @@ void AuraEffect::HandleModRecoveryRateBySpellLabel(AuraApplication const* aurApp
     aurApp->GetTarget()->GetSpellHistory()->UpdateCooldownRecoveryRate([&](SpellHistory::CooldownEntry const& cooldown)
     {
         SpellInfo const* spellInfo = sSpellMgr->AssertSpellInfo(cooldown.SpellId, DIFFICULTY_NONE);
-        return spellInfo->HasLabel(GetMiscValue()) || (GetMiscValueB() && spellInfo->HasLabel(GetMiscValueB()));
+        return spellInfo->HasLabel(GetMiscValue()) && (!GetMiscValueB() || !spellInfo->HasLabel(GetMiscValueB()));
     }, rate, apply);
 }
 

@@ -595,6 +595,11 @@ void Unit::AtEndOfEncounter(EncounterType type)
 
         return false;
     }, true);
+
+    GetSpellHistory()->ResetCharges([](uint32 chargeCategoryId)
+    {
+        return sSpellCategoryStore.AssertEntry(chargeCategoryId)->GetFlags().HasFlag(SpellCategoryFlags::ResetChargesUponEndingEncounter);
+    });
 }
 
 void Unit::UpdateSplineMovement(uint32 t_diff)
@@ -8338,15 +8343,7 @@ void Unit::Mount(uint32 mount, uint32 VehicleId, uint32 creatureEntry)
     {
         // mount as a vehicle
         if (VehicleId)
-        {
-            if (CreateVehicleKit(VehicleId, creatureEntry))
-            {
-                player->SendOnCancelExpectedVehicleRideAura();
-
-                // mounts can also have accessories
-                GetVehicleKit()->InstallAllAccessories(false);
-            }
-        }
+            CreateVehicleKit(VehicleId, creatureEntry, !IsInWorld());
 
         // disable pet controls
         player->DisablePetControlsOnMount(REACT_PASSIVE, COMMAND_FOLLOW);
@@ -10356,7 +10353,12 @@ void Unit::RemoveFromWorld()
             ai->OnDespawn();
 
         if (IsVehicle())
-            RemoveVehicleKit(true);
+        {
+            if (IsPlayer())
+                GetVehicleKit()->RemoveAllPassengers();
+            else
+                RemoveVehicleKit(true);
+        }
 
         RemoveCharmAuras();
         RemoveBindSightAuras();
@@ -12230,6 +12232,22 @@ void Unit::RemoveVehicleKit(bool onRemoveFromWorld /*= false*/)
     RemoveNpcFlag(UNIT_NPC_FLAG_SPELLCLICK | UNIT_NPC_FLAG_PLAYER_VEHICLE);
 }
 
+void Unit::FinishVehicleKitChange(uint32 vehicleId)
+{
+    WorldPackets::Vehicle::SetVehicleRecID setVehicleRec;
+    setVehicleRec.VehicleGUID = GetGUID();
+    setVehicleRec.VehicleRecID = vehicleId;
+    SendMessageToSet(setVehicleRec.Write(), true);
+
+    if (vehicleId && IsPlayer())
+    {
+        ToPlayer()->SendOnCancelExpectedVehicleRideAura();
+
+        // mounts can also have accessories
+        GetVehicleKit()->InstallAllAccessories(false);
+    }
+}
+
 bool Unit::IsOnVehicle(Unit const* vehicle) const
 {
     return m_vehicle && m_vehicle == vehicle->GetVehicleKit();
@@ -13030,19 +13048,7 @@ void Unit::_ExitVehicle(Position const* exitPosition)
         }
     }
 
-    std::function<void(Movement::MoveSplineInit&)> initializer = [=, this, vehicleCollisionHeight = vehicle->GetBase()->GetCollisionHeight()](Movement::MoveSplineInit& init)
-    {
-        float height = pos.GetPositionZ() + vehicleCollisionHeight;
-
-        // Creatures without inhabit type air should begin falling after exiting the vehicle
-        if (GetTypeId() == TYPEID_UNIT && !CanFly() && height > GetMap()->GetWaterOrGroundLevel(GetPhaseShift(), pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ() + vehicleCollisionHeight, &height))
-            init.SetFall();
-
-        init.MoveTo(pos.GetPositionX(), pos.GetPositionY(), height, false);
-        init.SetFacing(pos.GetOrientation());
-        init.SetTransportExit();
-    };
-    GetMotionMaster()->LaunchMoveSpline(std::move(initializer), EVENT_VEHICLE_EXIT, MOTION_PRIORITY_HIGHEST);
+    GetMotionMaster()->MoveExitVehicle(pos, vehicle->GetBase());
 
     if (player)
         player->ResummonPetTemporaryUnSummonedIfAny();
@@ -14142,19 +14148,16 @@ bool Unit::SetMoveCantSwim(bool cantSwim)
 
 void Unit::SendSetVehicleRecId(uint32 vehicleId)
 {
-    if (Player* player = ToPlayer())
+    if (Player* playerMover = GetPlayerMovingMe())
     {
         WorldPackets::Vehicle::MoveSetVehicleRecID moveSetVehicleRec;
         moveSetVehicleRec.MoverGUID = GetGUID();
         moveSetVehicleRec.SequenceIndex = m_movementCounter++;
         moveSetVehicleRec.VehicleRecID = vehicleId;
-        player->SendDirectMessage(moveSetVehicleRec.Write());
+        playerMover->SendDirectMessage(moveSetVehicleRec.Write());
     }
-
-    WorldPackets::Vehicle::SetVehicleRecID setVehicleRec;
-    setVehicleRec.VehicleGUID = GetGUID();
-    setVehicleRec.VehicleRecID = vehicleId;
-    SendMessageToSet(setVehicleRec.Write(), true);
+    else
+        FinishVehicleKitChange(vehicleId);
 }
 
 void Unit::ApplyMovementForce(ObjectGuid id, Position origin, float magnitude, MovementForceType type, Position direction /*= {}*/, ObjectGuid transportGuid /*= ObjectGuid::Empty*/)

@@ -164,7 +164,16 @@ private:
 
     std::mutex _worldSessionLock;
     WorldSession* _worldSession;
-    bool _authed;
+
+    enum class AuthState : uint8
+    {
+        None,
+        WaitingForClientAuth,
+        WaitingForClientEncryptionAck,
+        Authed,
+    };
+
+    AuthState _authState;
     bool _canRequestHotfixes;
 
     MessageBuffer _headerBuffer;

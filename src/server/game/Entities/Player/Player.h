@@ -427,7 +427,7 @@ struct ActionButton
     }
 };
 
-#define MAX_ACTION_BUTTONS 180
+#define MAX_ACTION_BUTTONS 360
 
 typedef std::map<uint16, ActionButton> ActionButtonList;
 
@@ -697,7 +697,7 @@ enum PlayerSlots
     // first slot for item stored (in any way in player m_items data)
     PLAYER_SLOT_START           = 0,
     // last+1 slot for item stored (in any way in player m_items data)
-    PLAYER_SLOT_END             = 105,
+    PLAYER_SLOT_END             = 145,
     PLAYER_SLOTS_COUNT          = (PLAYER_SLOT_END - PLAYER_SLOT_START)
 };
 
@@ -772,49 +772,55 @@ enum InventoryPackSlots : uint8                             // 28 slots
     INVENTORY_SLOT_ITEM_END     = 63
 };
 
-enum BankBagSlots                                           // 6 slots
+enum BankBagSlots                                           // 9 slots
 {
     BANK_SLOT_BAG_START         = 63,
-    BANK_SLOT_BAG_END           = 69
+    BANK_SLOT_BAG_END           = 72
 };
 
 enum BuyBackSlots                                           // 12 slots
 {
     // stored in m_buybackitems
-    BUYBACK_SLOT_START          = 69,
-    BUYBACK_SLOT_END            = 81
+    BUYBACK_SLOT_START          = 72,
+    BUYBACK_SLOT_END            = 84
 };
 
 enum ChildEquipmentSlots
 {
-    CHILD_EQUIPMENT_SLOT_START   = 81,
-    CHILD_EQUIPMENT_SLOT_END     = 84,
+    CHILD_EQUIPMENT_SLOT_START   = 84,
+    CHILD_EQUIPMENT_SLOT_END     = 87,
 };
 
 enum EquipableSpellSlots
 {
-    EQUIPABLE_SPELL_OFFENSIVE_SLOT1 = 84,
-    EQUIPABLE_SPELL_OFFENSIVE_SLOT2 = 85,
-    EQUIPABLE_SPELL_OFFENSIVE_SLOT3 = 86,
-    EQUIPABLE_SPELL_OFFENSIVE_SLOT4 = 87,
-    EQUIPABLE_SPELL_UTILITY_SLOT1   = 88,
-    EQUIPABLE_SPELL_UTILITY_SLOT2   = 89,
-    EQUIPABLE_SPELL_UTILITY_SLOT3   = 90,
-    EQUIPABLE_SPELL_UTILITY_SLOT4   = 91,
-    EQUIPABLE_SPELL_DEFENSIVE_SLOT1 = 92,
-    EQUIPABLE_SPELL_DEFENSIVE_SLOT2 = 93,
-    EQUIPABLE_SPELL_DEFENSIVE_SLOT3 = 94,
-    EQUIPABLE_SPELL_DEFENSIVE_SLOT4 = 95,
-    EQUIPABLE_SPELL_WEAPON_SLOT1    = 96,
-    EQUIPABLE_SPELL_WEAPON_SLOT2    = 97,
-    EQUIPABLE_SPELL_WEAPON_SLOT3    = 98,
-    EQUIPABLE_SPELL_WEAPON_SLOT4    = 99,
+    EQUIPABLE_SPELL_OFFENSIVE_SLOT1 = 87,
+    EQUIPABLE_SPELL_OFFENSIVE_SLOT2 = 88,
+    EQUIPABLE_SPELL_OFFENSIVE_SLOT3 = 89,
+    EQUIPABLE_SPELL_OFFENSIVE_SLOT4 = 90,
+    EQUIPABLE_SPELL_UTILITY_SLOT1   = 91,
+    EQUIPABLE_SPELL_UTILITY_SLOT2   = 92,
+    EQUIPABLE_SPELL_UTILITY_SLOT3   = 93,
+    EQUIPABLE_SPELL_UTILITY_SLOT4   = 94,
+    EQUIPABLE_SPELL_DEFENSIVE_SLOT1 = 95,
+    EQUIPABLE_SPELL_DEFENSIVE_SLOT2 = 96,
+    EQUIPABLE_SPELL_DEFENSIVE_SLOT3 = 97,
+    EQUIPABLE_SPELL_DEFENSIVE_SLOT4 = 98,
+    EQUIPABLE_SPELL_WEAPON_SLOT1    = 99,
+    EQUIPABLE_SPELL_WEAPON_SLOT2    = 100,
+    EQUIPABLE_SPELL_WEAPON_SLOT3    = 101,
+    EQUIPABLE_SPELL_WEAPON_SLOT4    = 102,
 };
 
 enum AccountBankBagSlots
 {
-    ACCOUNT_BANK_SLOT_BAG_START = 100,
-    ACCOUNT_BANK_SLOT_BAG_END   = 105
+    ACCOUNT_BANK_SLOT_BAG_START = 103,
+    ACCOUNT_BANK_SLOT_BAG_END   = 112
+};
+
+enum KeyRingSlots : uint8                                   // 32 slots
+{
+    KEYRING_SLOT_START          = 112,
+    KEYRING_SLOT_END            = 144
 };
 
 struct ItemPosCount
@@ -1543,6 +1549,7 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         InventoryResult CanUnequipItems(uint32 item, uint32 count) const;
         InventoryResult CanUnequipItem(uint16 src, bool swap) const;
         InventoryResult CanBankItem(uint8 bag, uint8 slot, ItemPosCountVec& dest, Item* pItem, bool swap, bool not_loading = true, bool reagentBankOnly = false) const;
+        InventoryResult CanUseItems() const;
         InventoryResult CanUseItem(Item* pItem, bool not_loading = true) const;
         bool HasItemTotemCategory(uint32 TotemCategory) const;
         InventoryResult CanUseItem(ItemTemplate const* pItem, bool skipRequiredLevelCheck = false) const;
@@ -1961,6 +1968,7 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         void LearnQuestRewardedSpells(Quest const* quest);
         void AddTemporarySpell(uint32 spellId);
         void RemoveTemporarySpell(uint32 spellId);
+        int32 GetOverrideSpellsId() const { return m_activePlayerData->OverrideSpellsID; }
         void SetOverrideSpellsId(int32 overrideSpellsId) { SetUpdateFieldValue(m_values.ModifyValue(&Player::m_activePlayerData).ModifyValue(&UF::ActivePlayerData::OverrideSpellsID), overrideSpellsId);  }
         void AddOverrideSpell(uint32 overridenSpellId, uint32 newSpellId);
         void RemoveOverrideSpell(uint32 overridenSpellId, uint32 newSpellId);
@@ -2211,7 +2219,9 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         void CalculateMinMaxDamage(WeaponAttackType attType, bool normalized, bool addTotalPct, float& minDamage, float& maxDamage) const override;
 
         void RecalculateRating(CombatRating cr) { ApplyRatingMod(cr, 0, true);}
+        float GetMeleeCritFromAgility() const;
         void GetDodgeFromAgility(float &diminishing, float &nondiminishing) const;
+        float GetSpellCritFromIntellect() const;
         float GetRatingMultiplier(CombatRating cr) const;
         float GetRatingBonusValue(CombatRating cr) const;
         float ApplyRatingDiminishing(CombatRating cr, float bonusValue) const;
@@ -2241,7 +2251,7 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         void UpdatePowerRegen(Powers power);
         float GetPowerRegen(Powers power) const;
 
-        void SetPetSpellPower(uint32 spellPower) { SetUpdateFieldValue(m_values.ModifyValue(&Player::m_activePlayerData).ModifyValue(&UF::ActivePlayerData::PetSpellPower), spellPower); }
+        void SetPetSpellPower(uint32 spellPower) { SetUpdateFieldValue(m_values.ModifyValue(&Unit::m_unitData).ModifyValue(&UF::UnitData::PetSpellPower), spellPower); }
 
         ObjectGuid const& GetLootGUID() const { return m_playerData->LootTargetGUID; }
         void SetLootGUID(ObjectGuid const& guid) { SetUpdateFieldValue(m_values.ModifyValue(&Player::m_playerData).ModifyValue(&UF::PlayerData::LootTargetGUID), guid); }
@@ -2679,7 +2689,7 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         WorldLocation m_homebind;
         uint16 m_homebindAreaId;
 
-        uint8 GetStartLevel(uint8 race, uint8 playerClass, Optional<int32> characterTemplateId) const;
+        uint8 GetStartLevel(uint8 race, uint8 playerClass, int32 characterTemplateId) const;
         static uint64 GetStartMoney(uint8 race, uint8 playerClass);
 
         // currently visible objects at player client
