@@ -933,6 +933,8 @@ void GameEventMgr::LoadFromDB()
             TC_LOG_INFO("server.loading", ">> Loaded {} pools for game events in {} ms.", count, GetMSTimeDiffToNow(oldMSTime));
         }
     }
+
+    LoadSeasonInfo();
 }
 
 uint64 GameEventMgr::GetNPCFlag(Creature* cr)
@@ -984,29 +986,129 @@ uint32 GameEventMgr::StartSystem()                           // return the next 
     return delay;
 }
 
-void GameEventMgr::StartArenaSeason()
+void GameEventMgr::LoadSeasonInfo()
 {
-    uint8 season = sWorld->getIntConfig(CONFIG_ARENA_SEASON_ID);
-    QueryResult result = WorldDatabase.PQuery("SELECT eventEntry FROM game_event_arena_seasons WHERE season = '{}'", season);
+    uint32 oldMSTime = getMSTime();
+
+    for (SeasonData& data : _seasons)
+        data = { };
+
+    //                                               0           1         2           3                          4
+    QueryResult result = WorldDatabase.Query("SELECT SeasonType, SeasonId, EventEntry, UNIX_TIMESTAMP(StartTime), UNIX_TIMESTAMP(EndTime) FROM game_event_season_info");
 
     if (!result)
     {
-        TC_LOG_ERROR("gameevent", "ArenaSeason ({}) must be an existing Arena Season.", season);
+        TC_LOG_INFO("server.loading", ">> Loaded 0 season infos. DB table `game_event_season_info` is empty.");
         return;
     }
 
-    Field* fields = result->Fetch();
-    uint16 eventId = fields[0].GetUInt8();
-
-    if (eventId >= mGameEvent.size())
+    uint32 count = 0;
+    do
     {
-        TC_LOG_ERROR("gameevent", "EventEntry {} for ArenaSeason ({}) does not exist.", eventId, season);
-        return;
+        Field* fields = result->Fetch();
+
+        uint8 type = fields[0].GetUInt8();
+        if (type >= AsUnderlyingType(GameEventSeasonType::Max))
+        {
+            TC_LOG_ERROR("sql.sql", "Table `game_event_season_info` has season with invalid SeasonType ({}), skipped.", type);
+            continue;
+        }
+
+        GameEventSeasonInfo season;
+        season.SeasonId = fields[1].GetUInt32();
+        season.EventEntry = fields[2].GetUInt8();
+        season.StartTime = fields[3].GetInt64();
+        season.EndTime = fields[4].IsNull() ? 0 : fields[4].GetInt64();
+
+        if (season.EventEntry && (season.EventEntry >= mGameEvent.size() || !mGameEvent[season.EventEntry].isValid()))
+        {
+            TC_LOG_ERROR("sql.sql", "Table `game_event_season_info` has season {} (type {}) with non-existing EventEntry ({}), event will not be started.",
+                season.SeasonId, type, season.EventEntry);
+            season.EventEntry = 0;
+        }
+
+        if (season.EndTime && season.EndTime <= season.StartTime)
+        {
+            TC_LOG_ERROR("sql.sql", "Table `game_event_season_info` has season {} (type {}) with EndTime not after StartTime, skipped.", season.SeasonId, type);
+            continue;
+        }
+
+        _seasons[type].Seasons.push_back(season);
+        ++count;
+    } while (result->NextRow());
+
+    for (SeasonData& data : _seasons)
+        std::ranges::sort(data.Seasons, {}, &GameEventSeasonInfo::StartTime);
+
+    TC_LOG_INFO("server.loading", ">> Loaded {} season infos in {} ms", count, GetMSTimeDiffToNow(oldMSTime));
+}
+
+uint32 GameEventMgr::UpdateSeasons()
+{
+    time_t now = GameTime::GetGameTime();
+    uint32 nextSwitch = max_ge_check_delay;
+
+    for (uint8 type = 0; type < _seasons.size(); ++type)
+    {
+        SeasonData& data = _seasons[type];
+        GameEventSeasonInfo const* current = nullptr;
+        for (GameEventSeasonInfo const& season : data.Seasons)
+        {
+            if (season.StartTime > now)
+            {
+                nextSwitch = std::min<uint32>(nextSwitch, uint32(season.StartTime - now));
+                continue;
+            }
+
+            if (season.EndTime && season.EndTime <= now)
+                continue;
+
+            current = &season;
+            if (season.EndTime)
+                nextSwitch = std::min<uint32>(nextSwitch, uint32(season.EndTime - now));
+        }
+
+        GameEventSeasonInfo const* previous = nullptr;
+        for (GameEventSeasonInfo const& season : data.Seasons)
+        {
+            if (season.StartTime > now || &season == current)
+                continue;
+
+            if (current && season.StartTime > current->StartTime)
+                continue;
+
+            previous = &season;
+        }
+
+        uint32 currentSeasonId = current ? current->SeasonId : 0;
+        uint32 previousSeasonId = previous ? previous->SeasonId : 0;
+        uint16 currentEventEntry = current ? current->EventEntry : 0;
+
+        if (data.CurrentSeasonId == currentSeasonId && data.CurrentEventEntry == currentEventEntry
+            && data.PreviousSeasonId == previousSeasonId && isSystemInit)
+            continue;
+
+        if (data.CurrentEventEntry && data.CurrentEventEntry != currentEventEntry && IsActiveEvent(data.CurrentEventEntry))
+            StopEvent(data.CurrentEventEntry, true);
+
+        if (currentEventEntry && !IsActiveEvent(currentEventEntry))
+        {
+            StartEvent(currentEventEntry, true);
+            TC_LOG_INFO("gameevent", "Season {} (type {}) started, game event {} activated.", currentSeasonId, type, currentEventEntry);
+        }
+
+        data.CurrentSeasonId = currentSeasonId;
+        data.PreviousSeasonId = previousSeasonId;
+        data.CurrentEventEntry = currentEventEntry;
+
+        if (GameEventSeasonType(type) == GameEventSeasonType::Arena)
+        {
+            WorldStateMgr::SetValue(WS_CURRENT_PVP_SEASON_ID, currentSeasonId, false, nullptr);
+            WorldStateMgr::SetValue(WS_PREVIOUS_PVP_SEASON_ID, previousSeasonId, false, nullptr);
+        }
     }
 
-    StartEvent(eventId, true);
-    TC_LOG_INFO("gameevent", "Arena Season {} started...", season);
-
+    return nextSwitch;
 }
 
 uint32 GameEventMgr::Update()                               // return the next event delay in ms
@@ -1075,6 +1177,9 @@ uint32 GameEventMgr::Update()                               // return the next e
             nextEventDelay = 0;
     for (std::set<uint16>::iterator itr = deactivate.begin(); itr != deactivate.end(); ++itr)
         StopEvent(*itr);
+
+    nextEventDelay = std::min(nextEventDelay, UpdateSeasons());
+
     TC_LOG_INFO("gameevent", "Next game event check in {} seconds.", nextEventDelay + 1);
     return (nextEventDelay + 1) * IN_MILLISECONDS;           // Add 1 second to be sure event has started/stopped at next call
 }
