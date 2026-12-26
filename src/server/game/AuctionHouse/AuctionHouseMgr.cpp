@@ -762,7 +762,7 @@ void AuctionHouseObject::BuildListAuctionItems(WorldPackets::AuctionHouse::Aucti
                 continue;
         }
 
-        if (quality != -1 && proto->GetQuality() != ItemQualities(quality))
+        if (quality != -1 && proto->GetQuality() != uint32(quality))
             continue;
 
         if (levelmin != 0 && (proto->GetRequiredLevel() < levelmin || (levelmax != 0 && proto->GetRequiredLevel() > levelmax)))
