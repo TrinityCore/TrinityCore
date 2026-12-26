@@ -116,7 +116,6 @@ struct boss_gruul_brf : public BossAI
     void EnterEvadeMode(EvadeReason /*why*/) override
     {
         instance->SendEncounterUnit(ENCOUNTER_FRAME_DISENGAGE, me);
-        Talk(Texts::Wipe);
         _EnterEvadeMode();
         _DespawnAtEvade();
         RemoveAreaTriggers();
