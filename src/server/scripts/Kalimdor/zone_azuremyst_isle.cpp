@@ -362,6 +362,7 @@ public:
             if (quest->GetQuestId() == QUEST_A_CRY_FOR_HELP)
             {
                 _player = player->GetGUID();
+                _quest = quest;
                 _events.ScheduleEvent(EVENT_ACCEPT_QUEST, 2s);
             }
         }
@@ -406,7 +407,8 @@ public:
                         if (Player* player = ObjectAccessor::GetPlayer(*me, _player))
                         {
                             LoadPath(PATH_ESCORT_MAGWIN);
-                            EscortAI::Start(true, player->GetGUID());
+                            // pass the quest so it fails if Magwin dies, instead of staying "in progress"
+                            EscortAI::Start(true, player->GetGUID(), _quest);
                         }
                         _events.ScheduleEvent(EVENT_STAND, 2s);
                         break;
@@ -431,6 +433,7 @@ public:
     private:
         EventMap _events;
         ObjectGuid _player;
+        Quest const* _quest = nullptr;
     };
 
     CreatureAI* GetAI(Creature* creature) const override
