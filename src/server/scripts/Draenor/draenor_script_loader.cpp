@@ -25,6 +25,10 @@ void AddSC_garrison_generic();
 void AddSC_instance_auchindoun();
 void AddSC_auchindoun();
 
+// Blackrock Foundry
+void AddSC_instance_blackrock_foundry();
+void AddSC_boss_gruul_brf();
+
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
 void AddDraenorScripts()
@@ -37,4 +41,8 @@ void AddDraenorScripts()
     // Auchindoun
     AddSC_instance_auchindoun();
     AddSC_auchindoun();
+
+    // Blackrock Foundry
+    AddSC_instance_blackrock_foundry();
+    AddSC_boss_gruul_brf();
 }
