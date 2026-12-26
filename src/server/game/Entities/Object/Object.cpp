@@ -452,7 +452,7 @@ void Object::BuildMovementUpdate(ByteBuffer* data, CreateObjectBits flags, Playe
     {
         Unit const* unit = ToUnit();
         *data << uint32(unit->GetVehicleKit()->GetVehicleInfo()->ID);   // RecID
-        *data << float(unit->GetOrientation());                         // InitialRawFacing
+        *data << float(!unit->GetTransGUID().IsEmpty() ? unit->GetTransOffsetO() : unit->GetOrientation()); // InitialRawFacing
     }
 
     if (flags.AnimKit)
