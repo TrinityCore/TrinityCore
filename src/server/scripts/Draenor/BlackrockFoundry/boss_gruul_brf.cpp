@@ -113,12 +113,6 @@ struct boss_gruul_brf : public BossAI
         RemoveAreaTriggers();
     }
 
-    void OnSpellCast(SpellInfo const* spellInfo) override
-    {
-        if (spellInfo->Id == Spells::PetrifyingSlamArea)
-            Talk(Texts::PetrifyingSlam);
-    }
-
     void EnterEvadeMode(EvadeReason /*why*/) override
     {
         instance->SendEncounterUnit(ENCOUNTER_FRAME_DISENGAGE, me);
@@ -139,7 +133,10 @@ struct boss_gruul_brf : public BossAI
     void OnSpellCast(SpellInfo const* spellInfo) override
     {
         if (spellInfo->Id == Spells::PetrifyingSlamArea)
+        {
+            Talk(Texts::PetrifyingSlam);
             DoCastSelf(Spells::PetrifyingSlamDummy, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
+        }
     }
 
     void SpellHit(WorldObject* /*caster*/, SpellInfo const* spellInfo) override
@@ -341,7 +338,7 @@ class spell_gruul_inferno_slice : public SpellScript
 
         if (caster->GetMap()->IsMythic() && GetUnitTargetCountForEffect(EFFECT_0) < 4)
             caster->ModifyPower(caster->GetPowerType(), 50);
-    }   
+    }
 
     void Register() override
     {
