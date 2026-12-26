@@ -1071,6 +1071,37 @@ void MotionMaster::MoveFace(WorldObject const* object, uint32 id /*= EVENT_FACE*
     Add(new ImmediateMovementGenerator(std::move(initializer), FACE_MOTION_TYPE, id));
 }
 
+void MotionMaster::MoveEnterVehicle(Position const& pos)
+{
+    std::function<void(Movement::MoveSplineInit&)> initializer = [=](Movement::MoveSplineInit& init)
+    {
+        init.DisableTransportPathTransformations();
+        init.MoveTo(PositionToVector3(pos), false, true);
+        init.SetFacing(pos.GetOrientation());
+        init.SetTransportEnter();
+    };
+
+    Add(new ImmediateMovementGenerator(std::move(initializer), EFFECT_MOTION_TYPE, EVENT_VEHICLE_BOARD));
+}
+
+void MotionMaster::MoveExitVehicle(Position const& pos, Unit const* vehicle)
+{
+    std::function<void(Movement::MoveSplineInit&)> initializer = [=, owner = _owner, vehicleCollisionHeight = vehicle->GetCollisionHeight()](Movement::MoveSplineInit& init)
+    {
+        float height = pos.GetPositionZ() + vehicleCollisionHeight;
+
+        // Creatures without inhabit type air should begin falling after exiting the vehicle
+        if (owner->GetTypeId() == TYPEID_UNIT && !owner->CanFly() && height > owner->GetMap()->GetWaterOrGroundLevel(owner->GetPhaseMask(), pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ() + vehicleCollisionHeight, &height))
+            init.SetFall();
+
+        init.MoveTo(pos.GetPositionX(), pos.GetPositionY(), height, false);
+        init.SetFacing(pos.GetOrientation());
+        init.SetTransportExit();
+    };
+
+    Add(new ImmediateMovementGenerator(std::move(initializer), EFFECT_MOTION_TYPE, EVENT_VEHICLE_EXIT));
+}
+
 void MotionMaster::LaunchMoveSpline(std::function<void(Movement::MoveSplineInit& init)>&& initializer, uint32 id/*= 0*/, MovementGeneratorPriority priority/* = MOTION_PRIORITY_NORMAL*/, MovementGeneratorType type/*= EFFECT_MOTION_TYPE*/)
 {
     if (IsInvalidMovementGeneratorType(type))
