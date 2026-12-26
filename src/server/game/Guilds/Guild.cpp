@@ -2986,13 +2986,14 @@ bool Guild::DeleteMember(CharacterDatabaseTransaction trans, ObjectGuid guid, bo
             SendEventPlayerLeft(oldLeader);
         }
     }
+    Player* player = ObjectAccessor::FindConnectedPlayer(guid);
+
     // Call script on remove before member is actually removed from guild (and database)
-    sScriptMgr->OnGuildRemoveMember(this, guid, isDisbanding, isKicked);
+    sScriptMgr->OnGuildRemoveMember(this, player, isDisbanding, isKicked);
 
     m_members.erase(guid);
 
     // If player not online data in data field will be loaded from guild tabs no need to update it !!
-    Player* player = ObjectAccessor::FindConnectedPlayer(guid);
     if (player)
     {
         player->SetInGuild(UI64LIT(0));
