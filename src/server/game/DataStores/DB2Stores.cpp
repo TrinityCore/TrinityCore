@@ -3059,7 +3059,7 @@ SkillRaceClassInfoEntry const* DB2Manager::GetSkillRaceClassInfo(uint32 skill, u
 
 std::span<SkillRaceClassInfoEntry const* const> DB2Manager::GetSkillRaceClassInfo(uint32 skill) const
 {
-    auto subrange = std::ranges::equal_range(_skillRaceClassInfoBySkill, skill, {}, &SkillRaceClassInfoEntry::SkillID);
+    auto subrange = std::ranges::equal_range(_skillRaceClassInfoBySkill, skill, std::ranges::less(), &SkillRaceClassInfoEntry::SkillID);
     return { subrange.begin(), subrange.end() };
 }
 
