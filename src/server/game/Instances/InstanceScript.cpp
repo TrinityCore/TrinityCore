@@ -755,7 +755,7 @@ void InstanceScript::UpdateEncounterState(EncounterCreditType type, uint32 credi
         }
     }
 
-    // spell credits are given after the boss state was saved
+    // spell credits can be given after the boss state was saved
     if (completedEncounters != oldCompletedEncounters)
         SaveToDB();
 
