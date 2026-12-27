@@ -28,6 +28,7 @@
 #include "SharedDefines.h"
 #include "UnitDefines.h"
 #include <array>
+#include <variant>
 
 class Player;
 struct QuestPOIData;

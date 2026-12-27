@@ -1009,7 +1009,7 @@ WorldPacket const* WorldPackets::Movement::ResumeToken::Write()
     return &_worldPacket;
 }
 
-ByteBuffer& operator<<(ByteBuffer& data, WorldPackets::Movement::MoveSetCompoundState::MoveStateChange const& stateChange)
+ByteBuffer& operator<<(ByteBuffer& data, WorldPackets::Movement::MoveStateChange const& stateChange)
 {
     data << uint32(stateChange.MessageID);
     data << uint32(stateChange.SequenceIndex);
