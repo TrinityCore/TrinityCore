@@ -334,7 +334,6 @@ typedef std::array<std::vector<Trinity::wregex>, TOTAL_LOCALES + 1> NameValidati
 typedef std::unordered_map<uint32, std::vector<uint32>> PhaseGroupContainer;
 typedef std::array<PowerTypeEntry const*, MAX_POWERS> PowerTypesContainer;
 typedef std::unordered_map<uint32, std::pair<std::vector<QuestPackageItemEntry const*>, std::vector<QuestPackageItemEntry const*>>> QuestPackageItemContainer;
-typedef std::unordered_multimap<uint32, SkillRaceClassInfoEntry const*> SkillRaceClassInfoContainer;
 typedef std::unordered_map<uint32, std::vector<SpellPowerEntry const*>> SpellPowerContainer;
 typedef std::unordered_map<uint32, std::unordered_map<uint32, std::vector<SpellPowerEntry const*>>> SpellPowerDifficultyContainer;
 typedef std::unordered_map<uint32, std::vector<SpellProcsPerMinuteModEntry const*>> SpellProcsPerMinuteModContainer;
@@ -416,7 +415,7 @@ namespace
     std::unordered_map<uint32, std::vector<RewardPackXItemEntry const*>> _rewardPackItems;
     std::unordered_map<uint32, std::vector<SkillLineEntry const*>> _skillLinesByParentSkillLine;
     std::unordered_map<uint32, std::vector<SkillLineAbilityEntry const*>> _skillLineAbilitiesBySkillupSkill;
-    SkillRaceClassInfoContainer _skillRaceClassInfoBySkill;
+    std::vector<SkillRaceClassInfoEntry const*> _skillRaceClassInfoBySkill;
     std::unordered_set<uint8> _spellFamilyNames;
     SpellProcsPerMinuteModContainer _spellProcsPerMinuteMods;
     std::unordered_map<int32, std::vector<SpellVisualMissileEntry const*>> _spellVisualMissilesBySet;
@@ -1218,7 +1217,10 @@ void DB2Manager::IndexLoadedStores()
 
     for (SkillRaceClassInfoEntry const* entry : sSkillRaceClassInfoStore)
         if (sSkillLineStore.LookupEntry(entry->SkillID))
-            _skillRaceClassInfoBySkill.insert(SkillRaceClassInfoContainer::value_type(entry->SkillID, entry));
+            _skillRaceClassInfoBySkill.push_back(entry);
+
+    std::ranges::sort(_skillRaceClassInfoBySkill, std::ranges::less(),
+        [](SkillRaceClassInfoEntry const* entry) { return std::pair(entry->SkillID, entry->ID); });
 
     for (SpellClassOptionsEntry const* classOption : sSpellClassOptionsStore)
         _spellFamilyNames.insert(classOption->SpellClassSet);
@@ -2400,7 +2402,7 @@ std::vector<SkillLineAbilityEntry const*> const* DB2Manager::GetSkillLineAbiliti
 
 SkillRaceClassInfoEntry const* DB2Manager::GetSkillRaceClassInfo(uint32 skill, uint8 race, uint8 class_) const
 {
-    for (auto&& [_, skllRaceClassInfo] : Trinity::Containers::MapEqualRange(_skillRaceClassInfoBySkill, skill))
+    for (SkillRaceClassInfoEntry const* skllRaceClassInfo : GetSkillRaceClassInfo(skill))
     {
         if (!skllRaceClassInfo->RaceMask.IsEmpty() && !(skllRaceClassInfo->RaceMask.HasRace(race)))
             continue;
@@ -2413,13 +2415,10 @@ SkillRaceClassInfoEntry const* DB2Manager::GetSkillRaceClassInfo(uint32 skill, u
     return nullptr;
 }
 
-std::vector<SkillRaceClassInfoEntry const*> DB2Manager::GetSkillRaceClassInfo(uint32 skill) const
+std::span<SkillRaceClassInfoEntry const* const> DB2Manager::GetSkillRaceClassInfo(uint32 skill) const
 {
-    std::vector<SkillRaceClassInfoEntry const*> result;
-    for (auto const& [_, skillRaceClassInfo] : Trinity::Containers::MapEqualRange(_skillRaceClassInfoBySkill, skill))
-        result.push_back(skillRaceClassInfo);
-
-    return result;
+    auto subrange = std::ranges::equal_range(_skillRaceClassInfoBySkill, skill, std::ranges::less(), &SkillRaceClassInfoEntry::SkillID);
+    return { subrange.begin(), subrange.end() };
 }
 
 bool DB2Manager::IsValidSpellFamiliyName(SpellFamilyNames family)
