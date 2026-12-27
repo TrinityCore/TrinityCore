@@ -26,6 +26,7 @@
 #include "DB2Stores.h"
 #include "DatabaseEnv.h"
 #include "DisableMgr.h"
+#include "FlatMap.h"
 #include "GameObject.h"
 #include "GameObjectAIFactory.h"
 #include "GameTables.h"
@@ -4058,12 +4059,7 @@ void ObjectMgr::LoadPlayerInfo()
     // Loading levels data (class/race dependent)
     TC_LOG_INFO("server.loading", "Loading Player Create Level Stats Data...");
     {
-        struct RaceStats
-        {
-            std::array<int16, MAX_STATS> StatModifier = { };
-        };
-
-        std::array<RaceStats, MAX_RACES> raceStatModifiers = { };
+        Trinity::Containers::FlatMap<Races, std::array<int16, MAX_STATS>> raceStatModifiers;
 
         uint32 oldMSTime = getMSTime();
 
@@ -4087,8 +4083,9 @@ void ObjectMgr::LoadPlayerInfo()
                 continue;
             }
 
+            std::array<int16, MAX_STATS>& stats = raceStatModifiers[Races(current_race)];
             for (uint32 i = 0; i < MAX_STATS; ++i)
-                raceStatModifiers[current_race].StatModifier[i] = fields[i + 1].GetInt16();
+                stats[i] = fields[i + 1].GetInt16();
 
         } while (raceStatsResult->NextRow());
 
@@ -4125,16 +4122,16 @@ void ObjectMgr::LoadPlayerInfo()
                 continue;
             }
 
-            for (std::size_t race = 0; race < raceStatModifiers.size(); ++race)
+            for (auto const& [race, statModifier] : raceStatModifiers)
             {
-                if (auto const& playerInfo = Trinity::Containers::MapGetValuePtr(_playerInfo, { Races(race), Classes(current_class) }))
+                if (PlayerInfo* playerInfo = Trinity::Containers::MapGetValuePtr(_playerInfo, { race, Classes(current_class) }))
                 {
                     if (!playerInfo->levelInfo)
                         playerInfo->levelInfo = std::make_unique<PlayerLevelInfo[]>(sWorld->getIntConfig(CONFIG_MAX_PLAYER_LEVEL));
 
                     PlayerLevelInfo& levelInfo = playerInfo->levelInfo[current_level - 1];
                     for (uint8 i = 0; i < MAX_STATS; ++i)
-                        levelInfo.stats[i] = fields[i + 2].GetUInt16() + raceStatModifiers[race].StatModifier[i];
+                        levelInfo.stats[i] = fields[i + 2].GetUInt16() + statModifier[i];
                 }
             }
 

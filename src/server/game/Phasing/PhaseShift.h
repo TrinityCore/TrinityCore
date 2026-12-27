@@ -15,8 +15,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef PhaseShift_h__
-#define PhaseShift_h__
+#ifndef TRINITYCORE_PHASE_SHIFT_H
+#define TRINITYCORE_PHASE_SHIFT_H
 
 #include "Define.h"
 #include "EnumFlag.h"
@@ -61,8 +61,8 @@ public:
 
         uint16 Id;
         EnumFlag<PhaseFlags> Flags;
-        int32 References;
-        std::vector<Condition> const* AreaConditions;
+        mutable int32 References;
+        mutable std::vector<Condition> const* AreaConditions;
         std::strong_ordering operator<=>(PhaseRef const& right) const { return Id <=> right.Id; }
         bool operator==(PhaseRef const& right) const { return Id == right.Id; }
         bool IsPersonal() const { return Flags.HasFlag(PhaseFlags::Personal); }
@@ -97,17 +97,17 @@ public:
 
     bool AddPhase(uint32 phaseId, PhaseFlags flags, std::vector<Condition> const* areaConditions, int32 references = 1);
     EraseResult<PhaseContainer> RemovePhase(uint32 phaseId);
-    bool HasPhase(uint32 phaseId) const { return Phases.find(PhaseRef(phaseId, PhaseFlags::None, nullptr)) != Phases.end(); }
+    bool HasPhase(uint32 phaseId) const { return Phases.contains(PhaseRef(phaseId, PhaseFlags::None, nullptr)); }
     PhaseContainer const& GetPhases() const { return Phases; }
 
     bool AddVisibleMapId(uint32 visibleMapId, TerrainSwapInfo const* visibleMapInfo, int32 references = 1);
     EraseResult<VisibleMapIdContainer> RemoveVisibleMapId(uint32 visibleMapId);
-    bool HasVisibleMapId(uint32 visibleMapId) const { return VisibleMapIds.find(visibleMapId) != VisibleMapIds.end(); }
+    bool HasVisibleMapId(uint32 visibleMapId) const { return VisibleMapIds.contains(visibleMapId); }
     VisibleMapIdContainer const& GetVisibleMapIds() const { return VisibleMapIds; }
 
     bool AddUiMapPhaseId(uint32 uiMapPhaseId, int32 references = 1);
     EraseResult<UiMapPhaseIdContainer> RemoveUiMapPhaseId(uint32 uiMapPhaseId);
-    bool HasUiMapPhaseId(uint32 uiMapPhaseId) const { return UiMapPhaseIds.find(uiMapPhaseId) != UiMapPhaseIds.end(); }
+    bool HasUiMapPhaseId(uint32 uiMapPhaseId) const { return UiMapPhaseIds.contains(uiMapPhaseId); }
     UiMapPhaseIdContainer const& GetUiMapPhaseIds() const { return UiMapPhaseIds; }
 
     void Clear();
@@ -136,4 +136,4 @@ protected:
     bool IsDbPhaseShift = false;
 };
 
-#endif // PhaseShift_h__
+#endif // TRINITYCORE_PHASE_SHIFT_H
