@@ -739,6 +739,7 @@ void InstanceScript::SendEncounterUnit(EncounterFrameType type, Unit const* unit
 void InstanceScript::UpdateEncounterState(EncounterCreditType type, uint32 creditEntry, Unit* /*source*/)
 {
     uint32 dungeonId = 0;
+    uint32 const oldCompletedEncounters = completedEncounters;
 
     for (DungeonEncounter const& encounter : sObjectMgr->GetDungeonEncounterList(instance->GetId(), instance->GetDifficultyID()))
     {
@@ -753,6 +754,10 @@ void InstanceScript::UpdateEncounterState(EncounterCreditType type, uint32 credi
             }
         }
     }
+
+    // spell credits are given after the boss state was saved
+    if (completedEncounters != oldCompletedEncounters)
+        SaveToDB();
 
     if (dungeonId)
     {
