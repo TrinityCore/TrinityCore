@@ -443,7 +443,6 @@ typedef std::array<std::vector<Trinity::wregex>, TOTAL_LOCALES + 1> NameValidati
 typedef std::unordered_map<uint32, std::vector<uint32>> PhaseGroupContainer;
 typedef std::array<PowerTypeEntry const*, MAX_POWERS> PowerTypesContainer;
 typedef std::unordered_map<uint32, std::pair<std::vector<QuestPackageItemEntry const*>, std::vector<QuestPackageItemEntry const*>>> QuestPackageItemContainer;
-typedef std::unordered_multimap<uint32, SkillRaceClassInfoEntry const*> SkillRaceClassInfoContainer;
 typedef std::unordered_map<uint32, std::vector<SpecializationSpellsEntry const*>> SpecializationSpellsContainer;
 typedef std::unordered_map<uint32, std::vector<SpellPowerEntry const*>> SpellPowerContainer;
 typedef std::unordered_map<uint32, std::unordered_map<uint32, std::vector<SpellPowerEntry const*>>> SpellPowerDifficultyContainer;
@@ -543,7 +542,7 @@ namespace
     std::unordered_map<uint32, std::vector<RewardPackXItemEntry const*>> _rewardPackItems;
     std::unordered_map<uint32, std::vector<SkillLineEntry const*>> _skillLinesByParentSkillLine;
     std::unordered_map<uint32, std::vector<SkillLineAbilityEntry const*>> _skillLineAbilitiesBySkillupSkill;
-    SkillRaceClassInfoContainer _skillRaceClassInfoBySkill;
+    std::vector<SkillRaceClassInfoEntry const*> _skillRaceClassInfoBySkill;
     std::unordered_map<std::pair<int32, int32>, SoulbindConduitRankEntry const*> _soulbindConduitRanks;
     SpecializationSpellsContainer _specializationSpellsBySpec;
     std::unordered_set<std::pair<int32, uint32>> _specsBySpecSet;
@@ -1551,7 +1550,10 @@ void DB2Manager::IndexLoadedStores()
 
     for (SkillRaceClassInfoEntry const* entry : sSkillRaceClassInfoStore)
         if (sSkillLineStore.LookupEntry(entry->SkillID))
-            _skillRaceClassInfoBySkill.insert(SkillRaceClassInfoContainer::value_type(entry->SkillID, entry));
+            _skillRaceClassInfoBySkill.push_back(entry);
+
+    std::ranges::sort(_skillRaceClassInfoBySkill, std::ranges::less(),
+        [](SkillRaceClassInfoEntry const* entry) { return std::pair(entry->SkillID, entry->ID); });
 
     for (SoulbindConduitRankEntry const* soulbindConduitRank : sSoulbindConduitRankStore)
         _soulbindConduitRanks[{ soulbindConduitRank->SoulbindConduitID, soulbindConduitRank->RankIndex }] = soulbindConduitRank;
@@ -3042,29 +3044,23 @@ std::vector<SkillLineAbilityEntry const*> const* DB2Manager::GetSkillLineAbiliti
 
 SkillRaceClassInfoEntry const* DB2Manager::GetSkillRaceClassInfo(uint32 skill, uint8 race, uint8 class_) const
 {
-    SkillRaceClassInfoEntry const* result = nullptr;
-    for (auto&& [_, skllRaceClassInfo] : Trinity::Containers::MapEqualRange(_skillRaceClassInfoBySkill, skill))
+    for (SkillRaceClassInfoEntry const* skllRaceClassInfo : GetSkillRaceClassInfo(skill))
     {
         if (!skllRaceClassInfo->RaceMask.IsEmpty() && !(skllRaceClassInfo->RaceMask.HasRace(race)))
             continue;
         if (skllRaceClassInfo->ClassMask && !(skllRaceClassInfo->ClassMask & (1 << (class_ - 1))))
             continue;
 
-        // unordered_multimap returns equal keys in no fixed order, several rows can match
-        if (!result || skllRaceClassInfo->ID < result->ID)
-            result = skllRaceClassInfo;
+        return skllRaceClassInfo;
     }
 
-    return result;
+    return nullptr;
 }
 
-std::vector<SkillRaceClassInfoEntry const*> DB2Manager::GetSkillRaceClassInfo(uint32 skill) const
+std::span<SkillRaceClassInfoEntry const* const> DB2Manager::GetSkillRaceClassInfo(uint32 skill) const
 {
-    std::vector<SkillRaceClassInfoEntry const*> result;
-    for (auto const& [_, skillRaceClassInfo] : Trinity::Containers::MapEqualRange(_skillRaceClassInfoBySkill, skill))
-        result.push_back(skillRaceClassInfo);
-
-    return result;
+    auto subrange = std::ranges::equal_range(_skillRaceClassInfoBySkill, skill, {}, &SkillRaceClassInfoEntry::SkillID);
+    return { subrange.begin(), subrange.end() };
 }
 
 SoulbindConduitRankEntry const* DB2Manager::GetSoulbindConduitRank(int32 soulbindConduitId, int32 rank) const
