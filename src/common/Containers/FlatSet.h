@@ -14,6 +14,7 @@
  * You should have received a copy of the GNU General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+
 #ifndef TRINITYCORE_FLAT_SET_H
 #define TRINITYCORE_FLAT_SET_H
 
@@ -23,85 +24,145 @@
 
 namespace Trinity::Containers
 {
-template <class Key, class Compare = std::less<Key>, class KeyContainer = std::vector<Key>>
-class FlatSet
+namespace Impl
 {
+template <bool Multi, class Key, class Compare, class KeyContainer>
+class FlatSetBase
+{
+    static constexpr bool is_transparent = requires { typename Compare::is_transparent; };
+
 public:
-    using iterator = typename KeyContainer::iterator;
+    using iterator = typename KeyContainer::const_iterator;
     using const_iterator = typename KeyContainer::const_iterator;
+    using insert_result = std::conditional_t<Multi, iterator, std::pair<iterator, bool>>;
 
     bool empty() const { return _storage.empty(); }
     auto size() const { return _storage.size(); }
 
-    auto begin()  { return _storage.begin(); }
     auto begin() const { return _storage.begin(); }
 
-    auto end()  { return _storage.end(); }
     auto end() const { return _storage.end(); }
 
-    bool contains(Key const& value) const
+    bool contains(Key const& key) const
     {
-        return std::binary_search(this->begin(), this->end(), value, Compare());
+        return this->contains_key(key);
     }
 
-    auto find(Key const& value) const
+    template <typename OtherKey>
+    bool contains(OtherKey const& key) const requires is_transparent
     {
-        auto compare = Compare();
-        auto end = this->end();
-        auto itr = std::lower_bound(this->begin(), end, value, compare);
-        if (itr != end && compare(value, *itr))
-            itr = end;
-
-        return itr;
+        return this->contains_key(key);
     }
 
-    auto find(Key const& value)
+    auto find(Key const& key) const
     {
-        auto compare = Compare();
-        auto end = this->end();
-        auto itr = std::lower_bound(this->begin(), end, value, compare);
-        if (itr != end && compare(value, *itr))
-            itr = end;
+        return this->find_key(key);
+    }
 
-        return itr;
+    template <typename OtherKey>
+    auto find(OtherKey const& key) const requires is_transparent
+    {
+        return this->find_key(key);
+    }
+
+    auto equal_range(Key const& key) const
+    {
+        return this->equal_range_keys(key);
+    }
+
+    template <typename OtherKey>
+    auto equal_range(OtherKey const& key) const requires is_transparent
+    {
+        return this->equal_range_keys(key);
     }
 
     template <class... Args>
-    std::pair<iterator, bool> emplace(Args&&... args)
+    insert_result emplace(Args&&... args)
     {
         Key newElement(std::forward<Args>(args)...);
         auto compare = Compare();
         auto end = this->end();
-        auto itr = std::lower_bound(this->begin(), end, newElement, compare);
-        if (itr != end && !compare(newElement, *itr))
-            return { itr, false };
+        if constexpr (Multi)
+        {
+            auto itr = std::upper_bound(this->begin(), end, newElement, compare);
+            return this->_storage.emplace(itr, std::move(newElement));
+        }
+        else
+        {
+            auto itr = std::lower_bound(this->begin(), end, newElement, compare);
+            if (itr != end && !compare(newElement, *itr))
+                return { itr, false };
 
-        return { _storage.emplace(itr, std::move(newElement)), true };
+            return { this->_storage.emplace(itr, std::move(newElement)), true };
+        }
     }
 
-    std::pair<iterator, bool> insert(Key const& key) { return this->emplace(key); }
+    insert_result insert(Key const& key) { return this->emplace(key); }
+    insert_result insert(Key&& key) { return this->emplace(std::move(key)); }
 
     std::size_t erase(Key const& key)
     {
-        auto itr = this->find(key);
-        if (itr == this->end())
-            return 0;
+        if constexpr (!Multi)
+        {
+            auto itr = this->find(key);
+            if (itr == this->end())
+                return 0;
 
-        this->erase(itr);
-        return 1;
+            this->erase(itr);
+            return 1;
+        }
+        else
+        {
+            auto range = this->equal_range(key);
+            std::size_t count = std::distance(range.first, range.second);
+            this->erase(range.first, range.second);
+            return count;
+        }
     }
-    auto erase(const_iterator itr) { return _storage.erase(itr); }
+    auto erase(const_iterator itr) { return this->_storage.erase(itr); }
+    auto erase(const_iterator first, const_iterator last) { return this->_storage.erase(first, last); }
 
-    void clear() { _storage.clear(); }
+    void clear() { this->_storage.clear(); }
 
-    void shrink_to_fit() { _storage.shrink_to_fit(); }
+    void shrink_to_fit() { this->_storage.shrink_to_fit(); }
 
-    friend auto operator<=>(FlatSet const& left, FlatSet const& right) { return left <=> right; }
-    friend bool operator==(FlatSet const& left, FlatSet const& right) = default;
+    friend auto operator<=>(FlatSetBase const& left, FlatSetBase const& right) { return left._storage <=> right._storage; }
+    friend bool operator==(FlatSetBase const& left, FlatSetBase const& right) = default;
 
 private:
+    template <typename OtherKey>
+    bool contains_key(OtherKey const& key) const
+    {
+        return std::binary_search(this->_storage.begin(), this->_storage.end(), key, Compare());
+    }
+
+    template <typename OtherKey>
+    auto find_key(OtherKey const& value) const
+    {
+        auto compare = Compare();
+        auto end = this->end();
+        auto itr = std::lower_bound(this->begin(), end, value, compare);
+        if (itr != end && compare(value, *itr))
+            itr = end;
+
+        return itr;
+    }
+
+    template <typename OtherKey>
+    auto equal_range_keys(OtherKey const& key) const
+    {
+        return std::equal_range(this->_storage.begin(), this->_storage.end(), key, Compare());
+    }
+
     KeyContainer _storage;
 };
+}
+
+template <class Key, class Compare = std::less<Key>, class KeyContainer = std::vector<Key>>
+class FlatSet : public Impl::FlatSetBase<false, Key, Compare, KeyContainer> { };
+
+template <class Key, class Compare = std::less<Key>, class KeyContainer = std::vector<Key>>
+class FlatMultiSet : public Impl::FlatSetBase<true, Key, Compare, KeyContainer> { };
 }
 
 #endif // TRINITYCORE_FLAT_SET_H
