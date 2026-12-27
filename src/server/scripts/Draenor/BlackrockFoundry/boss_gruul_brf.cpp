@@ -20,12 +20,16 @@
 #include "InstanceScript.h"
 #include "Map.h"
 #include "MotionMaster.h"
+#include "PathGenerator.h"
 #include "ScriptedCreature.h"
 #include "ScriptMgr.h"
 #include "SpellAuras.h"
 #include "SpellAuraEffects.h"
 #include "SpellScript.h"
 #include "blackrock_foundry.h"
+#include <algorithm>
+#include <array>
+#include <span>
 
 namespace Scripts::Draenor::BlackrockFoundry::Gruul
 {
@@ -168,7 +172,6 @@ struct boss_gruul_brf : public BossAI
         me->ClearUnitState(UNIT_STATE_ROOT);
         me->SetReactState(REACT_AGGRESSIVE);
 
-        events.Reset();
         events.ScheduleEvent(Events::PetrifyingSlam, 1min, Misc::PhaseCombat);
         events.ScheduleEvent(Events::CaveIn, 6500ms, Misc::PhaseCombat);
         events.ScheduleEvent(Events::OverheadSmash, 20500ms, Misc::PhaseCombat);
@@ -314,9 +317,6 @@ class spell_gruul_rage_regeneration : public AuraScript
     {
         OnEffectPeriodic += AuraEffectPeriodicFn(spell_gruul_rage_regeneration::PeriodicTick, EFFECT_0, SPELL_AURA_PERIODIC_DUMMY);
     }
-
-private:
-    std::size_t _cycleIdx = 0;
 };
 
 // 155080 - Inferno Slice
@@ -329,7 +329,7 @@ class spell_gruul_inferno_slice : public SpellScript
 
     void HandleHitTarget(SpellEffIndex /*effIndex*/) const
     {
-        GetCaster()->CastSpell(GetHitUnit(), Spells::InfernoStrike, CastSpellExtraArgsInit{
+        GetCaster()->CastSpell(GetExplTargetUnit(), Spells::InfernoStrike, CastSpellExtraArgsInit{
             .TriggerFlags = TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR,
             .TriggeringSpell = GetSpell()
         });
@@ -345,7 +345,7 @@ class spell_gruul_inferno_slice : public SpellScript
 
     void Register() override
     {
-        OnEffectHitTarget += SpellEffectFn(spell_gruul_inferno_slice::HandleHitTarget, EFFECT_0, SPELL_EFFECT_DUMMY);
+        OnEffectHitTarget += SpellEffectFn(spell_gruul_inferno_slice::HandleHitTarget, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
         AfterCast += SpellCastFn(spell_gruul_inferno_slice::HandleAfterCast);
     }
 };
@@ -420,17 +420,7 @@ class spell_gruul_cave_in_selector : public SpellScript
 {
     void FilterTargets(std::list<WorldObject*>& targets) const
     {
-        auto closestTargetItr = std::ranges::min_element(targets, [caster = GetCaster()](WorldObject const* left, WorldObject const* right)
-        {
-            return caster->GetDistance(left->GetPosition()) < caster->GetDistance(right->GetPosition());
-        });
-
-        if (closestTargetItr == targets.end())
-            return;
-
-        WorldObject* closestTarget = *closestTargetItr;
-        targets.clear();
-        targets.push_back(closestTarget);
+        targets.sort(Trinity::ObjectDistanceOrderPred(GetCaster()));
     }
 
     void Register() override

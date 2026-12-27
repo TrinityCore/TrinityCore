@@ -55,7 +55,7 @@ INSERT INTO `creature_template_addon` (`entry`, `PathId`, `mount`, `StandState`,
 UPDATE `creature_template_addon` SET `visibilityDistanceType`=3 WHERE `entry`=59481; -- 59481 (World Trigger) - Demoralized
 
 UPDATE `creature_template` SET `unit_flags`=0x2000340, `unit_flags2`=0x4000802, `unit_flags3`=0x41008001 WHERE `entry`=59481; -- World Trigger
-UPDATE `creature_template` SET `unit_flags3`=0x40000000 WHERE `entry`=76877; -- Gruul
+UPDATE `creature_template` SET `unit_flags3`=0x40000000, `ScriptName`='boss_gruul_brf' WHERE `entry`=76877; -- Gruul
 UPDATE `creature_template` SET `unit_flags3`=0x41000001 WHERE `entry`=86596; -- Cave In
 
 DELETE FROM `creature_template_difficulty` WHERE (`DifficultyID`=16 AND `Entry` IN (86596, 59481)) OR (`DifficultyID`=15 AND `Entry` IN (86596, 59481)) OR (`DifficultyID`=14 AND `Entry` IN (86596, 59481));
@@ -132,3 +132,7 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (165300, 'spell_gruul_flare'),
 (173196, 'spell_gruul_cave_in_selector'),
 (173361, 'spell_gruul_overhead_smash_ping');
+
+DELETE FROM `spell_custom_attr` WHERE `entry`=155080;
+INSERT INTO `spell_custom_attr` (`entry`, `attributes`) VALUES
+(155080, 8);

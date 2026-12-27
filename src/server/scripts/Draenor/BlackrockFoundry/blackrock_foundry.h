@@ -23,7 +23,7 @@
 constexpr char const* DataHeader = "BRF";
 constexpr char const* BRFScriptName = "instance_blackrock_foundry";
 
-constexpr uint32 EncounterCount = 4;
+constexpr uint32 EncounterCount = 10;
 
 enum BlackrockFoundryDataTypes
 {
