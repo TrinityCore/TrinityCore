@@ -66,7 +66,7 @@ void CharacterTemplateDataStore::LoadCharacterTemplates()
         TC_LOG_INFO("server.loading", ">> Loaded 0 character template classes. DB table `character_template_class` is empty.");
     }
 
-    QueryResult templates = WorldDatabase.Query("SELECT Id, Name, Description, Level FROM character_template");
+    QueryResult templates = WorldDatabase.Query("SELECT Id, Purpose, Name, Description, Level FROM character_template");
     if (!templates)
     {
         TC_LOG_INFO("server.loading", ">> Loaded 0 character templates. DB table `character_template` is empty.");
@@ -77,20 +77,22 @@ void CharacterTemplateDataStore::LoadCharacterTemplates()
     {
         Field* fields = templates->Fetch();
 
-        CharacterTemplate templ;
-        templ.TemplateSetId = fields[0].GetUInt32();
-        templ.Name = fields[1].GetString();
-        templ.Description = fields[2].GetString();
-        templ.Level = fields[3].GetUInt8();
-        templ.Classes = std::move(characterTemplateClasses[templ.TemplateSetId]);
+        uint32 templateId = fields[0].GetUInt32();
 
-        if (templ.Classes.empty())
+        auto classes = characterTemplateClasses.extract(templateId);
+        if (!classes || classes.mapped().empty())
         {
-            TC_LOG_ERROR("sql.sql", "Character template {} does not have any classes defined in `character_template_class`. Skipped.", templ.TemplateSetId);
+            TC_LOG_ERROR("sql.sql", "Character template {} does not have any classes defined in `character_template_class`. Skipped.", templateId);
             continue;
         }
 
-        _characterTemplateStore[templ.TemplateSetId] = templ;
+        CharacterTemplate& templ = _characterTemplateStore[templateId];
+        templ.TemplateSetId = templateId;
+        templ.Purpose = fields[1].GetUInt32();
+        templ.Name = fields[2].GetStringView();
+        templ.Description = fields[3].GetStringView();
+        templ.Level = fields[4].GetUInt8();
+        templ.Classes = std::move(classes.mapped());
     }
     while (templates->NextRow());
 

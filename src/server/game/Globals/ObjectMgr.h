@@ -51,6 +51,7 @@ class Vehicle;
 class Map;
 enum class GossipOptionFlags : int32;
 enum class GossipOptionNpc : uint8;
+enum class GossipOptionDefaultAction : uint8;
 enum class SummonPropertiesEffectValueType : uint8;
 struct AccessRequirement;
 struct DeclinedName;
@@ -637,11 +638,11 @@ typedef std::vector<uint32> PlayerCreateInfoSpells;
 
 struct PlayerCreateInfoAction
 {
-    PlayerCreateInfoAction(uint8 _button, uint32 _action, uint8 _type) : button(_button), type(_type), action(_action) { }
+    PlayerCreateInfoAction(uint16 _button, uint64 _action, uint8 _type) : button(_button), type(_type), action(_action) { }
 
-    uint8 button = 0;
+    uint16 button = 0;
     uint8 type = 0;
-    uint32 action = 0;
+    uint64 action = 0;
 };
 
 typedef std::vector<PlayerCreateInfoAction> PlayerCreateInfoActions;
@@ -761,6 +762,13 @@ struct GossipMenuItems
     ConditionsReference Conditions;
 };
 
+struct GossipMenuItemsAddon
+{
+    uint32                      MenuID;
+    uint32                      OrderIndex;
+    GossipOptionDefaultAction   DefaultAction;
+};
+
 struct GossipMenus
 {
     uint32              MenuID;
@@ -778,6 +786,7 @@ typedef std::multimap<uint32, GossipMenus> GossipMenusContainer;
 typedef std::pair<GossipMenusContainer::const_iterator, GossipMenusContainer::const_iterator> GossipMenusMapBounds;
 typedef std::pair<GossipMenusContainer::iterator, GossipMenusContainer::iterator> GossipMenusMapBoundsNonConst;
 typedef std::multimap<uint32, GossipMenuItems> GossipMenuItemsContainer;
+typedef std::multimap<uint32, GossipMenuItemsAddon> GossipMenuItemsAddonContainer;
 typedef std::unordered_map<uint32, GossipMenuAddon> GossipMenuAddonContainer;
 
 struct QuestPOIBlobPoint
@@ -792,25 +801,24 @@ struct QuestPOIBlobPoint
 
 struct QuestPOIBlobData
 {
-    int32 BlobIndex;
-    int32 ObjectiveIndex;
-    int32 QuestObjectiveID;
-    int32 QuestObjectID;
-    int32 MapID;
-    int32 UiMapID;
-    int32 Priority;
-    int32 Flags;
-    int32 WorldEffectID;
-    int32 PlayerConditionID;
-    int32 NavigationPlayerConditionID;
-    int32 SpawnTrackingID;
+    int32 BlobIndex = 0;
+    int32 ObjectiveIndex = 0;
+    int32 QuestObjectiveID = 0;
+    int32 QuestObjectID = 0;
+    int32 MapID = 0;
+    int32 UiMapID = 0;
+    int32 Priority = 0;
+    int32 Flags = 0;
+    int32 WorldEffectID = 0;
+    int32 PlayerConditionID = 0;
+    int32 NavigationPlayerConditionID = 0;
+    int32 SpawnTrackingID = 0;
     std::vector<QuestPOIBlobPoint> Points;
-    bool AlwaysAllowMergingBlobs;
+    bool AlwaysAllowMergingBlobs = false;
 
-    QuestPOIBlobData() : BlobIndex(0), ObjectiveIndex(0), QuestObjectiveID(0), QuestObjectID(0), MapID(0), UiMapID(0), Priority(0), Flags(0), WorldEffectID(0),
-        PlayerConditionID(0), NavigationPlayerConditionID(0), SpawnTrackingID(0), AlwaysAllowMergingBlobs(false) { }
+    QuestPOIBlobData() = default;
     QuestPOIBlobData(int32 blobIndex, int32 objectiveIndex, int32 questObjectiveID, int32 questObjectID, int32 mapID, int32 uiMapID, int32 priority,
-        int32 flags, int32 worldEffectID, int32 playerConditionID, int32 navigationPlayerConditionID, int32 spawnTrackingID, std::vector<QuestPOIBlobPoint> points,
+        int32 flags, int32 worldEffectID, int32 playerConditionID, int32 navigationPlayerConditionID, int32 spawnTrackingID, std::vector<QuestPOIBlobPoint>&& points,
         bool alwaysAllowMergingBlobs) : BlobIndex(blobIndex), ObjectiveIndex(objectiveIndex), QuestObjectiveID(questObjectiveID),
         QuestObjectID(questObjectID), MapID(mapID), UiMapID(uiMapID), Priority(priority), Flags(flags), WorldEffectID(worldEffectID),
         PlayerConditionID(playerConditionID), NavigationPlayerConditionID(navigationPlayerConditionID), SpawnTrackingID(spawnTrackingID), Points(std::move(points)),
@@ -1068,17 +1076,11 @@ class TC_GAME_API ObjectMgr
 
         void GetPlayerLevelInfo(uint32 race, uint32 class_, uint8 level, PlayerLevelInfo* info) const;
 
-        std::vector<uint32> const* GetGameObjectQuestItemList(uint32 id) const
-        {
-            GameObjectQuestItemMap::const_iterator itr = _gameObjectQuestItemStore.find(id);
-            if (itr != _gameObjectQuestItemStore.end())
-                return &itr->second;
-            return nullptr;
-        }
+        std::span<uint32 const> GetGameObjectQuestItemList(uint32 id) const;
         GameObjectQuestItemMap const* GetGameObjectQuestItemMap() const { return &_gameObjectQuestItemStore; }
 
-        std::vector<uint32> const* GetCreatureQuestItemList(uint32 creatureEntry, Difficulty difficulty) const;
-        std::vector<int32> const* GetCreatureQuestCurrencyList(uint32 creatureId) const;
+        std::span<uint32 const> GetCreatureQuestItemList(uint32 creatureEntry, Difficulty difficulty) const;
+        std::span<int32 const> GetCreatureQuestCurrencyList(uint32 creatureId) const;
 
         uint32 GetNearestTaxiNode(float x, float y, float z, uint32 mapid, uint32 team);
         void GetTaxiPath(uint32 source, uint32 destination, uint32 &path, uint32 &cost);
@@ -1303,6 +1305,7 @@ class TC_GAME_API ObjectMgr
         void LoadGossipMenu();
         void LoadGossipMenuItems();
         void LoadGossipMenuAddon();
+        void LoadGossipMenuItemsAddon();
 
         void LoadVendors();
         void LoadTrainers();
@@ -1604,6 +1607,8 @@ class TC_GAME_API ObjectMgr
             return nullptr;
         }
 
+        GossipMenuItemsAddon const* GetGossipMenuItemAddon(uint32 menuId, uint32 orderIndex);
+
         // for wintergrasp only
         GraveyardContainer GraveyardStore;
 
@@ -1723,6 +1728,7 @@ class TC_GAME_API ObjectMgr
         GossipMenusContainer _gossipMenusStore;
         GossipMenuItemsContainer _gossipMenuItemsStore;
         GossipMenuAddonContainer _gossipMenuAddonStore;
+        GossipMenuItemsAddonContainer _gossipMenuItemsAddonStore;
         PointOfInterestContainer _pointsOfInterestStore;
 
         QuestPOIContainer _questPOIStore;

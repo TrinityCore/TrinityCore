@@ -42,6 +42,7 @@ WorldPacket const* QueryGuildInfoResponse::Write()
         _worldPacket << uint32(Info->BorderStyle);
         _worldPacket << uint32(Info->BorderColor);
         _worldPacket << uint32(Info->BackgroundColor);
+        _worldPacket << int32(Info->SuperDistrictID);
         for (GuildInfo::GuildInfoRank const& rank : Info->Ranks)
         {
             _worldPacket << uint32(rank.RankID);
@@ -90,15 +91,18 @@ ByteBuffer& operator<<(ByteBuffer& data, GuildRosterMemberData const& rosterMemb
     data << rosterMemberData.DungeonScore;
     data << uint64(rosterMemberData.GuildClubMemberID);
     data << uint8(rosterMemberData.RaceID);
+    data << uint64(rosterMemberData.DiscordUserID);
     data << int32(rosterMemberData.TimerunningSeasonID);
 
     data << SizedString::BitsSize<6>(rosterMemberData.Name);
+    data << SizedString::BitsSize<9>(rosterMemberData.Surname);
     data << SizedString::BitsSize<8>(rosterMemberData.Note);
     data << SizedString::BitsSize<8>(rosterMemberData.OfficerNote);
     data << Bits<1>(rosterMemberData.Authenticated);
     data.FlushBits();
 
     data << SizedString::Data(rosterMemberData.Name);
+    data << SizedString::Data(rosterMemberData.Surname);
     data << SizedString::Data(rosterMemberData.Note);
     data << SizedString::Data(rosterMemberData.OfficerNote);
 
@@ -175,6 +179,7 @@ void GuildInviteByName::Read()
 WorldPacket const* GuildInvite::Write()
 {
     _worldPacket << SizedString::BitsSize<6>(InviterName);
+    _worldPacket << SizedString::BitsSize<9>(InviterSurname);
     _worldPacket << SizedString::BitsSize<7>(GuildName);
     _worldPacket << SizedString::BitsSize<7>(OldGuildName);
     _worldPacket.FlushBits();
@@ -192,6 +197,7 @@ WorldPacket const* GuildInvite::Write()
     _worldPacket << int32(AchievementPoints);
 
     _worldPacket << SizedString::Data(InviterName);
+    _worldPacket << SizedString::Data(InviterSurname);
     _worldPacket << SizedString::Data(GuildName);
     _worldPacket << SizedString::Data(OldGuildName);
 
@@ -214,10 +220,12 @@ WorldPacket const* GuildEventPresenceChange::Write()
     _worldPacket << uint32(VirtualRealmAddress);
 
     _worldPacket << SizedString::BitsSize<6>(Name);
+    _worldPacket << SizedString::BitsSize<9>(Surname);
     _worldPacket << Bits<1>(LoggedOn);
     _worldPacket.FlushBits();
 
     _worldPacket << SizedString::Data(Name);
+    _worldPacket << SizedString::Data(Surname);
 
     return &_worldPacket;
 }
@@ -238,9 +246,11 @@ WorldPacket const* GuildEventPlayerJoined::Write()
     _worldPacket << uint32(VirtualRealmAddress);
 
     _worldPacket << SizedString::BitsSize<6>(Name);
+    _worldPacket << SizedString::BitsSize<9>(Surname);
     _worldPacket.FlushBits();
 
     _worldPacket << SizedString::Data(Name);
+    _worldPacket << SizedString::Data(Surname);
 
     return &_worldPacket;
 }
@@ -281,19 +291,23 @@ WorldPacket const* GuildEventPlayerLeft::Write()
 {
     _worldPacket << Bits<1>(Removed);
     _worldPacket << SizedString::BitsSize<6>(LeaverName);
+    _worldPacket << SizedString::BitsSize<9>(LeaverSurname);
 
     if (Removed)
     {
         _worldPacket << SizedString::BitsSize<6>(RemoverName);
+        _worldPacket << SizedString::BitsSize<9>(RemoverSurname);
 
         _worldPacket << RemoverGUID;
         _worldPacket << uint32(RemoverVirtualRealmAddress);
         _worldPacket << SizedString::Data(RemoverName);
+        _worldPacket << SizedString::Data(RemoverSurname);
     }
 
     _worldPacket << LeaverGUID;
     _worldPacket << uint32(LeaverVirtualRealmAddress);
     _worldPacket << SizedString::Data(LeaverName);
+    _worldPacket << SizedString::Data(LeaverSurname);
 
     return &_worldPacket;
 }
@@ -340,7 +354,9 @@ WorldPacket const* GuildEventNewLeader::Write()
 {
     _worldPacket << Bits<1>(SelfPromoted);
     _worldPacket << SizedString::BitsSize<6>(OldLeaderName);
+    _worldPacket << SizedString::BitsSize<9>(OldLeaderSurname);
     _worldPacket << SizedString::BitsSize<6>(NewLeaderName);
+    _worldPacket << SizedString::BitsSize<9>(NewLeaderSurname);
     _worldPacket.FlushBits();
 
     _worldPacket << OldLeaderGUID;
@@ -349,7 +365,9 @@ WorldPacket const* GuildEventNewLeader::Write()
     _worldPacket << uint32(NewLeaderVirtualRealmAddress);
 
     _worldPacket << SizedString::Data(OldLeaderName);
+    _worldPacket << SizedString::Data(OldLeaderSurname);
     _worldPacket << SizedString::Data(NewLeaderName);
+    _worldPacket << SizedString::Data(NewLeaderSurname);
 
     return &_worldPacket;
 }

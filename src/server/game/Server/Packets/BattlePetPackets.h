@@ -51,9 +51,10 @@ namespace WorldPackets
             uint32 MaxHealth = 0;
             uint32 Speed = 0;
             uint8 Quality = 0;
+            bool NoRename = false;
             Optional<BattlePetOwnerInfo> OwnerInfo;
             std::string Name;
-            bool NoRename = false;
+            uint64 SuperDistrictUnlockFlags = 0;                    // related to SuperDistrictSetCollection.db2
         };
 
         struct BattlePetSlot

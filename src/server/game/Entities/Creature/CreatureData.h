@@ -30,7 +30,6 @@
 #include <unordered_map>
 #include <cmath>
 
-class WorldPacket;
 struct ItemTemplate;
 enum class VisibilityDistanceType : uint8;
 
@@ -534,7 +533,7 @@ struct TC_GAME_API CreatureTemplate
     uint32  flags_extra;
     uint32  ScriptID;
     std::string StringId;
-    std::unique_ptr<WorldPacket[]> QueryData;
+    std::unique_ptr<std::vector<uint8>[]> QueryData;
     CreatureModel const* GetModelByIdx(uint32 idx) const;
     CreatureModel const* GetRandomValidModel() const;
     CreatureModel const* GetFirstValidModel() const;
@@ -559,7 +558,8 @@ struct TC_GAME_API CreatureTemplate
     }
 
     void InitializeQueryData();
-    WorldPacket BuildQueryData(LocaleConstant loc, Difficulty difficulty) const;
+    std::vector<uint8> BuildQueryData(LocaleConstant loc, Difficulty difficulty) const;
+    std::span<uint8 const> GetCachedQueryData(LocaleConstant loc) const { return QueryData[loc]; }
 
     CreatureTemplate();
     CreatureTemplate(CreatureTemplate const& other) = delete;

@@ -42,10 +42,19 @@ namespace WorldPackets
             WorldPacket const* Write() override;
 
             std::string Name;
+            std::string Surname;
             uint8 Command = 0u;
             uint8 Result = 0u;
             uint32 ResultData = 0u;
             ObjectGuid ResultGUID;
+        };
+
+        struct PartyInviteTarget
+        {
+            std::string_view Name;
+            std::string_view Surname;
+            uint32 VirtualRealmAddress = 0;
+            ObjectGuid Guid;
         };
 
         class PartyInviteClient final : public ClientPacket
@@ -56,10 +65,8 @@ namespace WorldPackets
             void Read() override;
 
             Optional<uint8> PartyIndex;
-            uint32 ProposedRoles = 0;
-            std::string TargetName;
-            std::string TargetRealm;
-            ObjectGuid TargetGUID;
+            PartyInviteTarget Target;
+            int8 VoiceMode = 0;
         };
 
         class PartyInvite final : public ServerPacket
@@ -84,10 +91,12 @@ namespace WorldPackets
             ObjectGuid InviterGUID;
             ObjectGuid InviterBNetAccountId;
             std::string InviterName;
+            std::string InviterSurname;
 
             // Realm
             bool IsXRealm = false;
             bool IsXNativeRealm = false;
+            bool IsXShard = false;
 
             // Lfg
             uint8 ProposedRoles = 0;
@@ -534,9 +543,10 @@ namespace WorldPackets
             uint8 RolesAssigned = 0u;
             uint8 RolesDesired = 0u;
             uint8 FactionGroup = 0u;
+            bool Connected = false;
             bool FromSocialQueue = false;
             bool VoiceChatSilenced = false;
-            bool Connected = false;
+            bool IsInVoice = false;
         };
 
         struct PartyLFGInfo
@@ -600,6 +610,9 @@ namespace WorldPackets
             int32 SequenceNum = 0;
 
             RestrictPingsTo PingRestriction = { };
+
+            int8 VoiceMode = 0;
+            uint64 DiscordVoiceLobbyID = 0;
 
             std::vector<PartyPlayerInfo> PlayerList;
 

@@ -409,7 +409,7 @@ public:
                         break;
                     case 7:
                         Caelestrasz->SetTarget(ObjectGuid::Empty);
-                        Merithra->GetMotionMaster()->MoveCharge(-8065, 1530, 2.61f, 10);
+                        Merithra->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8065, 1530, 2.61f }, 10.0f);
                         break;
                     case 8:
                         Merithra->AI()->Talk(MERITHRA_YELL_1);
@@ -420,13 +420,13 @@ public:
                     case 10:
                         Merithra->HandleEmoteCommand(EMOTE_ONESHOT_LIFTOFF);
                         Merithra->SetDisableGravity(true);
-                        Merithra->GetMotionMaster()->MoveCharge(-8065, 1530, 6.61f, 3);
+                        Merithra->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8065, 1530, 6.61f }, 3);
                         break;
                     case 11:
                         Merithra->CastSpell(Merithra, SPELL_NOXIOUS_BREATH, false);
                         break;
                     case 12:
-                        Merithra->GetMotionMaster()->MoveCharge(-8100, 1530, 50, 42);
+                        Merithra->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8100, 1530, 50 }, 42);
                         break;
                     case 13:
                         break;
@@ -435,8 +435,8 @@ public:
                         Merithra->SetVisible(false);
                         break;
                     case 15:
-                        Arygos->GetMotionMaster()->MoveCharge(-8065, 1530, 2.61f, 10);
-                        Merithra->GetMotionMaster()->MoveCharge(-8034.535f, 1535.14f, 2.61f, 42);
+                        Arygos->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8065, 1530, 2.61f }, 10);
+                        Merithra->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8034.535f, 1535.14f, 2.61f }, 42);
                         break;
                     case 16:
                         Arygos->AI()->Talk(ARYGOS_YELL_1);
@@ -447,13 +447,13 @@ public:
                     case 18:
                         Arygos->HandleEmoteCommand(EMOTE_ONESHOT_LIFTOFF);
                         Arygos->SetDisableGravity(true);
-                        Arygos->GetMotionMaster()->MoveCharge(-8065, 1530, 6.61f, 42);
+                        Arygos->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8065, 1530, 6.61f }, 42);
                         break;
                     case 19:
                         Arygos->CastSpell(Arygos, SPELL_FROST_BREATH, false);
                         break;
                     case 20:
-                        Arygos->GetMotionMaster()->MoveCharge(-8095, 1530, 50, 42);
+                        Arygos->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8095, 1530, 50 }, 42);
                         break;
                     case 21:
                         break;
@@ -461,9 +461,9 @@ public:
                         Caelestrasz->AI()->Talk(CAELESTRASZ_SAY_2, Fandral);
                         break;
                     case 23:
-                        Caelestrasz->GetMotionMaster()->MoveCharge(-8065, 1530, 2.61f, 10);
+                        Caelestrasz->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8065, 1530, 2.61f }, 10);
                         Arygos->SetVisible(false);
-                        Arygos->GetMotionMaster()->MoveCharge(-8034.535f, 1535.14f, 2.61f, 10);
+                        Arygos->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8034.535f, 1535.14f, 2.61f }, 10);
                         break;
                     case 24:
                         Caelestrasz->AI()->Talk(CAELESTRASZ_YELL_1);
@@ -474,7 +474,7 @@ public:
                     case 26:
                         Caelestrasz->HandleEmoteCommand(EMOTE_ONESHOT_LIFTOFF);
                         Caelestrasz->SetDisableGravity(true);
-                        Caelestrasz->GetMotionMaster()->MoveCharge(-8065, 1530, 7.61f, 4);
+                        Caelestrasz->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8065, 1530, 7.61f }, 4);
                         break;
                     case 27:
                         Caelestrasz->CastSpell(Caelestrasz, SPELL_FLAME_BREATH, false);
@@ -483,7 +483,7 @@ public:
                         Talk(ANACHRONOS_SAY_2, Fandral);
                         break;
                     case 29:
-                        Caelestrasz->GetMotionMaster()->MoveCharge(-8095, 1530, 50, 42);
+                        Caelestrasz->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8095, 1530, 50 }, 42);
                         Fandral->AI()->Talk(FANDRAL_SAY_2);
                         break;
                     case 30:
@@ -493,13 +493,13 @@ public:
                         break;
                     case 32:
                         Caelestrasz->SetVisible(false);
-                        Caelestrasz->GetMotionMaster()->MoveCharge(-8034.535f, 1535.14f, 2.61f, 42);
-                        Fandral->GetMotionMaster()->MoveCharge(-8108, 1529, 2.77f, 8);
-                        me->GetMotionMaster()->MoveCharge(-8113, 1525, 2.77f, 8);
+                        Caelestrasz->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8034.535f, 1535.14f, 2.61f }, 42);
+                        Fandral->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8108, 1529, 2.77f }, 8);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8113, 1525, 2.77f }, 8);
                         break;//both run to the gate
                     case 33:
                         Talk(ANACHRONOS_SAY_4);
-                        Caelestrasz->GetMotionMaster()->MoveCharge(-8050, 1473, 65, 15);
+                        Caelestrasz->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8050, 1473, 65 }, 15);
                         break; //Text: sands will stop
                     case 34:
                         DoCast(player, SPELL_ARCANE_CHANNELING, true);//Arcane Channeling
@@ -542,7 +542,7 @@ public:
                         break;
                     case 46:
                         Talk(ANACHRONOS_SAY_8);
-                        me->GetMotionMaster()->MoveCharge(-8110, 1527, 2.77f, 4);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8110, 1527, 2.77f }, 4);
                         break;
                     case 47:
                         Talk(ANACHRONOS_EMOTE_1);
@@ -573,7 +573,7 @@ public:
                         break;
                     }
                     case 52:
-                        Fandral->GetMotionMaster()->MoveCharge(-8028.75f, 1538.795f, 2.61f, 4);
+                        Fandral->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8028.75f, 1538.795f, 2.61f }, 4);
                         Fandral->AI()->Talk(ANACHRONOS_SAY_9, me);
                         break;
                     case 53:
@@ -587,23 +587,23 @@ public:
                         break;
                     case 56:
                         Talk(ANACHRONOS_EMOTE_3);
-                        me->GetMotionMaster()->MoveCharge(-8116, 1522, 3.65f, 4);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8116, 1522, 3.65f }, 4);
                         break;
                     case 57:
-                        me->GetMotionMaster()->MoveCharge(-8116.7f, 1527, 3.7f, 4);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8116.7f, 1527, 3.7f }, 4);
                         break;
                     case 58:
-                        me->GetMotionMaster()->MoveCharge(-8112.67f, 1529.9f, 2.86f, 4);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8112.67f, 1529.9f, 2.86f }, 4);
                         break;
                     case 59:
-                        me->GetMotionMaster()->MoveCharge(-8117.99f, 1532.24f, 3.94f, 4);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8117.99f, 1532.24f, 3.94f }, 4);
                         break;
                     case 60:
                         Talk(ANACHRONOS_SAY_10, player);
-                        me->GetMotionMaster()->MoveCharge(-8113.46f, 1524.16f, 2.89f, 4);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8113.46f, 1524.16f, 2.89f }, 4);
                         break;
                     case 61:
-                        me->GetMotionMaster()->MoveCharge(-8057.1f, 1470.32f, 2.61f, 6);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8057.1f, 1470.32f, 2.61f }, 6);
                         if (player->IsInRange(me, 0, 15))
                             player->GroupEventHappens(QUEST_A_PAWN_ON_THE_ETERNAL_BOARD, me);
                         break;
@@ -615,7 +615,7 @@ public:
                         me->SetDisableGravity(true);
                         break;
                     case 64:
-                        me->GetMotionMaster()->MoveCharge(-8000, 1400, 150, 9);
+                        me->GetMotionMaster()->MoveCharge(EVENT_CHARGE, { -8000, 1400, 150 }, 9);
                         break;
                     case 65:
                         me->SetVisible(false);

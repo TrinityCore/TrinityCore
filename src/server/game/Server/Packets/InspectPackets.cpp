@@ -58,13 +58,13 @@ ByteBuffer& operator<<(ByteBuffer& data, InspectItemData const& itemData)
     if (!itemData.AzeritePowers.empty())
         data.append(itemData.AzeritePowers.data(), itemData.AzeritePowers.size());
 
+    for (AzeriteEssenceData const& azeriteEssenceData : itemData.AzeriteEssences)
+        data << azeriteEssenceData;
+
     data << Bits<1>(itemData.Usable);
     data << BitsSize<4>(itemData.Enchants);
     data << BitsSize<2>(itemData.Gems);
     data.FlushBits();
-
-    for (AzeriteEssenceData const& azeriteEssenceData : itemData.AzeriteEssences)
-        data << azeriteEssenceData;
 
     for (InspectEnchantData const& enchantData : itemData.Enchants)
         data << enchantData;
@@ -160,6 +160,10 @@ ByteBuffer& operator<<(ByteBuffer& data, TraitInspectInfo const& traits)
     data << int32(traits.PlayerLevel);
     data << int32(traits.SpecID);
     data << traits.ActiveCombatTraits;
+    data << Size<uint32>(traits.LegacyTraits);
+
+    for (Traits::TraitEntry const& legacyTrait : traits.LegacyTraits)
+        data << legacyTrait;
 
     return data;
 }
@@ -230,6 +234,8 @@ WorldPacket const* InspectResult::Write()
     _worldPacket << uint16(YesterdayHK);
     _worldPacket << uint32(LifetimeHK);
     _worldPacket << uint32(HonorLevel);
+    _worldPacket << uint32(HonorCurrent);
+    _worldPacket << uint32(HonorNextLevel);
     _worldPacket << TraitsInfo;
 
     if (!Glyphs.empty())

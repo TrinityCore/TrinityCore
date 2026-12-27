@@ -119,8 +119,8 @@ ByteBuffer& operator>>(ByteBuffer& data, TraitConfig& traitConfig)
     data >> traitConfig.ID;
     data >> As<int32>(traitConfig.Type);
     uint32 entriesSize = data.read<uint32>();
-    if (entriesSize > 100)
-        OnInvalidArraySize(entriesSize, 100);
+    if (entriesSize > 300)
+        OnInvalidArraySize(entriesSize, 300);
 
     traitConfig.Entries.resize(entriesSize);
 

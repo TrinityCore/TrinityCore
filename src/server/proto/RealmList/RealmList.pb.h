@@ -53,6 +53,8 @@ class RealmListServerIPAddresses;
 class RealmJoinTicket;
 class BleepProxy;
 class BleepProxyList;
+class SuperDistrictEntry;
+class SuperDistrictList;
 
 // ===================================================================
 
@@ -388,6 +390,13 @@ class TC_PROTO_API ClientInformation : public ::google::protobuf::Message {
   inline ::google::protobuf::uint32 systemarch() const;
   inline void set_systemarch(::google::protobuf::uint32 value);
 
+  // optional fixed32 systemPlatformType = 15;
+  inline bool has_systemplatformtype() const;
+  inline void clear_systemplatformtype();
+  static const int kSystemPlatformTypeFieldNumber = 15;
+  inline ::google::protobuf::uint32 systemplatformtype() const;
+  inline void set_systemplatformtype(::google::protobuf::uint32 value);
+
   // @@protoc_insertion_point(class_scope:JSON.RealmList.ClientInformation)
  private:
   inline void set_has_platform();
@@ -418,6 +427,8 @@ class TC_PROTO_API ClientInformation : public ::google::protobuf::Message {
   inline void clear_has_platformtype();
   inline void set_has_systemarch();
   inline void clear_has_systemarch();
+  inline void set_has_systemplatformtype();
+  inline void clear_has_systemplatformtype();
 
   ::google::protobuf::UnknownFieldSet _unknown_fields_;
 
@@ -437,6 +448,7 @@ class TC_PROTO_API ClientInformation : public ::google::protobuf::Message {
   ::google::protobuf::uint32 clientarch_;
   ::google::protobuf::uint32 platformtype_;
   ::google::protobuf::uint32 systemarch_;
+  ::google::protobuf::uint32 systemplatformtype_;
   friend void TC_PROTO_API protobuf_AddDesc_RealmList_2eproto();
   friend void protobuf_AssignDesc_RealmList_2eproto();
   friend void protobuf_ShutdownFile_RealmList_2eproto();
@@ -866,6 +878,20 @@ class TC_PROTO_API RealmEntry : public ::google::protobuf::Message {
   inline float usebleepchance() const;
   inline void set_usebleepchance(float value);
 
+  // optional int32 superDistrictID = 13;
+  inline bool has_superdistrictid() const;
+  inline void clear_superdistrictid();
+  static const int kSuperDistrictIDFieldNumber = 13;
+  inline ::google::protobuf::int32 superdistrictid() const;
+  inline void set_superdistrictid(::google::protobuf::int32 value);
+
+  // optional int32 gameServiceRegionId = 14;
+  inline bool has_gameserviceregionid() const;
+  inline void clear_gameserviceregionid();
+  static const int kGameServiceRegionIdFieldNumber = 14;
+  inline ::google::protobuf::int32 gameserviceregionid() const;
+  inline void set_gameserviceregionid(::google::protobuf::int32 value);
+
   // @@protoc_insertion_point(class_scope:JSON.RealmList.RealmEntry)
  private:
   inline void set_has_wowrealmaddress();
@@ -892,6 +918,10 @@ class TC_PROTO_API RealmEntry : public ::google::protobuf::Message {
   inline void clear_has_cfgcontentsetid();
   inline void set_has_usebleepchance();
   inline void clear_has_usebleepchance();
+  inline void set_has_superdistrictid();
+  inline void clear_has_superdistrictid();
+  inline void set_has_gameserviceregionid();
+  inline void clear_has_gameserviceregionid();
 
   ::google::protobuf::UnknownFieldSet _unknown_fields_;
 
@@ -909,6 +939,8 @@ class TC_PROTO_API RealmEntry : public ::google::protobuf::Message {
   ::google::protobuf::uint32 cfglanguagesid_;
   ::google::protobuf::uint32 cfgcontentsetid_;
   float usebleepchance_;
+  ::google::protobuf::int32 superdistrictid_;
+  ::google::protobuf::int32 gameserviceregionid_;
   friend void TC_PROTO_API protobuf_AddDesc_RealmList_2eproto();
   friend void protobuf_AssignDesc_RealmList_2eproto();
   friend void protobuf_ShutdownFile_RealmList_2eproto();
@@ -1805,6 +1837,171 @@ class TC_PROTO_API BleepProxyList : public ::google::protobuf::Message {
   void InitAsDefaultInstance();
   static BleepProxyList* default_instance_;
 };
+// -------------------------------------------------------------------
+
+class TC_PROTO_API SuperDistrictEntry : public ::google::protobuf::Message {
+ public:
+  SuperDistrictEntry();
+  virtual ~SuperDistrictEntry();
+
+  SuperDistrictEntry(const SuperDistrictEntry& from);
+
+  inline SuperDistrictEntry& operator=(const SuperDistrictEntry& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const SuperDistrictEntry& default_instance();
+
+  void Swap(SuperDistrictEntry* other);
+
+  // implements Message ----------------------------------------------
+
+  SuperDistrictEntry* New() const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // required int32 superDistrictID = 1;
+  inline bool has_superdistrictid() const;
+  inline void clear_superdistrictid();
+  static const int kSuperDistrictIDFieldNumber = 1;
+  inline ::google::protobuf::int32 superdistrictid() const;
+  inline void set_superdistrictid(::google::protobuf::int32 value);
+
+  // required uint32 holdDownUntilTime = 2;
+  inline bool has_holddownuntiltime() const;
+  inline void clear_holddownuntiltime();
+  static const int kHoldDownUntilTimeFieldNumber = 2;
+  inline ::google::protobuf::uint32 holddownuntiltime() const;
+  inline void set_holddownuntiltime(::google::protobuf::uint32 value);
+
+  // required bool disallowLogin = 3;
+  inline bool has_disallowlogin() const;
+  inline void clear_disallowlogin();
+  static const int kDisallowLoginFieldNumber = 3;
+  inline bool disallowlogin() const;
+  inline void set_disallowlogin(bool value);
+
+  // required bool noRealmsAvailable = 4;
+  inline bool has_norealmsavailable() const;
+  inline void clear_norealmsavailable();
+  static const int kNoRealmsAvailableFieldNumber = 4;
+  inline bool norealmsavailable() const;
+  inline void set_norealmsavailable(bool value);
+
+  // @@protoc_insertion_point(class_scope:JSON.RealmList.SuperDistrictEntry)
+ private:
+  inline void set_has_superdistrictid();
+  inline void clear_has_superdistrictid();
+  inline void set_has_holddownuntiltime();
+  inline void clear_has_holddownuntiltime();
+  inline void set_has_disallowlogin();
+  inline void clear_has_disallowlogin();
+  inline void set_has_norealmsavailable();
+  inline void clear_has_norealmsavailable();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::uint32 _has_bits_[1];
+  mutable int _cached_size_;
+  ::google::protobuf::int32 superdistrictid_;
+  ::google::protobuf::uint32 holddownuntiltime_;
+  bool disallowlogin_;
+  bool norealmsavailable_;
+  friend void TC_PROTO_API protobuf_AddDesc_RealmList_2eproto();
+  friend void protobuf_AssignDesc_RealmList_2eproto();
+  friend void protobuf_ShutdownFile_RealmList_2eproto();
+
+  void InitAsDefaultInstance();
+  static SuperDistrictEntry* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class TC_PROTO_API SuperDistrictList : public ::google::protobuf::Message {
+ public:
+  SuperDistrictList();
+  virtual ~SuperDistrictList();
+
+  SuperDistrictList(const SuperDistrictList& from);
+
+  inline SuperDistrictList& operator=(const SuperDistrictList& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const SuperDistrictList& default_instance();
+
+  void Swap(SuperDistrictList* other);
+
+  // implements Message ----------------------------------------------
+
+  SuperDistrictList* New() const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // repeated .JSON.RealmList.SuperDistrictEntry superDistricts = 1;
+  inline int superdistricts_size() const;
+  inline void clear_superdistricts();
+  static const int kSuperDistrictsFieldNumber = 1;
+  inline const ::JSON::RealmList::SuperDistrictEntry& superdistricts(int index) const;
+  inline ::JSON::RealmList::SuperDistrictEntry* mutable_superdistricts(int index);
+  inline ::JSON::RealmList::SuperDistrictEntry* add_superdistricts();
+  inline const ::google::protobuf::RepeatedPtrField< ::JSON::RealmList::SuperDistrictEntry >&
+      superdistricts() const;
+  inline ::google::protobuf::RepeatedPtrField< ::JSON::RealmList::SuperDistrictEntry >*
+      mutable_superdistricts();
+
+  // @@protoc_insertion_point(class_scope:JSON.RealmList.SuperDistrictList)
+ private:
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::uint32 _has_bits_[1];
+  mutable int _cached_size_;
+  ::google::protobuf::RepeatedPtrField< ::JSON::RealmList::SuperDistrictEntry > superdistricts_;
+  friend void TC_PROTO_API protobuf_AddDesc_RealmList_2eproto();
+  friend void protobuf_AssignDesc_RealmList_2eproto();
+  friend void protobuf_ShutdownFile_RealmList_2eproto();
+
+  void InitAsDefaultInstance();
+  static SuperDistrictList* default_instance_;
+};
 // ===================================================================
 
 // ===================================================================
@@ -2526,6 +2723,30 @@ inline void ClientInformation::set_systemarch(::google::protobuf::uint32 value) 
   // @@protoc_insertion_point(field_set:JSON.RealmList.ClientInformation.systemArch)
 }
 
+// optional fixed32 systemPlatformType = 15;
+inline bool ClientInformation::has_systemplatformtype() const {
+  return (_has_bits_[0] & 0x00004000u) != 0;
+}
+inline void ClientInformation::set_has_systemplatformtype() {
+  _has_bits_[0] |= 0x00004000u;
+}
+inline void ClientInformation::clear_has_systemplatformtype() {
+  _has_bits_[0] &= ~0x00004000u;
+}
+inline void ClientInformation::clear_systemplatformtype() {
+  systemplatformtype_ = 0u;
+  clear_has_systemplatformtype();
+}
+inline ::google::protobuf::uint32 ClientInformation::systemplatformtype() const {
+  // @@protoc_insertion_point(field_get:JSON.RealmList.ClientInformation.systemPlatformType)
+  return systemplatformtype_;
+}
+inline void ClientInformation::set_systemplatformtype(::google::protobuf::uint32 value) {
+  set_has_systemplatformtype();
+  systemplatformtype_ = value;
+  // @@protoc_insertion_point(field_set:JSON.RealmList.ClientInformation.systemPlatformType)
+}
+
 // -------------------------------------------------------------------
 
 // RealmListTicketClientInformation
@@ -3068,6 +3289,54 @@ inline void RealmEntry::set_usebleepchance(float value) {
   set_has_usebleepchance();
   usebleepchance_ = value;
   // @@protoc_insertion_point(field_set:JSON.RealmList.RealmEntry.useBleepChance)
+}
+
+// optional int32 superDistrictID = 13;
+inline bool RealmEntry::has_superdistrictid() const {
+  return (_has_bits_[0] & 0x00001000u) != 0;
+}
+inline void RealmEntry::set_has_superdistrictid() {
+  _has_bits_[0] |= 0x00001000u;
+}
+inline void RealmEntry::clear_has_superdistrictid() {
+  _has_bits_[0] &= ~0x00001000u;
+}
+inline void RealmEntry::clear_superdistrictid() {
+  superdistrictid_ = 0;
+  clear_has_superdistrictid();
+}
+inline ::google::protobuf::int32 RealmEntry::superdistrictid() const {
+  // @@protoc_insertion_point(field_get:JSON.RealmList.RealmEntry.superDistrictID)
+  return superdistrictid_;
+}
+inline void RealmEntry::set_superdistrictid(::google::protobuf::int32 value) {
+  set_has_superdistrictid();
+  superdistrictid_ = value;
+  // @@protoc_insertion_point(field_set:JSON.RealmList.RealmEntry.superDistrictID)
+}
+
+// optional int32 gameServiceRegionId = 14;
+inline bool RealmEntry::has_gameserviceregionid() const {
+  return (_has_bits_[0] & 0x00002000u) != 0;
+}
+inline void RealmEntry::set_has_gameserviceregionid() {
+  _has_bits_[0] |= 0x00002000u;
+}
+inline void RealmEntry::clear_has_gameserviceregionid() {
+  _has_bits_[0] &= ~0x00002000u;
+}
+inline void RealmEntry::clear_gameserviceregionid() {
+  gameserviceregionid_ = 0;
+  clear_has_gameserviceregionid();
+}
+inline ::google::protobuf::int32 RealmEntry::gameserviceregionid() const {
+  // @@protoc_insertion_point(field_get:JSON.RealmList.RealmEntry.gameServiceRegionId)
+  return gameserviceregionid_;
+}
+inline void RealmEntry::set_gameserviceregionid(::google::protobuf::int32 value) {
+  set_has_gameserviceregionid();
+  gameserviceregionid_ = value;
+  // @@protoc_insertion_point(field_set:JSON.RealmList.RealmEntry.gameServiceRegionId)
 }
 
 // -------------------------------------------------------------------
@@ -4236,6 +4505,140 @@ inline ::google::protobuf::RepeatedPtrField< ::JSON::RealmList::BleepProxy >*
 BleepProxyList::mutable_proxies() {
   // @@protoc_insertion_point(field_mutable_list:JSON.RealmList.BleepProxyList.proxies)
   return &proxies_;
+}
+
+// -------------------------------------------------------------------
+
+// SuperDistrictEntry
+
+// required int32 superDistrictID = 1;
+inline bool SuperDistrictEntry::has_superdistrictid() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void SuperDistrictEntry::set_has_superdistrictid() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void SuperDistrictEntry::clear_has_superdistrictid() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void SuperDistrictEntry::clear_superdistrictid() {
+  superdistrictid_ = 0;
+  clear_has_superdistrictid();
+}
+inline ::google::protobuf::int32 SuperDistrictEntry::superdistrictid() const {
+  // @@protoc_insertion_point(field_get:JSON.RealmList.SuperDistrictEntry.superDistrictID)
+  return superdistrictid_;
+}
+inline void SuperDistrictEntry::set_superdistrictid(::google::protobuf::int32 value) {
+  set_has_superdistrictid();
+  superdistrictid_ = value;
+  // @@protoc_insertion_point(field_set:JSON.RealmList.SuperDistrictEntry.superDistrictID)
+}
+
+// required uint32 holdDownUntilTime = 2;
+inline bool SuperDistrictEntry::has_holddownuntiltime() const {
+  return (_has_bits_[0] & 0x00000002u) != 0;
+}
+inline void SuperDistrictEntry::set_has_holddownuntiltime() {
+  _has_bits_[0] |= 0x00000002u;
+}
+inline void SuperDistrictEntry::clear_has_holddownuntiltime() {
+  _has_bits_[0] &= ~0x00000002u;
+}
+inline void SuperDistrictEntry::clear_holddownuntiltime() {
+  holddownuntiltime_ = 0u;
+  clear_has_holddownuntiltime();
+}
+inline ::google::protobuf::uint32 SuperDistrictEntry::holddownuntiltime() const {
+  // @@protoc_insertion_point(field_get:JSON.RealmList.SuperDistrictEntry.holdDownUntilTime)
+  return holddownuntiltime_;
+}
+inline void SuperDistrictEntry::set_holddownuntiltime(::google::protobuf::uint32 value) {
+  set_has_holddownuntiltime();
+  holddownuntiltime_ = value;
+  // @@protoc_insertion_point(field_set:JSON.RealmList.SuperDistrictEntry.holdDownUntilTime)
+}
+
+// required bool disallowLogin = 3;
+inline bool SuperDistrictEntry::has_disallowlogin() const {
+  return (_has_bits_[0] & 0x00000004u) != 0;
+}
+inline void SuperDistrictEntry::set_has_disallowlogin() {
+  _has_bits_[0] |= 0x00000004u;
+}
+inline void SuperDistrictEntry::clear_has_disallowlogin() {
+  _has_bits_[0] &= ~0x00000004u;
+}
+inline void SuperDistrictEntry::clear_disallowlogin() {
+  disallowlogin_ = false;
+  clear_has_disallowlogin();
+}
+inline bool SuperDistrictEntry::disallowlogin() const {
+  // @@protoc_insertion_point(field_get:JSON.RealmList.SuperDistrictEntry.disallowLogin)
+  return disallowlogin_;
+}
+inline void SuperDistrictEntry::set_disallowlogin(bool value) {
+  set_has_disallowlogin();
+  disallowlogin_ = value;
+  // @@protoc_insertion_point(field_set:JSON.RealmList.SuperDistrictEntry.disallowLogin)
+}
+
+// required bool noRealmsAvailable = 4;
+inline bool SuperDistrictEntry::has_norealmsavailable() const {
+  return (_has_bits_[0] & 0x00000008u) != 0;
+}
+inline void SuperDistrictEntry::set_has_norealmsavailable() {
+  _has_bits_[0] |= 0x00000008u;
+}
+inline void SuperDistrictEntry::clear_has_norealmsavailable() {
+  _has_bits_[0] &= ~0x00000008u;
+}
+inline void SuperDistrictEntry::clear_norealmsavailable() {
+  norealmsavailable_ = false;
+  clear_has_norealmsavailable();
+}
+inline bool SuperDistrictEntry::norealmsavailable() const {
+  // @@protoc_insertion_point(field_get:JSON.RealmList.SuperDistrictEntry.noRealmsAvailable)
+  return norealmsavailable_;
+}
+inline void SuperDistrictEntry::set_norealmsavailable(bool value) {
+  set_has_norealmsavailable();
+  norealmsavailable_ = value;
+  // @@protoc_insertion_point(field_set:JSON.RealmList.SuperDistrictEntry.noRealmsAvailable)
+}
+
+// -------------------------------------------------------------------
+
+// SuperDistrictList
+
+// repeated .JSON.RealmList.SuperDistrictEntry superDistricts = 1;
+inline int SuperDistrictList::superdistricts_size() const {
+  return superdistricts_.size();
+}
+inline void SuperDistrictList::clear_superdistricts() {
+  superdistricts_.Clear();
+}
+inline const ::JSON::RealmList::SuperDistrictEntry& SuperDistrictList::superdistricts(int index) const {
+  // @@protoc_insertion_point(field_get:JSON.RealmList.SuperDistrictList.superDistricts)
+  return superdistricts_.Get(index);
+}
+inline ::JSON::RealmList::SuperDistrictEntry* SuperDistrictList::mutable_superdistricts(int index) {
+  // @@protoc_insertion_point(field_mutable:JSON.RealmList.SuperDistrictList.superDistricts)
+  return superdistricts_.Mutable(index);
+}
+inline ::JSON::RealmList::SuperDistrictEntry* SuperDistrictList::add_superdistricts() {
+  // @@protoc_insertion_point(field_add:JSON.RealmList.SuperDistrictList.superDistricts)
+  return superdistricts_.Add();
+}
+inline const ::google::protobuf::RepeatedPtrField< ::JSON::RealmList::SuperDistrictEntry >&
+SuperDistrictList::superdistricts() const {
+  // @@protoc_insertion_point(field_list:JSON.RealmList.SuperDistrictList.superDistricts)
+  return superdistricts_;
+}
+inline ::google::protobuf::RepeatedPtrField< ::JSON::RealmList::SuperDistrictEntry >*
+SuperDistrictList::mutable_superdistricts() {
+  // @@protoc_insertion_point(field_mutable_list:JSON.RealmList.SuperDistrictList.superDistricts)
+  return &superdistricts_;
 }
 
 // @@protoc_insertion_point(namespace_scope)

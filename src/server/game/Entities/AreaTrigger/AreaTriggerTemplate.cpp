@@ -57,7 +57,7 @@ float AreaTriggerShapeInfo::Polygon::GetMaxSearchRadius() const
 
 bool AreaTriggerShapeInfo::Polygon::IsDynamic() const
 {
-    return Height != HeightTarget || PolygonVertices != PolygonVerticesTarget;
+    return Height != HeightTarget || (!PolygonVerticesTarget.empty() && PolygonVertices != PolygonVerticesTarget);
 }
 
 float AreaTriggerShapeInfo::Cylinder::GetMaxSearchRadius() const

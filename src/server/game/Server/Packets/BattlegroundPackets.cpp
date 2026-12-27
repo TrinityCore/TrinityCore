@@ -22,6 +22,7 @@ namespace WorldPackets::Battleground
 {
 WorldPacket const* SeasonInfo::Write()
 {
+    _worldPacket << CurrentPvpSeasonEnd;
     _worldPacket << int32(MythicPlusDisplaySeasonID);
     _worldPacket << int32(MythicPlusMilestoneSeasonID);
     _worldPacket << int32(CurrentArenaSeason);

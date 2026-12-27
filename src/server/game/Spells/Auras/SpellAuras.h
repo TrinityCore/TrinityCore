@@ -169,7 +169,7 @@ struct AuraLoadEffectInfo
 struct AuraStackDropInfo
 {
     TimePoint DropTime;
-    int32 StackAmount;
+    mutable int32 StackAmount;
 
     friend std::strong_ordering operator<=>(AuraStackDropInfo const& left, AuraStackDropInfo const& right) { return left.DropTime <=> right.DropTime; }
 };

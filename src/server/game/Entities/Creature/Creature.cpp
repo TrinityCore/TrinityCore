@@ -167,7 +167,7 @@ CreatureModel const* CreatureTemplate::GetFirstVisibleModel() const
 
 void CreatureTemplate::InitializeQueryData()
 {
-    QueryData = std::make_unique<WorldPacket[]>(TOTAL_LOCALES);
+    QueryData = std::make_unique<std::vector<uint8>[]>(TOTAL_LOCALES);
 
     for (uint8 loc = LOCALE_enUS; loc < TOTAL_LOCALES; ++loc)
     {
@@ -178,17 +178,11 @@ void CreatureTemplate::InitializeQueryData()
     }
 }
 
-WorldPacket CreatureTemplate::BuildQueryData(LocaleConstant loc, Difficulty difficulty) const
+std::vector<uint8> CreatureTemplate::BuildQueryData(LocaleConstant loc, Difficulty difficulty) const
 {
     CreatureDifficulty const* creatureDifficulty = GetDifficulty(difficulty);
 
-    WorldPackets::Query::QueryCreatureResponse queryTemp;
-
-    queryTemp.CreatureID = Entry;
-
-    queryTemp.Allow = true;
-
-    WorldPackets::Query::CreatureStats& stats = queryTemp.Stats;
+    WorldPackets::Query::CreatureStats stats;
 
     stats.Leader = RacialLeader;
 
@@ -229,11 +223,8 @@ WorldPacket CreatureTemplate::BuildQueryData(LocaleConstant loc, Difficulty diff
     stats.TitleAlt = TitleAlt;
     stats.CursorName = IconName;
 
-    if (std::vector<uint32> const* items = sObjectMgr->GetCreatureQuestItemList(Entry, difficulty))
-        stats.QuestItems.assign(items->begin(), items->end());
-
-    if (std::vector<int32> const* currencies = sObjectMgr->GetCreatureQuestCurrencyList(Entry))
-        stats.QuestCurrencies.assign(currencies->begin(), currencies->end());
+    stats.QuestItems = sObjectMgr->GetCreatureQuestItemList(Entry, difficulty);
+    stats.QuestCurrencies = sObjectMgr->GetCreatureQuestCurrencyList(Entry);
 
     if (loc != LOCALE_enUS)
         if (CreatureLocale const* creatureLocale = sObjectMgr->GetCreatureLocale(Entry))
@@ -244,9 +235,10 @@ WorldPacket CreatureTemplate::BuildQueryData(LocaleConstant loc, Difficulty diff
             ObjectMgr::GetLocaleString(creatureLocale->TitleAlt, loc, stats.TitleAlt);
         }
 
-    queryTemp.Write();
-    queryTemp.ShrinkToFit();
-    return queryTemp.Move();
+    ByteBuffer queryTemp;
+    queryTemp << stats;
+    queryTemp.shrink_to_fit();
+    return std::move(queryTemp).Release();
 }
 
 CreatureDifficulty const* CreatureTemplate::GetDifficulty(Difficulty difficulty) const
@@ -575,10 +567,11 @@ bool Creature::InitEntry(uint32 entry, CreatureData const* data /*= nullptr*/)
     CreatureStaticFlagsHolder staticFlags = GenerateStaticFlags(m_creatureDifficulty, GetSpawnId(), GetMap()->GetDifficultyID());
     ApplyAllStaticFlags(staticFlags);
 
-    _staticFlags.ApplyFlag(CREATURE_STATIC_FLAG_NO_XP, creatureInfo->type == CREATURE_TYPE_CRITTER
+    if (creatureInfo->type == CREATURE_TYPE_CRITTER
         || IsPet()
         || IsTotem()
-        || creatureInfo->flags_extra & CREATURE_FLAG_EXTRA_NO_XP);
+        || creatureInfo->flags_extra & CREATURE_FLAG_EXTRA_NO_XP)
+        _staticFlags.ApplyFlag(CREATURE_STATIC_FLAG_NO_XP, true);
 
     // TODO: migrate these in DB
     _staticFlags.ApplyFlag(CREATURE_STATIC_FLAG_2_ALLOW_MOUNTED_COMBAT, (GetCreatureDifficulty()->TypeFlags & CREATURE_TYPE_FLAG_ALLOW_MOUNTED_COMBAT) != 0);
@@ -3455,7 +3448,7 @@ std::string Creature::GetNameForLocaleIdx(LocaleConstant locale) const
 
 bool Creature::HasLabel(int32 cretureLabel) const
 {
-    return advstd::ranges::contains(GetLabels(), cretureLabel);
+    return std::ranges::contains(GetLabels(), cretureLabel);
 }
 
 std::span<int32 const> Creature::GetLabels() const

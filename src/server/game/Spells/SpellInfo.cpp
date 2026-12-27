@@ -1423,6 +1423,8 @@ SpellInfo::SpellInfo(SpellNameEntry const* spellName, ::Difficulty difficulty, S
         RequiresSpellFocus = _castreq->RequiresSpellFocus;
         FacingCasterFlags = _castreq->FacingCasterFlags;
         RequiredAreasID = _castreq->RequiredAreasID;
+        MinFactionID = _castreq->MinFactionID;
+        MinReputation = _castreq->MinReputation;
     }
 
     // SpellCategoriesEntry
@@ -2167,7 +2169,7 @@ SpellCastResult SpellInfo::CheckShapeshift(uint32 form) const
     return SPELL_CAST_OK;
 }
 
-SpellCastResult SpellInfo::CheckLocation(uint32 map_id, uint32 zone_id, uint32 area_id, Player const* player) const
+SpellCastResult SpellInfo::CheckLocation(uint32 map_id, ::Difficulty difficulty, uint32 zone_id, uint32 area_id, Player const* player) const
 {
     // normal case
     if (RequiredAreasID > 0)
@@ -2226,6 +2228,24 @@ SpellCastResult SpellInfo::CheckLocation(uint32 map_id, uint32 zone_id, uint32 a
         MapEntry const* mapEntry = sMapStore.LookupEntry(map_id);
         if (!mapEntry || mapEntry->IsBattleground())
             return SPELL_FAILED_NOT_IN_BATTLEGROUND;
+    }
+
+    if (HasAttribute(SPELL_ATTR11_NOT_IN_INSTANCES))
+    {
+        MapEntry const* mapEntry = sMapStore.LookupEntry(map_id);
+        if (!mapEntry->IsWorldMap())
+            return SPELL_FAILED_NOT_HERE;
+    }
+
+    if (HasAttribute(SPELL_ATTR11_NOT_IN_MYTHIC_PLUS_MODE_CHALLENGE_MODE))
+        if (difficulty == DIFFICULTY_MYTHIC_KEYSTONE)
+            return SPELL_FAILED_NOT_HERE;
+
+    if (HasAttribute(SPELL_ATTR12_NOT_IN_PROVING_GROUNDS))
+    {
+        MapEntry const* mapEntry = sMapStore.LookupEntry(map_id);
+        if (mapEntry && mapEntry->GetFlags().HasFlag(MapFlags::ProvingGrounds))
+            return SPELL_FAILED_NOT_HERE;
     }
 
     // DB base check (if non empty then must fit at least single for allow)
@@ -2587,8 +2607,8 @@ SpellCastResult SpellInfo::CheckVehicle(Unit const* caster) const
             if (effect.IsAura(SPELL_AURA_MOD_SHAPESHIFT))
             {
                 SpellShapeshiftFormEntry const* shapeShiftFromEntry = sSpellShapeshiftFormStore.LookupEntry(effect.MiscValue);
-                if (shapeShiftFromEntry && (shapeShiftFromEntry->Flags & 1) == 0)  // unk flag
-                    checkMask |= VEHICLE_SEAT_FLAG_UNCONTROLLED;
+                if (shapeShiftFromEntry && !shapeShiftFromEntry->GetFlags().HasFlag(SpellShapeshiftFormFlags::Stance))
+                    checkMask |= VEHICLE_SEAT_FLAG_PASSENGER_MAY_SHAPESHIFT;
                 break;
             }
         }

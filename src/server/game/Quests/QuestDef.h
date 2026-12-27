@@ -632,10 +632,12 @@ class TC_GAME_API Quest
         // table data accessors:
         uint32 GetQuestId() const { return _id; }
         uint32 GetQuestType() const { return _type; }
+        int32  GetQuestLevel() const { return _level; }
         uint32 GetQuestPackageID() const { return _packageID; }
+        uint32 GetMinLevel() const { return _minLevel; }
+        uint32 GetMaxLevel() const { return _maxLevel; }
         uint32 GetContentTuningId() const { return _contentTuningID; }
         int32  GetZoneOrSort() const { return _questSortID; }
-        uint32 GetMaxLevel() const { return _maxLevel; }
         uint32 GetQuestInfoID() const { return _questInfoID; }
         uint32 GetAllowableClasses() const { return _allowableClasses; }
         Trinity::RaceMask<int32, 2> GetAllowableRaces() const { return _allowableRaces; }
@@ -784,7 +786,9 @@ class TC_GAME_API Quest
         // wdb data (quest query response)
         uint32 _id = 0;
         uint32 _type = 0;
+        int32 _level = 0;
         uint32 _packageID = 0;
+        uint32 _minLevel = 0;
         uint32 _contentTuningID = 0;
         int32 _questSortID = 0;
         uint32 _questInfoID = 0;

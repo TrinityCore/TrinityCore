@@ -6,21 +6,21 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - cc: gcc-13
-            cxx: g++-13
+          - cc: gcc-14
+            cxx: g++-14
             pch: 1
             launcher: 
-          - cc: clang-17
-            cxx: clang++-17
+          - cc: clang-20
+            cxx: clang++-20
             pch: 1
             launcher: 
-          - cc: clang-17
-            cxx: clang++-17
+          - cc: clang-20
+            cxx: clang++-20
             pch: 0
             launcher: ccache
     steps:

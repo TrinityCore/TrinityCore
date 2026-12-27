@@ -149,22 +149,22 @@ std::strong_ordering operator<=>(WowTime const& left, WowTime const& right)
         return left.*field <=> right.*field;
     };
 
-    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_year); advstd::is_neq(cmp))
+    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_year); std::is_neq(cmp))
         return cmp;
 
-    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_month); advstd::is_neq(cmp))
+    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_month); std::is_neq(cmp))
         return cmp;
 
-    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_monthDay); advstd::is_neq(cmp))
+    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_monthDay); std::is_neq(cmp))
         return cmp;
 
-    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_weekDay); advstd::is_neq(cmp))
+    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_weekDay); std::is_neq(cmp))
         return cmp;
 
-    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_hour); advstd::is_neq(cmp))
+    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_hour); std::is_neq(cmp))
         return cmp;
 
-    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_minute); advstd::is_neq(cmp))
+    if (std::strong_ordering cmp = compareFieldIfSet(&WowTime::_minute); std::is_neq(cmp))
         return cmp;
 
     return std::strong_ordering::equal;

@@ -124,7 +124,7 @@ struct SocketedGem : public IsUpdateFieldStructureTag, public HasChangesMask<20>
     void ClearChangesMask();
 };
 
-struct ItemData : public IsUpdateFieldStructureTag, public HasChangesMask<41>
+struct ItemData : public IsUpdateFieldStructureTag, public HasChangesMask<42>
 {
     DynamicUpdateField<UF::ArtifactPower, 0, 1> ArtifactPowers;
     DynamicUpdateField<UF::SocketedGem, 0, 2> Gems;
@@ -147,7 +147,7 @@ struct ItemData : public IsUpdateFieldStructureTag, public HasChangesMask<41>
     UpdateField<WorldPackets::Item::ItemBonusKey, 0, 19> ItemBonusKey;
     UpdateField<uint16, 0, 20> DEBUGItemLevel;
     UpdateFieldArray<int32, 5, 21, 22> SpellCharges;
-    UpdateFieldArray<UF::ItemEnchantment, 13, 27, 28> Enchantment;
+    UpdateFieldArray<UF::ItemEnchantment, 14, 27, 28> Enchantment;
 
     using OwnerObject = Item;
     void WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Item const* owner) const;
@@ -252,18 +252,19 @@ struct UnitChannel : public IsUpdateFieldStructureTag
     bool operator!=(UnitChannel const& right) const { return !(*this == right); }
 };
 
-struct VisibleItem : public IsUpdateFieldStructureTag, public HasChangesMask<11>
+struct VisibleItem : public IsUpdateFieldStructureTag, public HasChangesMask<12>
 {
     UpdateField<bool, 0, 1> HasTransmog;
     UpdateField<bool, 0, 2> HasIllusion;
     UpdateField<int32, 0, 3> ItemID;
-    UpdateField<int32, 0, 4> SecondaryItemModifiedAppearanceID;
-    UpdateField<int32, 0, 5> ConditionalItemAppearanceID;
-    UpdateField<uint16, 0, 6> ItemAppearanceModID;
-    UpdateField<uint16, 0, 7> ItemVisual;
-    UpdateField<uint32, 0, 8> ItemModifiedAppearanceID;
-    UpdateField<uint8, 0, 9> TransmogSlotOption;
-    UpdateField<uint8, 0, 10> SheatheCategory;
+    UpdateField<int32, 0, 4> OriginalItemID;
+    UpdateField<int32, 0, 5> SecondaryItemModifiedAppearanceID;
+    UpdateField<int32, 0, 6> ConditionalItemAppearanceID;
+    UpdateField<uint16, 0, 7> ItemAppearanceModID;
+    UpdateField<uint16, 0, 8> ItemVisual;
+    UpdateField<uint32, 0, 9> ItemModifiedAppearanceID;
+    UpdateField<uint8, 0, 10> TransmogSlotOption;
+    UpdateField<uint8, 0, 11> SheatheCategory;
 
     using OwnerObject = Unit;
     void WriteCreate(ByteBuffer& data, Player const* receiver, Unit const* owner) const;
@@ -295,7 +296,7 @@ struct UnitAssistActionData : public IsUpdateFieldStructureTag, public HasChange
     void ClearChangesMask();
 };
 
-struct UnitData : public IsUpdateFieldStructureTag, public HasChangesMask<230>
+struct UnitData : public IsUpdateFieldStructureTag, public HasChangesMask<243>
 {
     UpdateField<bool, 0, 1> Field_314;
     UpdateField<std::vector<uint32>, 0, 2> StateWorldEffectIDs;
@@ -378,88 +379,101 @@ struct UnitData : public IsUpdateFieldStructureTag, public HasChangesMask<230>
     UpdateField<float, 64, 67> MaxOffHandDamage;
     UpdateField<uint8, 64, 68> StandState;
     UpdateField<uint8, 64, 69> PetTalentPoints;
-    UpdateField<uint8, 64, 70> VisFlags;
-    UpdateField<uint8, 64, 71> AnimTier;
-    UpdateField<uint32, 64, 72> PetNumber;
-    UpdateField<uint32, 64, 73> PetNameTimestamp;
-    UpdateField<uint32, 64, 74> PetExperience;
-    UpdateField<uint32, 64, 75> PetNextLevelExperience;
-    UpdateField<float, 64, 76> ModCastingSpeed;
-    UpdateField<float, 64, 77> ModCastingSpeedNeg;
-    UpdateField<float, 64, 78> ModSpellHaste;
-    UpdateField<float, 64, 79> ModHaste;
-    UpdateField<float, 64, 80> ModRangedHaste;
-    UpdateField<float, 64, 81> ModHasteRegen;
-    UpdateField<float, 64, 82> ModTimeRate;
-    UpdateField<int32, 64, 83> CreatedBySpell;
-    UpdateField<int32, 64, 84> EmoteState;
-    UpdateField<int32, 64, 85> BaseMana;
-    UpdateField<int32, 64, 86> BaseHealth;
-    UpdateField<uint8, 64, 87> SheatheState;
-    UpdateField<uint8, 64, 88> PvpFlags;
+    UpdateField<uint8, 64, 70> PetLoyalty;
+    UpdateField<uint8, 64, 71> VisFlags;
+    UpdateField<uint8, 64, 72> AnimTier;
+    UpdateField<uint32, 64, 73> PetNumber;
+    UpdateField<uint32, 64, 74> PetNameTimestamp;
+    UpdateField<uint32, 64, 75> PetExperience;
+    UpdateField<uint32, 64, 76> PetNextLevelExperience;
+    UpdateField<float, 64, 77> ModCastingSpeed;
+    UpdateField<float, 64, 78> ModCastingSpeedNeg;
+    UpdateField<float, 64, 79> ModSpellHaste;
+    UpdateField<float, 64, 80> ModHaste;
+    UpdateField<float, 64, 81> ModRangedHaste;
+    UpdateField<float, 64, 82> ModHasteRegen;
+    UpdateField<float, 64, 83> ModTimeRate;
+    UpdateField<int32, 64, 84> CreatedBySpell;
+    UpdateField<int32, 64, 85> EmoteState;
+    UpdateField<uint16, 64, 86> PetTrainingPointsUsed;
+    UpdateField<uint16, 64, 87> PetTrainingPointsTotal;
+    UpdateField<int32, 64, 88> BaseMana;
+    UpdateField<int32, 64, 89> BaseHealth;
+    UpdateField<uint8, 64, 90> SheatheState;
+    UpdateField<uint8, 64, 91> PvpFlags;
     struct PvpFlagsTag : ViewerDependentValueTag<uint8> {};
-    UpdateField<uint8, 64, 89> PetFlags;
-    UpdateField<uint8, 64, 90> ShapeshiftForm;
-    UpdateField<int32, 64, 91> AttackPower;
-    UpdateField<int32, 64, 92> AttackPowerModPos;
-    UpdateField<int32, 64, 93> AttackPowerModNeg;
-    UpdateField<float, 64, 94> AttackPowerMultiplier;
-    UpdateField<int32, 64, 95> AttackPowerModSupport;
-    UpdateField<int32, 96, 97> RangedAttackPower;
-    UpdateField<int32, 96, 98> RangedAttackPowerModPos;
-    UpdateField<int32, 96, 99> RangedAttackPowerModNeg;
-    UpdateField<float, 96, 100> RangedAttackPowerMultiplier;
-    UpdateField<int32, 96, 101> RangedAttackPowerModSupport;
-    UpdateField<int32, 96, 102> MainHandWeaponAttackPower;
-    UpdateField<int32, 96, 103> OffHandWeaponAttackPower;
-    UpdateField<int32, 96, 104> RangedWeaponAttackPower;
-    UpdateField<int32, 96, 105> SetAttackSpeedAura;
-    UpdateField<float, 96, 106> Lifesteal;
-    UpdateField<float, 96, 107> MinRangedDamage;
-    UpdateField<float, 96, 108> MaxRangedDamage;
-    UpdateField<float, 96, 109> ManaCostMultiplier;
-    UpdateField<float, 96, 110> MaxHealthModifier;
-    UpdateField<float, 96, 111> HoverHeight;
-    UpdateField<int32, 96, 112> MinItemLevelCutoff;
-    UpdateField<int32, 96, 113> MinItemLevel;
-    UpdateField<int32, 96, 114> MaxItemLevel;
-    UpdateField<int32, 96, 115> AzeriteItemLevel;
-    UpdateField<int32, 96, 116> WildBattlePetLevel;
-    UpdateField<int32, 96, 117> BattlePetCompanionExperience;
-    UpdateField<uint32, 96, 118> BattlePetCompanionNameTimestamp;
-    UpdateField<int32, 96, 119> InteractSpellID;
+    UpdateField<uint8, 64, 92> PetFlags;
+    UpdateField<uint8, 64, 93> ShapeshiftForm;
+    UpdateField<int32, 64, 94> AttackPower;
+    UpdateField<int32, 64, 95> AttackPowerModPos;
+    UpdateField<int32, 96, 97> AttackPowerModNeg;
+    UpdateField<float, 96, 98> AttackPowerMultiplier;
+    UpdateField<int32, 96, 99> AttackPowerModSupport;
+    UpdateField<int32, 96, 100> PetSpellPower;
+    UpdateField<float, 96, 101> PetHitChanceModifier;
+    UpdateField<float, 96, 102> PetMeleeCritChance;
+    UpdateField<float, 96, 103> PetSpellCritChance;
+    UpdateField<int32, 96, 104> PetDodgeChance;
+    UpdateField<int32, 96, 105> RangedAttackPower;
+    UpdateField<int32, 96, 106> RangedAttackPowerModPos;
+    UpdateField<int32, 96, 107> RangedAttackPowerModNeg;
+    UpdateField<float, 96, 108> RangedAttackPowerMultiplier;
+    UpdateField<int32, 96, 109> RangedAttackPowerModSupport;
+    UpdateField<int32, 96, 110> MainHandWeaponAttackPower;
+    UpdateField<int32, 96, 111> OffHandWeaponAttackPower;
+    UpdateField<int32, 96, 112> RangedWeaponAttackPower;
+    UpdateField<int32, 96, 113> SetAttackSpeedAura;
+    UpdateField<float, 96, 114> Lifesteal;
+    UpdateField<float, 96, 115> MinRangedDamage;
+    UpdateField<float, 96, 116> MaxRangedDamage;
+    UpdateField<float, 96, 117> ManaCostMultiplier;
+    UpdateField<float, 96, 118> MaxHealthModifier;
+    UpdateField<float, 96, 119> HoverHeight;
+    UpdateField<int32, 96, 120> MinItemLevelCutoff;
+    UpdateField<int32, 96, 121> MinItemLevel;
+    UpdateField<int32, 96, 122> MaxItemLevel;
+    UpdateField<int32, 96, 123> AzeriteItemLevel;
+    UpdateField<int32, 96, 124> WildBattlePetLevel;
+    UpdateField<int32, 96, 125> BattlePetCompanionExperience;
+    UpdateField<uint32, 96, 126> BattlePetCompanionNameTimestamp;
+    UpdateField<int32, 96, 127> InteractSpellID;
     struct InteractSpellIDTag : ViewerDependentValueTag<int32> {};
-    UpdateField<int32, 96, 120> ScaleDuration;
-    UpdateField<int32, 96, 121> LooksLikeMountID;
-    UpdateField<int32, 96, 122> LooksLikeCreatureID;
-    UpdateField<int32, 96, 123> LookAtControllerID;
-    UpdateField<int32, 96, 124> PerksVendorItemID;
-    UpdateField<int32, 96, 125> TaxiNodesID;
-    UpdateField<ObjectGuid, 96, 126> GuildGUID;
-    UpdateField<int32, 96, 127> FlightCapabilityID;
-    UpdateField<float, 128, 129> GlideEventSpeedDivisor;                        // Movement speed gets divided by this value when evaluating what GlideEvents to use
-    UpdateField<int32, 128, 130> DriveCapabilityID;
-    UpdateField<int32, 128, 131> MaxHealthModifierFlatNeg;
-    UpdateField<int32, 128, 132> MaxHealthModifierFlatPos;
-    UpdateField<uint32, 128, 133> SilencedSchoolMask;
-    UpdateField<uint32, 128, 134> CurrentAreaID;
-    UpdateField<float, 128, 135> NameplateDistanceMod;
-    UpdateField<float, 128, 136> AutoAttackRangeMod;                            // When UnitFlags3 & 0x40000000 is set, increases some autoattack range by this amount
-    UpdateField<ObjectGuid, 128, 137> NameplateAttachToGUID;                    // When set, nameplate of this unit will instead appear on that object
-    OptionalUpdateField<UF::UnitAssistActionData, 128, 138> AssistActionData;
-    UpdateFieldArray<int32, 10, 139, 140> Power;
-    UpdateFieldArray<int32, 10, 139, 150> MaxPower;
-    UpdateFieldArray<float, 10, 139, 160> PowerRegenFlatModifier;
-    UpdateFieldArray<float, 10, 139, 170> PowerRegenInterruptedFlatModifier;
-    UpdateFieldArray<UF::VisibleItem, 3, 180, 181> VirtualItems;
-    UpdateFieldArray<uint32, 2, 184, 185> AttackRoundBaseTime;
-    UpdateFieldArray<int32, 5, 187, 188> Stats;
-    UpdateFieldArray<int32, 5, 187, 193> StatPosBuff;
-    UpdateFieldArray<int32, 5, 187, 198> StatNegBuff;
-    UpdateFieldArray<int32, 5, 187, 203> StatSupportBuff;
-    UpdateFieldArray<int32, 7, 208, 209> Resistances;
-    UpdateFieldArray<int32, 7, 208, 216> BonusResistanceMods;
-    UpdateFieldArray<int32, 7, 208, 223> ManaCostModifier;
+    UpdateField<int32, 128, 129> ScaleDuration;
+    UpdateField<int32, 128, 130> LooksLikeMountID;
+    UpdateField<int32, 128, 131> LooksLikeCreatureID;
+    UpdateField<int32, 128, 132> LookAtControllerID;
+    UpdateField<int32, 128, 133> PerksVendorItemID;
+    UpdateField<int32, 128, 134> TaxiNodesID;
+    UpdateField<ObjectGuid, 128, 135> GuildGUID;
+    UpdateField<int32, 128, 136> FlightCapabilityID;
+    UpdateField<float, 128, 137> GlideEventSpeedDivisor;                        // Movement speed gets divided by this value when evaluating what GlideEvents to use
+    UpdateField<int32, 128, 138> DriveCapabilityID;
+    UpdateField<int32, 128, 139> MaxHealthModifierFlatNeg;
+    UpdateField<int32, 128, 140> MaxHealthModifierFlatPos;
+    UpdateField<uint32, 128, 141> SilencedSchoolMask;
+    UpdateField<float, 128, 142> PetSpellHitChanceModifier;
+    MapUpdateField<int32, int32, 128, 143> ShapeshiftWeaponRequirements;        // SpellEquippedItems by ShapeshiftForm, determines what weapon types are allowed to be used in shapeshift form, used to retrieve related weapon skill
+    UpdateField<uint32, 128, 144> CurrentAreaID;
+    UpdateField<ObjectGuid, 128, 145> ComboTarget;
+    UpdateField<int32, 128, 146> CombatHealthRegenPct;
+    UpdateField<float, 128, 147> ModQuiverHaste;
+    UpdateField<float, 128, 148> NameplateDistanceMod;
+    UpdateField<float, 128, 149> AutoAttackRangeMod;                            // When UnitFlags3 & 0x40000000 is set, increases some autoattack range by this amount
+    UpdateField<ObjectGuid, 128, 150> NameplateAttachToGUID;                    // When set, nameplate of this unit will instead appear on that object
+    OptionalUpdateField<UF::UnitAssistActionData, 128, 151> AssistActionData;
+    UpdateFieldArray<int32, 10, 152, 153> Power;
+    UpdateFieldArray<int32, 10, 152, 163> MaxPower;
+    UpdateFieldArray<float, 10, 152, 173> PowerRegenFlatModifier;
+    UpdateFieldArray<float, 10, 152, 183> PowerRegenInterruptedFlatModifier;
+    UpdateFieldArray<UF::VisibleItem, 3, 193, 194> VirtualItems;
+    UpdateFieldArray<uint32, 2, 197, 198> AttackRoundBaseTime;
+    UpdateFieldArray<int32, 5, 200, 201> Stats;
+    UpdateFieldArray<int32, 5, 200, 206> StatPosBuff;
+    UpdateFieldArray<int32, 5, 200, 211> StatNegBuff;
+    UpdateFieldArray<int32, 5, 200, 216> StatSupportBuff;
+    UpdateFieldArray<int32, 7, 221, 222> Resistances;
+    UpdateFieldArray<int32, 7, 221, 229> BonusResistanceMods;
+    UpdateFieldArray<int32, 7, 221, 236> ManaCostModifier;
 
     using OwnerObject = Unit;
     void WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Unit const* owner) const;
@@ -468,6 +482,22 @@ struct UnitData : public IsUpdateFieldStructureTag, public HasChangesMask<230>
     static void AppendAllowedFieldsMaskForFlag(Mask& allowedMaskForTarget, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags);
     static void FilterDisallowedFieldsMaskForFlag(Mask& changesMask, EnumFlag<UpdateFieldFlag> fieldVisibilityFlags);
     void ClearChangesMask();
+    bool IsOwnerChangesMaskSkipped() const { return false; }
+};
+
+struct DynamicDistrict : public IsUpdateFieldStructureTag
+{
+    uint32 ID = 0;
+    uint32 SuperDistrictID = 0;
+    uint32 LocaleID = 0;
+    uint32 DatacenterLocalityID = 0;
+    int8 PvpFaction = 0;
+
+    using OwnerObject = Player;
+    void WriteCreate(ByteBuffer& data, Player const* receiver, Player const* owner) const;
+    void WriteUpdate(bool /*ignoreChangesMask*/, ByteBuffer& data, Player const* receiver, Player const* owner) const { WriteCreate(data, receiver, owner); }
+    bool operator==(DynamicDistrict const& right) const;
+    bool operator!=(DynamicDistrict const& right) const { return !(*this == right); }
 };
 
 struct ChrCustomizationChoice : public IsUpdateFieldStructureTag
@@ -608,7 +638,7 @@ struct NPCAsPlayerInfo : public IsUpdateFieldStructureTag
     bool operator!=(NPCAsPlayerInfo const& right) const { return !(*this == right); }
 };
 
-struct PlayerData : public IsUpdateFieldStructureTag, public HasChangesMask<326>
+struct PlayerData : public IsUpdateFieldStructureTag, public HasChangesMask<330>
 {
     UpdateField<bool, 0, 1> HasQuestSession;
     UpdateField<bool, 0, 2> HasLevelLink;
@@ -628,43 +658,47 @@ struct PlayerData : public IsUpdateFieldStructureTag, public HasChangesMask<326>
     UpdateField<uint32, 0, 16> GuildRankID;
     UpdateField<uint32, 0, 17> GuildDeleteDate;
     UpdateField<int32, 0, 18> GuildLevel;
-    UpdateField<uint8, 0, 19> NativeSex;
-    UpdateField<uint8, 0, 20> Inebriation;
-    UpdateField<uint8, 0, 21> PvpTitle;
-    UpdateField<uint8, 0, 22> ArenaFaction;
-    UpdateField<uint32, 0, 23> DuelTeam;
-    UpdateField<int32, 0, 24> GuildTimeStamp;
-    MapUpdateField<int32, int32, 0, 25> QuestLogQuestIdToIndex;
-    UpdateField<int32, 0, 26> PlayerTitle;
-    UpdateField<int32, 0, 27> FakeInebriation;
-    UpdateField<uint32, 0, 28> VirtualPlayerRealm;
-    UpdateField<uint32, 0, 29> CurrentSpecID;
-    UpdateField<int32, 0, 30> CurrentCombatTraitConfigSubTreeID;
-    UpdateField<int32, 0, 31> TaxiMountAnimKitID;
-    UpdateField<uint8, 32, 33> CurrentBattlePetBreedQuality;
-    UpdateField<int32, 32, 34> HonorLevel;
-    UpdateField<int64, 32, 35> LogoutTime;
-    UpdateField<std::string, 32, 36> Name;
-    UpdateField<int32, 32, 37> OfferedAdvJournalQuestID;
-    UpdateField<int32, 32, 38> OfferedScriptQuestID;
-    UpdateField<int32, 32, 39> CurrentBattlePetSpeciesID;
-    UpdateField<UF::CTROptions, 32, 40> CtrOptions;
-    UpdateField<int32, 32, 41> CovenantID;
-    UpdateField<int32, 32, 42> SoulbindID;
-    UpdateField<WorldPackets::MythicPlus::DungeonScoreSummary, 32, 43> DungeonScore;
-    UpdateField<UF::LeaverInfo, 32, 44> LeaverInfo;
-    UpdateField<ObjectGuid, 32, 45> SpectateTarget;
-    UpdateField<int32, 32, 46> WorldLootObjectInventorySwapSlot;
-    OptionalUpdateField<UF::DeclinedNames, 32, 47> DeclinedNames;
-    UpdateField<UF::CustomTabardInfo, 32, 48> PersonalTabard;
-    UpdateField<UF::NPCAsPlayerInfo, 32, 49> NpcAsPlayerInfo;
-    UpdateFieldArray<uint8, 2, 50, 51> PartyType;
-    UpdateFieldArray<UF::QuestLog, 175, 53, 54> QuestLog;
-    UpdateFieldArray<UF::VisibleItem, 19, 229, 230> VisibleItems;
-    UpdateFieldArray<float, 6, 249, 250> AvgItemLevel;
-    UpdateFieldArray<UF::ZonePlayerForcedReaction, 32, 256, 257> ForcedReactions;
-    UpdateFieldArray<WorldPackets::Item::ItemInstance, 16, 289, 290> VisibleEquipableSpells;
-    UpdateFieldArray<uint32, 19, 306, 307> PlunderstormItemDisplayID;
+    UpdateField<UF::DynamicDistrict, 0, 19> GuildDistrict;
+    UpdateField<uint8, 0, 20> NativeSex;
+    UpdateField<uint8, 0, 21> Inebriation;
+    UpdateField<uint8, 0, 22> PvpTitle;
+    UpdateField<uint8, 0, 23> ArenaFaction;
+    UpdateField<uint32, 0, 24> DuelTeam;
+    UpdateField<int32, 0, 25> GuildTimeStamp;
+    MapUpdateField<int32, int32, 0, 26> QuestLogQuestIdToIndex;
+    UpdateField<int32, 0, 27> PlayerTitle;
+    UpdateField<int32, 0, 28> FakeInebriation;
+    UpdateField<uint32, 0, 29> VirtualPlayerRealm;
+    UpdateField<uint32, 0, 30> CurrentSpecID;
+    UpdateField<int32, 0, 31> CurrentCombatTraitConfigSubTreeID;
+    UpdateField<int32, 32, 33> TaxiMountAnimKitID;
+    UpdateField<uint8, 32, 34> CurrentBattlePetBreedQuality;
+    UpdateField<int32, 32, 35> HonorLevel;
+    UpdateField<int64, 32, 36> LogoutTime;
+    UpdateField<std::string, 32, 37> Name;
+    UpdateField<std::string, 32, 38> Surname;
+    UpdateField<int32, 32, 39> OfferedAdvJournalQuestID;
+    UpdateField<int32, 32, 40> OfferedScriptQuestID;
+    UpdateField<int32, 32, 41> CurrentBattlePetSpeciesID;
+    UpdateField<UF::CTROptions, 32, 42> CtrOptions;
+    UpdateField<int32, 32, 43> CovenantID;
+    UpdateField<int32, 32, 44> SoulbindID;
+    UpdateField<WorldPackets::MythicPlus::DungeonScoreSummary, 32, 45> DungeonScore;
+    UpdateField<UF::LeaverInfo, 32, 46> LeaverInfo;
+    UpdateField<ObjectGuid, 32, 47> SpectateTarget;
+    UpdateField<int32, 32, 48> WorldLootObjectInventorySwapSlot;
+    OptionalUpdateField<UF::DeclinedNames, 32, 49> DeclinedNames;
+    OptionalUpdateField<UF::DeclinedNames, 32, 50> DeclinedSurnames;
+    UpdateField<UF::CustomTabardInfo, 32, 51> PersonalTabard;
+    UpdateField<UF::NPCAsPlayerInfo, 32, 52> NpcAsPlayerInfo;
+    UpdateField<UF::DynamicDistrict, 32, 53> District;
+    UpdateFieldArray<uint8, 2, 54, 55> PartyType;
+    UpdateFieldArray<UF::QuestLog, 175, 57, 58> QuestLog;
+    UpdateFieldArray<UF::VisibleItem, 19, 233, 234> VisibleItems;
+    UpdateFieldArray<float, 6, 253, 254> AvgItemLevel;
+    UpdateFieldArray<UF::ZonePlayerForcedReaction, 32, 260, 261> ForcedReactions;
+    UpdateFieldArray<WorldPackets::Item::ItemInstance, 16, 293, 294> VisibleEquipableSpells;
+    UpdateFieldArray<uint32, 19, 310, 311> PlunderstormItemDisplayID;
 
     using OwnerObject = Player;
     void WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Player const* owner) const;
@@ -905,6 +939,7 @@ struct DiscordPlayerInfo : public IsUpdateFieldStructureTag
     uint64 GuildLobbyID = 0;
     uint8 GuildSettings = 0;
     uint8 DisplayNameType = 0;
+    ObjectGuid PlayerGUID;
     std::string AccessToken;
 
     using OwnerObject = Player;
@@ -1316,7 +1351,19 @@ struct TransmogOutfitMetadata : public IsUpdateFieldStructureTag
     bool operator!=(TransmogOutfitMetadata const& right) const { return !(*this == right); }
 };
 
-struct ActivePlayerData : public IsUpdateFieldStructureTag, public HasChangesMask<398>
+struct EvictionData : public IsUpdateFieldStructureTag
+{
+    uint8 Field_0 = 0;
+    int32 SecondsRemaining = 0;
+
+    using OwnerObject = Player;
+    void WriteCreate(ByteBuffer& data, Player const* receiver, Player const* owner) const;
+    void WriteUpdate(bool /*ignoreChangesMask*/, ByteBuffer& data, Player const* receiver, Player const* owner) const { WriteCreate(data, receiver, owner); }
+    bool operator==(EvictionData const& right) const;
+    bool operator!=(EvictionData const& right) const { return !(*this == right); }
+};
+
+struct ActivePlayerData : public IsUpdateFieldStructureTag, public HasChangesMask<446>
 {
     UpdateField<bool, 0, 1> BackpackAutoSortDisabled;
     UpdateField<bool, 0, 2> BackpackSellJunkDisabled;
@@ -1399,95 +1446,102 @@ struct ActivePlayerData : public IsUpdateFieldStructureTag, public HasChangesMas
     UpdateField<float, 70, 84> Speed;
     UpdateField<float, 70, 85> Avoidance;
     UpdateField<float, 70, 86> Sturdiness;
-    UpdateField<int32, 70, 87> Versatility;
-    UpdateField<float, 70, 88> VersatilityBonus;
-    UpdateField<float, 70, 89> PvpPowerDamage;
-    UpdateField<float, 70, 90> PvpPowerHealing;
-    UpdateField<UF::BitVectors, 70, 91> BitVectors;
-    UpdateField<int32, 70, 92> ModHealingDonePos;
-    UpdateField<float, 70, 93> ModHealingPercent;
-    UpdateField<float, 70, 94> ModPeriodicHealingDonePercent;
-    UpdateField<float, 70, 95> ModSpellPowerPercent;
-    UpdateField<float, 70, 96> ModResiliencePercent;
-    UpdateField<float, 70, 97> OverrideSpellPowerByAPPercent;
-    UpdateField<float, 70, 98> OverrideAPBySpellPowerPercent;
-    UpdateField<int32, 70, 99> ModTargetResistance;
-    UpdateField<int32, 70, 100> ModTargetPhysicalResistance;
-    UpdateField<uint32, 70, 101> LocalFlags;
-    UpdateField<uint8, 102, 103> GrantableLevels;
-    UpdateField<uint8, 102, 104> MultiActionBars;
-    UpdateField<uint8, 102, 105> LifetimeMaxRank;
-    UpdateField<uint8, 102, 106> NumRespecs;
-    UpdateField<uint32, 102, 107> PvpMedals;
-    UpdateField<uint16, 102, 108> TodayHonorableKills;
-    UpdateField<uint16, 102, 109> YesterdayHonorableKills;
-    UpdateField<uint32, 102, 110> LifetimeHonorableKills;
-    UpdateField<int32, 102, 111> WatchedFactionIndex;
-    UpdateField<int32, 102, 112> MaxLevel;
-    UpdateField<int32, 102, 113> ScalingPlayerLevelDelta;
-    UpdateField<int32, 102, 114> MaxCreatureScalingLevel;
-    UpdateField<uint8, 102, 115> TransmogCostMinScalingLevel;
-    UpdateField<int32, 102, 116> PetSpellPower;
-    UpdateField<float, 102, 117> UiHitModifier;
-    UpdateField<float, 102, 118> UiSpellHitModifier;
-    UpdateField<int32, 102, 119> HomeRealmTimeOffset;
-    UpdateField<float, 102, 120> ModPetHaste;
-    UpdateField<int8, 102, 121> JailersTowerLevelMax;
-    UpdateField<int8, 102, 122> JailersTowerLevel;
-    UpdateField<uint8, 102, 123> LocalRegenFlags;
-    UpdateField<uint8, 102, 124> AuraVision;
-    UpdateField<uint8, 102, 125> NumBackpackSlots;
-    UpdateField<int32, 102, 126> OverrideSpellsID;
-    UpdateField<uint16, 102, 127> LootSpecID;
-    UpdateField<uint32, 102, 128> OverrideZonePVPType;
-    UpdateField<int32, 102, 129> Honor;
-    UpdateField<int32, 102, 130> HonorNextLevel;
-    UpdateField<int32, 102, 131> PerksProgramCurrency;
-    UpdateField<uint8, 102, 132> NumBankSlots;
-    UpdateField<uint8, 102, 133> NumCharacterBankTabs;
-    UpdateField<uint8, 134, 135> NumAccountBankTabs;
-    UpdateField<UF::ResearchHistory, 134, 136> ResearchHistory;
-    UpdateField<WorldPackets::PerksProgram::PerksVendorItem, 134, 137> FrozenPerksVendorItem;
-    UpdateField<UF::DiscordPlayerInfo, 134, 138> DiscordInfo;
-    OptionalUpdateField<UF::QuestSession, 134, 139> QuestSession;
-    UpdateField<UF::LevelLinkInfo, 134, 140> LevelLinkInfo;
-    UpdateField<int32, 134, 141> UiChromieTimeExpansionID;
-    UpdateField<int32, 134, 142> TimerunningSeasonID;
-    UpdateField<int32, 134, 143> TransportServerTime;
-    UpdateField<uint32, 134, 144> WeeklyRewardsPeriodSinceOrigin;               // week count since Cfg_RegionsEntry::ChallengeOrigin
-    UpdateField<int16, 134, 145> DEBUGSoulbindConduitRank;
-    UpdateField<WorldPackets::MythicPlus::DungeonScoreData, 134, 146> DungeonScore;
-    MapUpdateField<int32, UF::TraitConfig, 134, 147> TraitConfigs;
-    UpdateField<uint32, 134, 148> ActiveCombatTraitConfigID;
-    UpdateField<int32, 134, 149> ItemUpgradeHighOnehandWeaponItemID;
-    UpdateField<int32, 134, 150> ItemUpgradeHighFingerItemID;
-    UpdateField<float, 134, 151> ItemUpgradeHighFingerWatermark;
-    UpdateField<int32, 134, 152> ItemUpgradeHighTrinketItemID;
-    UpdateField<float, 134, 153> ItemUpgradeHighTrinketWatermark;
-    UpdateField<uint64, 134, 154> LootHistoryInstanceID;
-    OptionalUpdateField<UF::StableInfo, 134, 155> PetStable;
-    UpdateField<uint8, 134, 156> RequiredMountCapabilityFlags;
-    OptionalUpdateField<UF::WalkInData, 134, 157> WalkInData;
-    MapUpdateField<int32, UF::DelveData, 134, 158> DelveData;
-    MapUpdateField<uint32, UF::TransmogOutfitData, 134, 159> TransmogOutfits;
-    OptionalUpdateField<UF::ChallengeModeData, 134, 160> ChallengeModeData;
-    UpdateField<UF::TransmogOutfitData, 134, 161> ViewedOutfit;
-    UpdateField<UF::TransmogOutfitMetadata, 134, 162> TransmogMetadata;
-    UpdateFieldArray<ObjectGuid, 105, 163, 164> InvSlots;
-    UpdateFieldArray<UF::RestInfo, 2, 269, 270> RestInfo;
-    UpdateFieldArray<int32, 7, 272, 273> ModDamageDonePos;
-    UpdateFieldArray<int32, 7, 272, 280> ModDamageDoneNeg;
-    UpdateFieldArray<float, 7, 272, 287> ModDamageDonePercent;
-    UpdateFieldArray<float, 7, 272, 294> ModHealingDonePercent;
-    UpdateFieldArray<float, 3, 301, 302> WeaponDmgMultipliers;
-    UpdateFieldArray<float, 3, 301, 305> WeaponAtkSpeedMultipliers;
-    UpdateFieldArray<uint32, 12, 308, 309> BuybackPrice;
-    UpdateFieldArray<int64, 12, 308, 321> BuybackTimestamp;
-    UpdateFieldArray<int32, 32, 333, 334> CombatRatings;
-    UpdateFieldArray<uint32, 4, 366, 367> NoReagentCostMask;
-    UpdateFieldArray<int32, 2, 371, 372> ProfessionSkillLine;
-    UpdateFieldArray<uint32, 5, 374, 375> BagSlotFlags;
-    UpdateFieldArray<float, 17, 380, 381> ItemUpgradeHighWatermark;
+    UpdateField<float, 70, 87> MeleeHitChanceTakenModifier;
+    UpdateField<int32, 70, 88> Versatility;
+    UpdateField<float, 70, 89> VersatilityBonus;
+    UpdateField<float, 70, 90> PvpPowerDamage;
+    UpdateField<float, 70, 91> PvpPowerHealing;
+    UpdateField<UF::BitVectors, 70, 92> BitVectors;
+    UpdateField<int32, 70, 93> ModHealingDonePos;
+    UpdateField<float, 70, 94> ModHealingPercent;
+    UpdateField<float, 70, 95> ModPeriodicHealingDonePercent;
+    UpdateField<float, 70, 96> ModSpellPowerPercent;
+    UpdateField<float, 70, 97> ModResiliencePercent;
+    UpdateField<float, 70, 98> OverrideSpellPowerByAPPercent;
+    UpdateField<float, 70, 99> OverrideAPBySpellPowerPercent;
+    UpdateField<int32, 70, 100> ModTargetResistance;
+    UpdateField<int32, 70, 101> ModTargetPhysicalResistance;
+    UpdateField<uint32, 102, 103> LocalFlags;
+    UpdateField<uint8, 102, 104> GrantableLevels;
+    UpdateField<uint8, 102, 105> MultiActionBars;
+    UpdateField<uint8, 102, 106> LifetimeMaxRank;
+    UpdateField<uint8, 102, 107> NumRespecs;
+    UpdateField<int32, 102, 108> AmmoID;
+    UpdateField<uint32, 102, 109> PvpMedals;
+    UpdateField<uint16, 102, 110> TodayHonorableKills;
+    UpdateField<uint16, 102, 111> YesterdayHonorableKills;
+    UpdateField<float, 102, 112> HealthRegen;
+    UpdateField<uint32, 102, 113> LifetimeHonorableKills;
+    UpdateField<int32, 102, 114> WatchedFactionIndex;
+    UpdateField<int32, 102, 115> MaxLevel;
+    UpdateField<int32, 102, 116> ScalingPlayerLevelDelta;
+    UpdateField<int32, 102, 117> MaxCreatureScalingLevel;
+    UpdateField<uint8, 102, 118> TransmogCostMinScalingLevel;
+    UpdateField<float, 102, 119> UiHitModifier;
+    UpdateField<float, 102, 120> UiOffhandHitModifier;
+    UpdateField<float, 102, 121> UiRangedHitModifier;
+    UpdateField<float, 102, 122> UiSpellHitModifier;
+    UpdateField<int32, 102, 123> HomeRealmTimeOffset;
+    UpdateField<float, 102, 124> ModPetHaste;
+    UpdateField<int8, 102, 125> JailersTowerLevelMax;
+    UpdateField<int8, 102, 126> JailersTowerLevel;
+    UpdateField<uint8, 102, 127> LocalRegenFlags;
+    UpdateField<uint8, 102, 128> AuraVision;
+    UpdateField<uint8, 102, 129> NumBackpackSlots;
+    UpdateField<int32, 102, 130> OverrideSpellsID;
+    UpdateField<uint16, 102, 131> LootSpecID;
+    UpdateField<uint32, 102, 132> OverrideZonePVPType;
+    UpdateField<int32, 102, 133> Honor;
+    UpdateField<int32, 134, 135> HonorNextLevel;
+    UpdateField<int32, 134, 136> PerksProgramCurrency;
+    UpdateField<uint8, 134, 137> NumBankSlots;
+    UpdateField<uint8, 134, 138> NumCharacterBankTabs;
+    UpdateField<uint8, 134, 139> NumAccountBankTabs;
+    UpdateField<UF::ResearchHistory, 134, 140> ResearchHistory;
+    UpdateField<WorldPackets::PerksProgram::PerksVendorItem, 134, 141> FrozenPerksVendorItem;
+    UpdateField<UF::DiscordPlayerInfo, 134, 142> DiscordInfo;
+    OptionalUpdateField<UF::QuestSession, 134, 143> QuestSession;
+    UpdateField<UF::LevelLinkInfo, 134, 144> LevelLinkInfo;
+    UpdateField<int32, 134, 145> UiChromieTimeExpansionID;
+    UpdateField<int32, 134, 146> TimerunningSeasonID;
+    UpdateField<int32, 134, 147> TransportServerTime;
+    UpdateField<uint32, 134, 148> WeeklyRewardsPeriodSinceOrigin;               // week count since Cfg_RegionsEntry::ChallengeOrigin
+    UpdateField<int16, 134, 149> DEBUGSoulbindConduitRank;
+    UpdateField<WorldPackets::MythicPlus::DungeonScoreData, 134, 150> DungeonScore;
+    MapUpdateField<int32, UF::TraitConfig, 134, 151> TraitConfigs;
+    UpdateField<uint32, 134, 152> ActiveCombatTraitConfigID;
+    UpdateField<uint8, 134, 153> LfgRoles;
+    UpdateField<int32, 134, 154> ItemUpgradeHighOnehandWeaponItemID;
+    UpdateField<int32, 134, 155> ItemUpgradeHighFingerItemID;
+    UpdateField<float, 134, 156> ItemUpgradeHighFingerWatermark;
+    UpdateField<int32, 134, 157> ItemUpgradeHighTrinketItemID;
+    UpdateField<float, 134, 158> ItemUpgradeHighTrinketWatermark;
+    UpdateField<uint64, 134, 159> LootHistoryInstanceID;
+    OptionalUpdateField<UF::StableInfo, 134, 160> PetStable;
+    UpdateField<uint8, 134, 161> NumStableSlots;
+    UpdateField<uint8, 134, 162> RequiredMountCapabilityFlags;
+    OptionalUpdateField<UF::WalkInData, 134, 163> WalkInData;
+    MapUpdateField<int32, UF::DelveData, 134, 164> DelveData;
+    MapUpdateField<uint32, UF::TransmogOutfitData, 134, 165> TransmogOutfits;
+    OptionalUpdateField<UF::ChallengeModeData, 166, 167> ChallengeModeData;
+    UpdateField<UF::TransmogOutfitData, 166, 168> ViewedOutfit;
+    UpdateField<UF::TransmogOutfitMetadata, 166, 169> TransmogMetadata;
+    OptionalUpdateField<UF::EvictionData, 166, 170> ShardTransfer;
+    UpdateFieldArray<ObjectGuid, 145, 171, 172> InvSlots;
+    UpdateFieldArray<UF::RestInfo, 2, 317, 318> RestInfo;
+    UpdateFieldArray<int32, 7, 320, 321> ModDamageDonePos;
+    UpdateFieldArray<int32, 7, 320, 328> ModDamageDoneNeg;
+    UpdateFieldArray<float, 7, 320, 335> ModDamageDonePercent;
+    UpdateFieldArray<float, 7, 320, 342> ModHealingDonePercent;
+    UpdateFieldArray<float, 3, 349, 350> WeaponDmgMultipliers;
+    UpdateFieldArray<float, 3, 349, 353> WeaponAtkSpeedMultipliers;
+    UpdateFieldArray<uint32, 12, 356, 357> BuybackPrice;
+    UpdateFieldArray<int64, 12, 356, 369> BuybackTimestamp;
+    UpdateFieldArray<int32, 32, 381, 382> CombatRatings;
+    UpdateFieldArray<uint32, 4, 414, 415> NoReagentCostMask;
+    UpdateFieldArray<int32, 2, 419, 420> ProfessionSkillLine;
+    UpdateFieldArray<uint32, 5, 422, 423> BagSlotFlags;
+    UpdateFieldArray<float, 17, 428, 429> ItemUpgradeHighWatermark;
 
     using OwnerObject = Player;
     void WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, Player const* owner) const;
@@ -1512,7 +1566,7 @@ struct GameObjectAssistActionData : public IsUpdateFieldStructureTag
     bool operator!=(GameObjectAssistActionData const& right) const { return !(*this == right); }
 };
 
-struct GameObjectData : public IsUpdateFieldStructureTag, public HasChangesMask<27>
+struct GameObjectData : public IsUpdateFieldStructureTag, public HasChangesMask<28>
 {
     UpdateField<std::vector<uint32>, 0, 1> StateWorldEffectIDs;
     struct StateWorldEffectIDsTag : ViewerDependentValueTag<std::vector<uint32>> {};
@@ -1535,18 +1589,19 @@ struct GameObjectData : public IsUpdateFieldStructureTag, public HasChangesMask<
     UpdateField<uint32, 0, 13> FlagsB;
     UpdateField<QuaternionData, 0, 14> ParentRotation;
     UpdateField<int32, 0, 15> FactionTemplate;
-    UpdateField<int8, 0, 16> State;
+    UpdateField<int32, 0, 16> RequiredLevel;                                    // Used for checking locked objects if Lock has no required skill value (multiplied by 5, as skill value)
+    UpdateField<int8, 0, 17> State;
     struct StateTag : ViewerDependentValueTag<int8> {};
-    UpdateField<int8, 0, 17> TypeID;
-    UpdateField<uint8, 0, 18> PercentHealth;
-    UpdateField<uint32, 0, 19> ArtKit;
-    UpdateField<uint32, 0, 20> CustomParam;
-    UpdateField<int32, 0, 21> Level;
-    UpdateField<uint32, 0, 22> AnimGroupInstance;
-    UpdateField<uint32, 0, 23> UiWidgetItemID;
-    UpdateField<uint32, 0, 24> UiWidgetItemQuality;
-    UpdateField<uint32, 0, 25> UiWidgetItemCount;
-    OptionalUpdateField<UF::GameObjectAssistActionData, 0, 26> AssistActionData;
+    UpdateField<int8, 0, 18> TypeID;
+    UpdateField<uint8, 0, 19> PercentHealth;
+    UpdateField<uint32, 0, 20> ArtKit;
+    UpdateField<uint32, 0, 21> CustomParam;
+    UpdateField<int32, 0, 22> Level;
+    UpdateField<uint32, 0, 23> AnimGroupInstance;
+    UpdateField<uint32, 0, 24> UiWidgetItemID;
+    UpdateField<uint32, 0, 25> UiWidgetItemQuality;
+    UpdateField<uint32, 0, 26> UiWidgetItemCount;
+    OptionalUpdateField<UF::GameObjectAssistActionData, 0, 27> AssistActionData;
 
     using OwnerObject = GameObject;
     void WriteCreate(EnumFlag<UpdateFieldFlag> fieldVisibilityFlags, ByteBuffer& data, Player const* receiver, GameObject const* owner) const;
@@ -1927,14 +1982,15 @@ struct DecorStoragePersistedData : public IsUpdateFieldStructureTag, public HasC
     void ClearChangesMask();
 };
 
-struct DecorPetInfo : public IsUpdateFieldStructureTag, public HasChangesMask<6>
+struct DecorPetInfo : public IsUpdateFieldStructureTag, public HasChangesMask<7>
 {
     UpdateField<ObjectGuid, -1, 0> BattlePetGUID;
     UpdateField<ObjectGuid, -1, 1> SpawnGroup;
     UpdateField<ObjectGuid, -1, 2> SpawnedPet;
     UpdateField<uint32, -1, 3> CreatureID;
-    UpdateField<std::string, -1, 4> PetName;
-    UpdateField<uint8, -1, 5> PetBehavior;
+    UpdateField<uint32, -1, 4> DisplayID;
+    UpdateField<std::string, -1, 5> PetName;
+    UpdateField<uint8, -1, 6> PetBehavior;
 
     using OwnerObject = Object;
     void WriteCreate(ByteBuffer& data, Player const* receiver, Object const* owner) const;

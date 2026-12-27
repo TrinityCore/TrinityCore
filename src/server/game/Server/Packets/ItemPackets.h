@@ -426,6 +426,7 @@ namespace WorldPackets
             void Read() override;
 
             int32 Slot = 0;
+            EnchantmentSlot EnchantSlot = { };
         };
 
         class ItemCooldown final : public ServerPacket

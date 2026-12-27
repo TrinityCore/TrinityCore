@@ -268,7 +268,7 @@ void ApplyBonusTreeHelper(ItemTemplate const* itemTemplate, uint32 itemBonusTree
         {
             bool hasContextFromGroup = false;
             if (std::vector<ItemContext> const* itemContexts = Trinity::Containers::MapGetValuePtr(_itemContextByGroup, bonusTreeNode->ItemCreationContextGroupID))
-                hasContextFromGroup = advstd::ranges::contains(*itemContexts, params.Context);
+                hasContextFromGroup = std::ranges::contains(*itemContexts, params.Context);
 
             if (!!(bonusTreeNode->Flags & 0x1) == hasContextFromGroup)
                 continue;

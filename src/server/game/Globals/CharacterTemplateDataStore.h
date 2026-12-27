@@ -36,6 +36,7 @@ struct CharacterTemplateClass
 struct CharacterTemplate
 {
     uint32 TemplateSetId;
+    uint32 Purpose;
     std::vector<CharacterTemplateClass> Classes;
     std::string Name;
     std::string Description;

@@ -47,6 +47,15 @@ namespace WorldPackets
             std::string AccountName;
         };
 
+        struct DynamicDistrict
+        {
+            uint32 Id = 0;
+            uint32 SuperDistrictID = 0;
+            uint32 LocaleID = 0;
+            uint32 DatacenterLocalityID = 0;
+            int8 PvpFaction = 0;
+        };
+
         struct WhoWord
         {
             std::string Word;
@@ -57,6 +66,9 @@ namespace WorldPackets
             uint8 FactionGroup = 0;
             int32 Locale = 0;
             uint32 RequesterVirtualRealmAddress = 0;
+            uint32 MaxResults = 0;
+            DynamicDistrict District;
+            ObjectGuid RequestingPlayer;
         };
 
         struct WhoRequest
@@ -64,6 +76,7 @@ namespace WorldPackets
             int32 MinLevel = 0;
             int32 MaxLevel = 0;
             std::string Name;
+            std::string Surname;
             std::string VirtualRealmName;
             std::string Guild;
             std::string GuildVirtualRealmName;
@@ -73,6 +86,8 @@ namespace WorldPackets
             bool ShowEnemies = false;
             bool ShowArenaPlayers = false;
             bool ExactName = false;
+            bool NameChecksFirstNameOnly = false;
+            Array<int32, 60> Areas;
             Optional<WhoRequestServerInfo> ServerInfo;
         };
 
@@ -87,7 +102,6 @@ namespace WorldPackets
             uint32 Token = 0;
             uint8 Origin = 0;   // 1 = Social, 2 = Chat, 3 = Item
             bool IsAddon = false;
-            Array<int32, 10> Areas;
         };
 
         struct WhoEntry
@@ -97,7 +111,11 @@ namespace WorldPackets
             uint32 GuildVirtualRealmAddress = 0;
             std::string GuildName;
             int32 AreaID = 0;
+            int32 AreaID2 = 0;
+            int32 AreaID3 = 0;
+            DynamicDistrict District;
             bool IsGM = false;
+            bool IsSearchable = false;
         };
 
         struct WhoResponse

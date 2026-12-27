@@ -1462,15 +1462,15 @@ uint64 AuctionHouseObject::CalculateAuctionHouseCut(uint64 bidAmount) const
     return std::max(int64(CalculatePct(bidAmount, _auctionHouse->ConsignmentRate) * double(sWorld->getRate(RATE_AUCTION_CUT))), SI64LIT(0));
 }
 
-CommodityQuote const* AuctionHouseObject::CreateCommodityQuote(Player const* player, uint32 itemId, uint32 quantity)
+std::expected<CommodityQuote const*, AuctionHouseError> AuctionHouseObject::CreateCommodityQuote(Player const* player, uint32 itemId, uint32 quantity)
 {
     ItemTemplate const* itemTemplate = sObjectMgr->GetItemTemplate(itemId);
     if (!itemTemplate)
-        return nullptr;
+        return std::unexpected(AuctionHouseError::ItemNotFound);
 
     auto bucketItr = _buckets.find(AuctionsBucketKey::ForCommodity(itemTemplate));
     if (bucketItr == _buckets.end())
-        return nullptr;
+        return std::unexpected(AuctionHouseError::ItemNotFound);
 
     uint64 totalPrice = 0;
     uint32 remainingQuantity = quantity;
@@ -1495,10 +1495,10 @@ CommodityQuote const* AuctionHouseObject::CreateCommodityQuote(Player const* pla
 
     // not enough items on auction house
     if (remainingQuantity)
-        return nullptr;
+        return std::unexpected(AuctionHouseError::NotEnoughItems);
 
     if (!player->HasEnoughMoney(totalPrice))
-        return nullptr;
+        return std::unexpected(AuctionHouseError::NotEnoughMoney);
 
     CommodityQuote* quote = &_commodityQuotes[player->GetGUID()];
     quote->TotalPrice = totalPrice;

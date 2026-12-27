@@ -1,0 +1,16 @@
+diff --git a/dep/protobuf/src/google/protobuf/repeated_field.h b/dep/protobuf/src/google/protobuf/repeated_field.h
+index b8e378ac3e..f9d7ca87b4 100644
+--- a/dep/protobuf/src/google/protobuf/repeated_field.h
++++ b/dep/protobuf/src/google/protobuf/repeated_field.h
+@@ -46,11 +46,7 @@
+ #ifndef GOOGLE_PROTOBUF_REPEATED_FIELD_H__
+ #define GOOGLE_PROTOBUF_REPEATED_FIELD_H__
+ 
+-#ifdef _MSC_VER
+-// This is required for min/max on VS2013 only.
+ #include <algorithm>
+-#endif
+-
+ #include <string>
+ #include <iterator>
+ #include <google/protobuf/stubs/common.h>

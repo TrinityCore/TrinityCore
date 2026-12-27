@@ -25,6 +25,7 @@
 #include "ItemTemplate.h"
 #include "ObjectGuid.h"
 #include "Optional.h"
+#include <expected>
 #include <map>
 #include <span>
 #include <unordered_map>
@@ -51,6 +52,7 @@ namespace WorldPackets
 
 uint32 constexpr MIN_AUCTION_TIME = 12 * HOUR;
 
+// Auction results for SMSG_AUCTION_COMMAND_RESULT
 enum class AuctionResult : int8
 {
     Ok                      = 0,
@@ -67,6 +69,39 @@ enum class AuctionResult : int8
     AuctionHouseUnavailable = 19,
     CommodityPurchaseFailed = 21,
     ItemHasQuote            = 23
+};
+
+// Auction results for SMSG_AUCTION_GET_COMMODITY_QUOTE_RESULT
+enum class AuctionHouseError : uint32
+{
+    NotEnoughMoney                  = 0,
+    HigherBid                       = 1,
+    BidIncrement                    = 2,
+    BidOwn                          = 3,
+    ItemNotFound                    = 4,
+    RestrictedAccountTrial          = 5,
+    HasRestriction                  = 6,
+    IsBusy                          = 7,
+    Unavailable                     = 8,
+    ItemHasQuote                    = 9,
+    DatabaseError                   = 10,
+    MinBid                          = 11,
+    NotEnoughItems                  = 12,
+    RepairItem                      = 13,
+    UsedCharges                     = 14,
+    QuestItem                       = 15,
+    BoundItem                       = 16,
+    ConjuredItem                    = 17,
+    LimitedDurationItem             = 18,
+    IsBag                           = 19,
+    EquippedBag                     = 20,
+    WrappedItem                     = 21,
+    LootItem                        = 22,
+    DoubleBid                       = 23,
+    FavoritesMaxed                  = 24,
+    ItemNotAvailable                = 25,
+    ItemBoundToAccountUntilEquip    = 26,
+    SelfFound                       = 27,
 };
 
 enum class AuctionCommand : int8
@@ -317,7 +352,7 @@ public:
 
     uint64 CalculateAuctionHouseCut(uint64 bidAmount) const;
 
-    CommodityQuote const* CreateCommodityQuote(Player const* player, uint32 itemId, uint32 quantity);
+    std::expected<CommodityQuote const*, AuctionHouseError> CreateCommodityQuote(Player const* player, uint32 itemId, uint32 quantity);
     void CancelCommodityQuote(ObjectGuid guid);
     bool BuyCommodity(CharacterDatabaseTransaction trans, Player* player, uint32 itemId, uint32 quantity, Milliseconds delayForNextAction);
 

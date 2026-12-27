@@ -1005,7 +1005,7 @@ struct npc_kinetic_bomb : public ScriptedAI
             if (!me->HasAura(SPELL_KINETIC_BOMB_KNOCKBACK))
             {
                 me->GetMotionMaster()->Clear();
-                me->GetMotionMaster()->MoveCharge(_x, _y, me->GetPositionZ() + 100.0f, me->GetSpeed(MOVE_RUN), POINT_KINETIC_BOMB_IMPACT);
+                me->GetMotionMaster()->MoveCharge(POINT_KINETIC_BOMB_IMPACT, { _x, _y, me->GetPositionZ() + 100.0f }, {}, 0.5f);
             }
             _events.RescheduleEvent(EVENT_CONTINUE_FALLING, 3s);
         }
@@ -1025,7 +1025,7 @@ struct npc_kinetic_bomb : public ScriptedAI
                     break;
                 case EVENT_CONTINUE_FALLING:
                     me->GetMotionMaster()->Clear();
-                    me->GetMotionMaster()->MoveCharge(_x, _y, _groundZ, me->GetSpeed(MOVE_RUN), POINT_KINETIC_BOMB_IMPACT);
+                    me->GetMotionMaster()->MoveCharge(POINT_KINETIC_BOMB_IMPACT, { _x, _y, _groundZ }, {}, 0.25f);
                     break;
                 default:
                     break;

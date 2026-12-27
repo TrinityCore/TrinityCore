@@ -325,6 +325,7 @@ void WrapItem::Read()
 void CancelTempEnchantment::Read()
 {
     _worldPacket >> Slot;
+    _worldPacket >> As<int32>(EnchantSlot);
 }
 
 WorldPacket const* ItemCooldown::Write()

@@ -49,9 +49,11 @@ void ChatMessageWhisper::Read()
     _worldPacket >> TargetVirtualRealmAddress;
 
     _worldPacket >> SizedCString::BitsSize<9>(Target);
+    _worldPacket >> SizedCString::BitsSize<9>(TargetSurname);
     _worldPacket >> SizedCString::BitsSize<11>(Text);
 
     _worldPacket >> SizedCString::Data(Target);
+    _worldPacket >> SizedCString::Data(TargetSurname);
     _worldPacket >> SizedCString::Data(Text);
 }
 
@@ -94,9 +96,11 @@ void ChatAddonMessageTargeted::Read()
     _worldPacket >> PlayerVirtualRealmAddress;
 
     _worldPacket >> SizedCString::BitsSize<9>(PlayerName);
+    _worldPacket >> SizedCString::BitsSize<9>(PlayerSurname);
     _worldPacket >> SizedCString::BitsSize<8>(ChannelName);
 
     _worldPacket >> SizedCString::Data(PlayerName);
+    _worldPacket >> SizedCString::Data(PlayerSurname);
     _worldPacket >> SizedCString::Data(ChannelName);
 }
 

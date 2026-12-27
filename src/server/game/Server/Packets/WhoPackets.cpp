@@ -22,7 +22,7 @@ namespace WorldPackets::Who
 {
 void WhoIsRequest::Read()
 {
-    _worldPacket >> SizedString::BitsSize<6>(CharName);
+    _worldPacket >> SizedString::BitsSize<9>(CharName);
     _worldPacket >> SizedString::Data(CharName);
 }
 
@@ -45,11 +45,36 @@ ByteBuffer& operator>>(ByteBuffer& data, WhoWord& word)
     return data;
 }
 
+ByteBuffer& operator>>(ByteBuffer& data, DynamicDistrict& district)
+{
+    data >> district.Id;
+    data >> district.SuperDistrictID;
+    data >> district.LocaleID;
+    data >> district.DatacenterLocalityID;
+    data >> district.PvpFaction;
+
+    return data;
+}
+
+ByteBuffer& operator<<(ByteBuffer& data, DynamicDistrict const& district)
+{
+    data << uint32(district.Id);
+    data << uint32(district.SuperDistrictID);
+    data << uint32(district.LocaleID);
+    data << uint32(district.DatacenterLocalityID);
+    data << int8(district.PvpFaction);
+
+    return data;
+}
+
 ByteBuffer& operator>>(ByteBuffer& data, WhoRequestServerInfo& serverInfo)
 {
     data >> serverInfo.FactionGroup;
     data >> serverInfo.Locale;
     data >> serverInfo.RequesterVirtualRealmAddress;
+    data >> serverInfo.MaxResults;
+    data >> serverInfo.District;
+    data >> serverInfo.RequestingPlayer;
 
     return data;
 }
@@ -62,6 +87,7 @@ ByteBuffer& operator>>(ByteBuffer& data, WhoRequest& request)
         data >> rawValue;
     data >> request.ClassFilter;
     data >> SizedString::BitsSize<6>(request.Name);
+    data >> SizedString::BitsSize<9>(request.Surname);
     data >> SizedString::BitsSize<9>(request.VirtualRealmName);
     data >> SizedString::BitsSize<7>(request.Guild);
     data >> SizedString::BitsSize<9>(request.GuildVirtualRealmName);
@@ -69,15 +95,21 @@ ByteBuffer& operator>>(ByteBuffer& data, WhoRequest& request)
     data >> Bits<1>(request.ShowEnemies);
     data >> Bits<1>(request.ShowArenaPlayers);
     data >> Bits<1>(request.ExactName);
+    data >> Bits<1>(request.NameChecksFirstNameOnly);
+    data >> BitsSize<6>(request.Areas);
     data >> OptionalInit(request.ServerInfo);
 
     data >> SizedString::Data(request.Name);
+    data >> SizedString::Data(request.Surname);
     data >> SizedString::Data(request.VirtualRealmName);
     data >> SizedString::Data(request.Guild);
     data >> SizedString::Data(request.GuildVirtualRealmName);
 
     for (size_t i = 0; i < request.Words.size(); ++i)
         data >> request.Words[i];
+
+    for (size_t i = 0; i < request.Areas.size(); ++i)
+        data >> request.Areas[i];
 
     if (request.ServerInfo)
         data >> *request.ServerInfo;
@@ -87,14 +119,10 @@ ByteBuffer& operator>>(ByteBuffer& data, WhoRequest& request)
 
 void WhoRequestPkt::Read()
 {
-    _worldPacket >> BitsSize<4>(Areas);
-    _worldPacket >> Bits<1>(IsAddon);
     _worldPacket >> Request;
     _worldPacket >> Token;
     _worldPacket >> Origin;
-
-    for (size_t i = 0; i < Areas.size(); ++i)
-        _worldPacket >> Areas[i];
+    _worldPacket >> Bits<1>(IsAddon);
 }
 
 ByteBuffer& operator<<(ByteBuffer& data, WhoEntry const& entry)
@@ -104,9 +132,13 @@ ByteBuffer& operator<<(ByteBuffer& data, WhoEntry const& entry)
     data << entry.GuildGUID;
     data << uint32(entry.GuildVirtualRealmAddress);
     data << int32(entry.AreaID);
+    data << int32(entry.AreaID2);
+    data << int32(entry.AreaID3);
+    data << entry.District;
 
     data << SizedString::BitsSize<7>(entry.GuildName);
     data << Bits<1>(entry.IsGM);
+    data << Bits<1>(entry.IsSearchable);
     data.FlushBits();
 
     data << SizedString::Data(entry.GuildName);
@@ -116,8 +148,7 @@ ByteBuffer& operator<<(ByteBuffer& data, WhoEntry const& entry)
 
 ByteBuffer& operator<<(ByteBuffer& data, WhoResponse const& response)
 {
-    data << BitsSize<6>(response.Entries);
-    data.FlushBits();
+    data << Size<uint32>(response.Entries);
 
     for (WhoEntry const& whoEntry : response.Entries)
         data << whoEntry;

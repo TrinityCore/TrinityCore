@@ -30,30 +30,38 @@ namespace WorldPackets::Party
 {
 WorldPacket const* PartyCommandResult::Write()
 {
-    _worldPacket << SizedString::BitsSize<9>(Name);
+    _worldPacket << SizedString::BitsSize<6>(Name);
+    _worldPacket << SizedString::BitsSize<9>(Surname);
     _worldPacket << Bits<4>(Command);
     _worldPacket << Bits<6>(Result);
 
     _worldPacket << uint32(ResultData);
     _worldPacket << ResultGUID;
     _worldPacket << SizedString::Data(Name);
+    _worldPacket << SizedString::Data(Surname);
 
     return &_worldPacket;
+}
+
+ByteBuffer& operator>>(ByteBuffer& data, PartyInviteTarget& target)
+{
+    data.ResetBitPos();
+
+    data >> SizedString::BitsSize<6>(target.Name);
+    data >> SizedString::BitsSize<9>(target.Surname);
+    data >> target.VirtualRealmAddress;
+    data >> target.Guid;
+
+    data >> SizedString::Data(target.Name);
+    data >> SizedString::Data(target.Surname);
+
+    return data;
 }
 
 void PartyInviteClient::Read()
 {
     _worldPacket >> OptionalInit(PartyIndex);
-
-    _worldPacket.ResetBitPos();
-    _worldPacket >> SizedString::BitsSize<9>(TargetName);
-    _worldPacket >> SizedString::BitsSize<9>(TargetRealm);
-
-    _worldPacket >> ProposedRoles;
-    _worldPacket >> TargetGUID;
-
-    _worldPacket >> SizedString::Data(TargetName);
-    _worldPacket >> SizedString::Data(TargetRealm);
+    _worldPacket >> Target;
     if (PartyIndex)
         _worldPacket >> *PartyIndex;
 }
@@ -67,7 +75,9 @@ WorldPacket const* PartyInvite::Write()
     _worldPacket << Bits<1>(AllowMultipleRoles);
     _worldPacket << Bits<1>(QuestSessionActive);
     _worldPacket << SizedString::BitsSize<6>(InviterName);
+    _worldPacket << SizedString::BitsSize<9>(InviterSurname);
     _worldPacket << Bits<1>(IsCrossFaction);
+    _worldPacket << Bits<1>(IsXShard);
 
     _worldPacket << InviterGUID;
     _worldPacket << InviterBNetAccountId;
@@ -78,6 +88,7 @@ WorldPacket const* PartyInvite::Write()
     _worldPacket << uint32(LfgCompletedMask);
 
     _worldPacket << SizedString::Data(InviterName);
+    _worldPacket << SizedString::Data(InviterSurname);
 
     for (uint32 lfgSlot : LfgSlots)
         _worldPacket << lfgSlot;
@@ -483,10 +494,11 @@ ByteBuffer& operator<<(ByteBuffer& data, LeaverInfo const& leaverInfo)
 ByteBuffer& operator<<(ByteBuffer& data, PartyPlayerInfo const& playerInfo)
 {
     data << SizedString::BitsSize<6>(playerInfo.Name);
-    data << SizedCString::BitsSize<6>(playerInfo.VoiceStateID);
+    data << SizedCString::BitsSize<9>(playerInfo.VoiceStateID);
     data << Bits<1>(playerInfo.Connected);
     data << Bits<1>(playerInfo.FromSocialQueue);
     data << Bits<1>(playerInfo.VoiceChatSilenced);
+    data << Bits<1>(playerInfo.IsInVoice);
     data << playerInfo.GUID;
     data << uint8(playerInfo.Subgroup);
     data << uint8(playerInfo.Flags);
@@ -561,9 +573,11 @@ WorldPacket const* PartyUpdate::Write()
     _worldPacket << int32(MyIndex);
     _worldPacket << PartyGUID;
     _worldPacket << uint32(SequenceNum);
+    _worldPacket << int8(VoiceMode);
     _worldPacket << LeaderGUID;
     _worldPacket << uint8(LeaderFactionGroup);
     _worldPacket << int32(PingRestriction);
+    _worldPacket << uint64(DiscordVoiceLobbyID);
     _worldPacket << Size<uint32>(PlayerList);
 
     for (PartyPlayerInfo const& playerInfos : PlayerList)

@@ -103,7 +103,10 @@ enum class GossipOptionNpc : uint8
     ItemUpgrade                     = 64,
     HouseFinder                     = 65,
     TieredEntrance                  = 66,
-    RewardsShop                     = 67,
+    PetUntrainer                    = 67,
+    TransmogOptIn                   = 68,
+    TransmogOptOut                  = 69,
+    RewardsShop                     = 70,
 
     Count
 };
@@ -128,6 +131,14 @@ enum class GossipOptionFlags : int32
     QuestLabelPrepend       = 0x1,
     HideOptionIDFromClient  = 0x2,
     PlayMovieLabelPrepend   = 0x4
+};
+
+enum class GossipOptionDefaultAction : uint8
+{
+    PlayerCastSpellOnThemselves = 0, // The player will cast the SpellID of the option onto himself as instant cast
+    PlayerUpdatesInteractions   = 1, // NYI
+    NpcCastsSpell               = 2, // The gossip sender npc will cast the SpellID on the player
+    GossipBeginsPetBattle       = 4  // NYI - Initiates a pet battle
 };
 
 struct GossipMenuItem

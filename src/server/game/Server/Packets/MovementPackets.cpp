@@ -776,6 +776,7 @@ WorldPacket const* NewWorld::Write()
     _worldPacket << MovementOffset;
     _worldPacket << int32(Counter);
     _worldPacket << uint64(InstanceID);
+    _worldPacket << uint32(ServerID);
 
     return &_worldPacket;
 }

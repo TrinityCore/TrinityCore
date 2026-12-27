@@ -52,6 +52,7 @@ class PointMovementGenerator : public MovementGenerator
         void UnitSpeedChanged() override { AddFlag(MOVEMENTGENERATOR_FLAG_SPEED_UPDATE_PENDING); }
 
         uint32 GetId() const { return _movementId; }
+        Optional<float> GetSpeed() const { return _speed; }
 
     private:
         void MovementInform(Unit*);

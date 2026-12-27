@@ -127,6 +127,19 @@ void WorldSession::HandlePetitionShowSignatures(WorldPackets::Petition::Petition
     if (_player->GetGuildId())
         return;
 
+    Item* item = _player->GetItemByGuid(packet.Item);
+    if (!item)
+    {
+        _player->SendEquipError(EQUIP_ERR_ITEM_NOT_FOUND, nullptr, nullptr);
+        return;
+    }
+
+    if (InventoryResult canUseItemsResult = _player->CanUseItems(); canUseItemsResult != EQUIP_ERR_OK)
+    {
+        _player->SendEquipError(canUseItemsResult, item, nullptr);
+        return;
+    }
+
     TC_LOG_DEBUG("network", "CMSG_PETITION_SHOW_SIGNATURES petition {}", packet.Item.ToString());
 
     SendPetitionSigns(petition, _player);

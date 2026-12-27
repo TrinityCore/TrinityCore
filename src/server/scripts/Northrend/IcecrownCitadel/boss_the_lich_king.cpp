@@ -2736,7 +2736,8 @@ class spell_the_lich_king_valkyr_charge : public SpellScript
             return;
 
         Position pos = target->GetPosition();
-        caster->GetMotionMaster()->MoveCharge(pos.m_positionX, pos.m_positionY, caster->GetFloorZ() + 2.f);
+        pos.m_positionZ = caster->GetFloorZ() + 2.0f;
+        caster->GetMotionMaster()->MoveCharge(EVENT_CHARGE, pos);
     }
 
     void Register() override

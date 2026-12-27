@@ -755,7 +755,7 @@ void LootTemplate::ProcessPersonalLoot(std::unordered_map<Player*, std::unique_p
 
                     auto newEnd = std::remove_if(lootersForItem.begin(), lootersForItem.end(), [&](Player const* looter)
                     {
-                        return advstd::ranges::contains(gotLoot, looter);
+                        return std::ranges::contains(gotLoot, looter);
                     });
 
                     if (lootersForItem.begin() == newEnd)

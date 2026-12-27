@@ -51,9 +51,10 @@ namespace WorldPackets
         struct FactionStandingData
         {
             FactionStandingData() { }
-            FactionStandingData(int32 index, int32 standing, int32 factionId) : Index(index), Standing(standing), FactionID(factionId) { }
+            FactionStandingData(int32 index, int32 delta, int32 standing, int32 factionId) : Index(index), Delta(delta), Standing(standing), FactionID(factionId) { }
 
             int32 Index = 0;
+            int32 Delta = 0;
             int32 Standing = 0;
             int32 FactionID = 0;
         };

@@ -27,6 +27,7 @@
 struct AuctionsBucketKey;
 struct AuctionPosting;
 enum class AuctionHouseBrowseMode : uint8;
+enum class AuctionHouseError : uint32;
 enum class AuctionHouseFilterMask : uint32;
 enum class AuctionHouseListType : uint8;
 enum class AuctionHouseSortOrder : uint8;
@@ -103,6 +104,7 @@ namespace WorldPackets
             Optional<uint32> BattlePetLevelMask;
             bool ContainsOwnerItem = false;
             bool ContainsOnlyCollectedAppearances = false;
+            Optional<Item::ItemInstance> SampleItem;
         };
 
         struct AuctionItem
@@ -404,6 +406,7 @@ namespace WorldPackets
             Optional<uint32> Quantity;
             Optional<Duration<Milliseconds>> QuoteDuration;
             int32 ItemID = 0;
+            Optional<AuctionHouseError> Error;
             uint32 DesiredDelay = 0;
         };
 

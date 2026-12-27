@@ -93,6 +93,12 @@ void WorldSession::HandleOpenItemOpcode(WorldPackets::Spells::OpenItem& packet)
         return;
     }
 
+    if (InventoryResult canUseItemsResult = _player->CanUseItems(); canUseItemsResult != EQUIP_ERR_OK)
+    {
+        player->SendEquipError(canUseItemsResult, item, nullptr);
+        return;
+    }
+
     // Verify that the bag is an actual bag or wrapped item that can be used "normally"
     if (!proto->HasFlag(ITEM_FLAG_HAS_LOOT) && !item->IsWrapped())
     {

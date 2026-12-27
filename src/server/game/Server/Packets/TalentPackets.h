@@ -101,6 +101,7 @@ namespace WorldPackets
             ObjectGuid RespecMaster;
             uint32 Cost = 0;
             int8 RespecType = 0;
+            int32 Reason = 0;
         };
 
         class ConfirmRespecWipe final : public ClientPacket

@@ -104,13 +104,14 @@ bool Battlenet::AccountMgr::CheckPassword(uint32 accountId, std::string password
     {
         Trinity::Crypto::SRP::Salt salt = (*result)[1].GetBinary<Trinity::Crypto::SRP::SALT_LENGTH>();
         Trinity::Crypto::SRP::Verifier verifier = (*result)[2].GetBinary();
+        std::string srpUsername = GetSrpUsername(username);
         switch (SrpVersion((*result)[0].GetInt8()))
         {
             case SrpVersion::v1:
                 Utf8ToUpperOnlyLatin(password);
-                return BnetSRP6_OLD(username, salt, verifier).CheckCredentials(username, password);
+                return BnetSRP6_OLD(srpUsername, salt, verifier).CheckCredentials(srpUsername, password);
             case SrpVersion::v2:
-                return BnetSRP6(username, salt, verifier).CheckCredentials(username, password);
+                return BnetSRP6(srpUsername, salt, verifier).CheckCredentials(srpUsername, password);
             default:
                 break;
         }

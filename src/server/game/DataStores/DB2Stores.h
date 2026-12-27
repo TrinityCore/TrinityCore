@@ -22,7 +22,7 @@
 #include "DB2Structure.h"
 #include "Optional.h"
 #include "SharedDefines.h"
-#include "advstd.h"
+#include <compare>
 #include <map>
 #include <set>
 #include <span>
@@ -421,11 +421,11 @@ public:
 
         friend std::strong_ordering operator<=>(HotfixRecord const& left, HotfixRecord const& right)
         {
-            if (std::strong_ordering cmp = left.ID <=> right.ID; advstd::is_neq(cmp))
+            if (std::strong_ordering cmp = left.ID <=> right.ID; std::is_neq(cmp))
                 return cmp;
-            if (std::strong_ordering cmp = left.TableHash <=> right.TableHash; advstd::is_neq(cmp))
+            if (std::strong_ordering cmp = left.TableHash <=> right.TableHash; std::is_neq(cmp))
                 return cmp;
-            if (std::strong_ordering cmp = left.RecordID <=> right.RecordID; advstd::is_neq(cmp))
+            if (std::strong_ordering cmp = left.RecordID <=> right.RecordID; std::is_neq(cmp))
                 return cmp;
             return std::strong_ordering::equal;
         }
@@ -530,12 +530,13 @@ public:
     MountEntry const* GetMountById(uint32 id) const;
     MountTypeXCapabilitySet const* GetMountCapabilities(uint32 mountType) const;
     MountXDisplayContainer const* GetMountDisplays(uint32 mountId) const;
-    std::string GetNameGenEntry(uint8 race, uint8 gender) const;
+    std::string_view GetNameGenEntry(uint8 race, uint8 gender, NameType type) const;
     ResponseCodes ValidateName(std::wstring const& name, LocaleConstant locale) const;
     static int32 GetNumTalentsAtLevel(uint32 level, Classes playerClass);
     ParagonReputationEntry const* GetParagonReputation(uint32 factionId) const;
     PathDb2 const* GetPath(uint32 pathId) const;
     std::vector<uint32> const* GetPhasesForGroup(uint32 group) const;
+    static PlayerExpectedStatEntry const* GetPlayerExpectedStat(Classes playerClass, int32 level, int32 contentSetId = 0);
     PowerTypeEntry const* GetPowerTypeEntry(Powers power) const;
     PowerTypeEntry const* GetPowerTypeByName(std::string const& name) const;
     static PVPDifficultyEntry const* GetBattlegroundBracketByLevel(uint32 mapid, uint32 level);

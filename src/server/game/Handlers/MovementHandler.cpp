@@ -128,7 +128,7 @@ bool WorldSession::ValidateMovementInfo(Unit const* mover, MovementInfo* mi) con
     REMOVE_VIOLATING_FLAGS(mi->HasMovementFlag(MOVEMENTFLAG_FLYING | MOVEMENTFLAG_CAN_FLY) && GetSecurity() == SEC_PLAYER &&
         !mover->HasAuraType(SPELL_AURA_FLY) &&
         !mover->HasAuraType(SPELL_AURA_MOD_INCREASE_MOUNTED_FLIGHT_SPEED) &&
-        !mover->HasAuraType(SPELL_AURA_ADV_FLYING),
+        !mover->m_unitData->FlightCapabilityID,
         MOVEMENTFLAG_FLYING | MOVEMENTFLAG_CAN_FLY);
 
     REMOVE_VIOLATING_FLAGS(mi->HasMovementFlag(MOVEMENTFLAG_DISABLE_GRAVITY | MOVEMENTFLAG_CAN_FLY) && mi->HasMovementFlag(MOVEMENTFLAG_FALLING),
@@ -779,7 +779,16 @@ void WorldSession::HandleSetCollisionHeightAck(WorldPackets::Movement::MoveSetCo
     if (!mover)
         return;
 
-    ValidateMovementInfo(mover, &setCollisionHeightAck.Data.Status);
+    if (!ValidateMovementInfo(mover, &setCollisionHeightAck.Data.Status))
+        return;
+
+    setCollisionHeightAck.Data.Status.time = AdjustClientMovementTime(setCollisionHeightAck.Data.Status.time);
+
+    WorldPackets::Movement::MoveUpdateCollisionHeight updateCollisionHeight;
+    updateCollisionHeight.Status = &mover->m_movementInfo;
+    updateCollisionHeight.Height = setCollisionHeightAck.Height;
+    updateCollisionHeight.Scale = mover->GetObjectScale();
+    mover->SendMessageToSet(updateCollisionHeight.Write(), false);
 }
 
 void WorldSession::HandleMoveApplyMovementForceAck(WorldPackets::Movement::MoveApplyMovementForceAck& moveApplyMovementForceAck)
