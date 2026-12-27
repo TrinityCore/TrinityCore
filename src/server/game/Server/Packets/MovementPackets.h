@@ -655,7 +655,7 @@ namespace WorldPackets
             float InitVertSpeed = 0.0f;
         };
 
-        struct SpeedRange
+        struct StateChangeRangeInfo
         {
             float Min = 0.0f;
             float Max = 0.0f;
@@ -668,7 +668,7 @@ namespace WorldPackets
             uint32 MessageID = 0;
             uint32 SequenceIndex = 0;
             Optional<float> Speed;
-            Optional<SpeedRange> SpeedRange;
+            Optional<StateChangeRangeInfo> SpeedRange;
             Optional<KnockBackInfo> KnockBack;
             Optional<int32> VehicleRecID;
             Optional<CollisionHeightInfo> CollisionHeight;
