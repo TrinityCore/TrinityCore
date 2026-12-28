@@ -6625,9 +6625,20 @@ void Player::ModifyCurrency(uint32 id, int32 amount, CurrencyGainSource gainSour
         return false;
     }();
 
+    bool allowModAuras = [&]() -> bool
+    {
+        if (gainSource == CurrencyGainSource::Vendor ||
+            gainSource == CurrencyGainSource::Spell ||
+            gainSource == CurrencyGainSource::ItemRefund ||
+            gainSource == CurrencyGainSource::PlayerTraitRefund)
+            return false;
+
+        return true;
+    }();
+
     bool ignoreCaps = isGainOnRefund || gainSource == CurrencyGainSource::QuestRewardIgnoreCaps || gainSource == CurrencyGainSource::WorldQuestRewardIgnoreCaps;
 
-    if (amount > 0 && !isGainOnRefund && gainSource != CurrencyGainSource::Vendor)
+    if (amount > 0 && allowModAuras)
     {
         amount *= GetTotalAuraMultiplierByMiscValue(SPELL_AURA_MOD_CURRENCY_GAIN, id);
         amount *= GetTotalAuraMultiplierByMiscValue(SPELL_AURA_MOD_CURRENCY_CATEGORY_GAIN_PCT, currency->CategoryID);
