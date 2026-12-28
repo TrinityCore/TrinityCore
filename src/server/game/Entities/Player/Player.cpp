@@ -6727,7 +6727,7 @@ void Player::ModifyCurrency(uint32 id, int32 amount, CurrencyGainSource gainSour
     if (currency->HasTotalEarned())
         packet.TotalEarned = itr->second.EarnedQuantity;
 
-    packet.SuppressChatLog = currency->IsSuppressingChatLog(gainSource == CurrencyGainSource::UpdatingVersion);
+    packet.SuppressChatLog = gainSource == CurrencyGainSource::ItemRefund || currency->IsSuppressingChatLog(gainSource == CurrencyGainSource::UpdatingVersion);
     packet.QuantityChange = amount;
 
     if (amount > 0)
