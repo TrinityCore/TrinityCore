@@ -1794,7 +1794,7 @@ LfgLockMap LFGMgr::GetLockedDungeons(ObjectGuid guid)
                 return LFG_LOCKSTATUS_TOO_HIGH_LEVEL;
             if (dungeon->seasonal && !IsSeasonActive(dungeon->id))
                 return LFG_LOCKSTATUS_NOT_IN_SEASON;
-            if (dungeon->requiredItemLevel > player->GetAverageItemLevel())
+            if (dungeon->requiredItemLevel > static_cast<uint16>(player->GetAverageItemLevel(AvgItemLevelCategory::EquippedBase)))
                 return LFG_LOCKSTATUS_TOO_LOW_GEAR_SCORE;
             if (dungeon->map != -1)
             {
@@ -1844,7 +1844,7 @@ LfgLockMap LFGMgr::GetLockedDungeons(ObjectGuid guid)
         }();
 
         if (lockStatus)
-            lock[dungeon->Entry()] = LfgLockInfoData(lockStatus, dungeon->requiredItemLevel, player->GetAverageItemLevel(), softLock);
+            lock[dungeon->Entry()] = LfgLockInfoData(lockStatus, dungeon->requiredItemLevel, player->GetAverageItemLevel(AvgItemLevelCategory::EquippedBase), softLock);
     }
 
     return lock;

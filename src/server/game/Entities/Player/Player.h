@@ -2701,7 +2701,6 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         void SetChampioningFaction(uint32 faction) { m_ChampioningFaction = faction; }
         Spell* m_spellModTakingSpell;
 
-        float GetAverageItemLevel() const;
         bool isDebugAreaTriggers;
 
         void ClearWhisperWhiteList() { WhisperList.clear(); }
@@ -2762,6 +2761,7 @@ class TC_GAME_API Player final : public Unit, public GridObject<Player>
         void ReplaceAllPlayerFlagsEx(PlayerFlagsEx flags) { SetUpdateFieldValue(m_values.ModifyValue(&Player::m_playerData).ModifyValue(&UF::PlayerData::PlayerFlagsEx), flags); }
 
         void SetAverageItemLevel(float newItemLevel, AvgItemLevelCategory category) { SetUpdateFieldValue(m_values.ModifyValue(&Player::m_playerData).ModifyValue(&UF::PlayerData::AvgItemLevel, uint32(category)), newItemLevel); }
+        float GetAverageItemLevel(AvgItemLevelCategory category) const { return m_playerData->AvgItemLevel[uint32(category)]; }
 
         uint32 GetCustomizationChoice(uint32 chrCustomizationOptionId) const
         {

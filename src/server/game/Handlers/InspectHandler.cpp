@@ -68,7 +68,7 @@ void WorldSession::HandleInspectOpcode(WorldPackets::Inspect::Inspect& inspect)
         inspectResult.GuildData->AchievementPoints = guild->GetAchievementMgr().GetAchievementPoints();
     }
 
-    inspectResult.ItemLevel = int32(player->GetAverageItemLevel());
+    inspectResult.ItemLevel = int32(player->GetAverageItemLevel(AvgItemLevelCategory::EquippedBase));
     inspectResult.LifetimeMaxRank = player->m_activePlayerData->LifetimeMaxRank;
     inspectResult.TodayHK = player->m_activePlayerData->TodayHonorableKills;
     inspectResult.YesterdayHK = player->m_activePlayerData->YesterdayHonorableKills;
