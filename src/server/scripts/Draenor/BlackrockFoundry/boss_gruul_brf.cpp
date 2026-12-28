@@ -51,7 +51,6 @@ namespace Spells
     static constexpr uint32 OverheadSmashRampage = 158631;
     static constexpr uint32 OverheadSmashCone    = 155301;
     static constexpr uint32 OverheadSmashDamage  = 173190;
-    static constexpr uint32 OverheadSmashPing    = 173361;
     static constexpr uint32 DestructiveRampage   = 155539;
     static constexpr uint32 PetrifyingSlamArea   = 155326;
     static constexpr uint32 PetrifyingSlamDummy  = 155798;
