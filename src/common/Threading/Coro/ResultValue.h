@@ -46,7 +46,7 @@ public:
             return std::get<value_holder>(_result);
 
         Impl::throw_no_value_exception(std::holds_alternative<std::exception_ptr>(_result)
-            ? std::get<std::exception_ptr>(std::move(_result)) : nullptr);
+            ? std::get<std::exception_ptr>(_result) : nullptr);
     }
 
     T&& get() &&
@@ -55,7 +55,7 @@ public:
             return std::get<value_holder>(std::move(_result));
 
         Impl::throw_no_value_exception(std::holds_alternative<std::exception_ptr>(_result)
-            ? std::get<std::exception_ptr>(std::move(_result)) : nullptr);
+            ? std::get<std::exception_ptr>(_result) : nullptr);
     }
 
     void reset() { _result.template emplace<std::monostate>(); }
@@ -80,7 +80,7 @@ public:
             return;
 
         Impl::throw_no_value_exception(std::holds_alternative<std::exception_ptr>(_result)
-            ? std::get<std::exception_ptr>(std::move(_result)) : nullptr);
+            ? std::get<std::exception_ptr>(_result) : nullptr);
     }
 
     void reset() { _result.emplace<std::monostate>(); }

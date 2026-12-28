@@ -29,8 +29,8 @@
 namespace Trinity::Asio
 {
 /// The AsExpected class is used to indicate that any arguments to the
-/// completion handler should be combined and passed as a single @c boost::outcome_v2::result argument.
-/// The arguments are first moved into a @c boost::outcome_v2::result and that is then
+/// completion handler should be combined and passed as a single @c std::expected argument.
+/// The arguments are first moved into a @c std::expected and that is then
 /// passed to the completion handler.
 template <typename CompletionToken>
 class AsExpected
@@ -91,7 +91,7 @@ public:
 struct AsExpectedFn
 {
     /// Adapt a @ref completion_token to specify that the completion handler
-    /// arguments should be combined into a single @c boost::outcome_v2::result argument.
+    /// arguments should be combined into a single @c std::expected argument.
     template <typename CompletionToken>
     [[nodiscard]] inline constexpr AsExpected<std::decay_t<CompletionToken>> operator()(CompletionToken&& completion_token) const
     {
@@ -100,7 +100,7 @@ struct AsExpectedFn
 };
 
 /// A function object that adapts a @ref completion_token to specify that the
-/// completion handler arguments should be combined into a single @c boost::outcome_v2::result
+/// completion handler arguments should be combined into a single @c std::expected
 /// argument.
 ///
 /// May also be used directly as a completion token, in which case it adapts the

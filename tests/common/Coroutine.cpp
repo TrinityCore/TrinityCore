@@ -20,6 +20,7 @@
 #include "Common.h"
 #include "Coro/AllOf.h"
 #include "Coro/AllocatorImpl.h"
+#include "Coro/AsioCompletionHandler.h"
 #include "Coro/Awaitable.h"
 #include "Coro/AwaitableValue.h"
 #include "Coro/CurrentCoroutine.h"
@@ -27,7 +28,9 @@
 #include "Coro/Sleep.h"
 #include "Coro/Start.h"
 #include "Coro/SwitchExecutor.h"
+#include "DeadlineTimer.h"
 #include "Duration.h"
+#include "ExpectedCompletionHandler.h"
 #include "IoContext.h"
 #include <thread>
 
@@ -123,10 +126,137 @@ Trinity::Coro::Awaitable<int32> TestCoro1()
     co_return 1;
 }
 
+// Simulates asio callback posted to io_context that was completes successfully
+template <typename CompletionToken>
+auto TestAsioCompletion(boost::system::error_code error, CompletionToken&& token, bool* initiated = nullptr)
+{
+    return boost::asio::async_initiate<CompletionToken, void(boost::system::error_code, std::unique_ptr<int32>, int32)>(
+        [error, initiated](auto handler)
+        {
+            if (initiated)
+                *initiated = true;
+            std::move(handler)(error, std::make_unique<int32>(42), 7);
+        }, token);
+}
+
+// Simulates asio callback posted to io_context that was cancelled before it ran (or io_context was stopped)
+template <typename CompletionToken>
+auto TestAsioAbandonedCompletion(CompletionToken&& token)
+{
+    return boost::asio::async_initiate<CompletionToken, void()>([](auto /*handler*/) { }, token);
+}
+
 TEST_CASE_METHOD(CoroutineFixture, "Coro::Allocator is available to nested coroutines", "[Coroutine][Allocator]")
 {
     // test failure is a segfault
     REQUIRE(co_await TestCoro1() == 1);
+}
+
+TEST_CASE_METHOD(CoroutineFixture, "Asio::use_coro starts operations only when awaited", "[Coroutine][Asio]")
+{
+    bool initiated = false;
+    auto operation = TestAsioCompletion({}, Trinity::Asio::use_coro, &initiated);
+    REQUIRE(initiated == false);
+    auto [e, val1, val2] = co_await std::move(operation);
+    REQUIRE(initiated);
+    REQUIRE(*val1 == 42);
+}
+
+TEST_CASE_METHOD(CoroutineFixture, "Asio::use_coro executes posted functions and resumes on the coroutine executor", "[Coroutine][Asio]")
+{
+    std::thread::id coroutineThread = std::this_thread::get_id();
+    bool ranOnIoThread = false;
+    auto result = co_await Trinity::Asio::post(timerContext.get_executor(), Trinity::Asio::use_coro([&]
+    {
+        ranOnIoThread = std::this_thread::get_id() == timerThread.get_id();
+        return std::make_unique<int32>(42);
+    }));
+
+    REQUIRE(*result == 42);
+    REQUIRE(ranOnIoThread);
+    REQUIRE(std::this_thread::get_id() == coroutineThread);
+    REQUIRE((co_await Trinity::Coro::CurrentExecutor).lock().get() == executor.get());
+
+    REQUIRE_THROWS_AS(co_await Trinity::Asio::post(timerContext.get_executor(), Trinity::Asio::use_coro([]() -> int32
+    {
+        throw std::runtime_error("test failure");
+    })), std::runtime_error);
+}
+
+TEST_CASE_METHOD(CoroutineFixture, "Asio::use_coro composes with Asio::as_expected for completion errors", "[Coroutine][Asio]")
+{
+    auto result = co_await TestAsioCompletion({}, Trinity::Asio::as_expected(Trinity::Asio::use_coro));
+    REQUIRE(result.has_value());
+    REQUIRE(*std::get<0>(*result) == 42);
+    REQUIRE(std::get<1>(*result) == 7);
+
+    boost::system::error_code error = boost::asio::error::operation_aborted;
+    auto failed = co_await TestAsioCompletion(error, Trinity::Asio::as_expected(Trinity::Asio::use_coro));
+    REQUIRE_FALSE(failed.has_value());
+    REQUIRE(failed.error() == error);
+
+    auto mapped = co_await TestAsioCompletion({}, Trinity::Asio::as_expected(Trinity::Asio::use_coro(
+        [offset = std::make_unique<int32>(3) /*unique_ptr tests move-only captures*/](std::expected<std::tuple<std::unique_ptr<int32>, int32>, boost::system::error_code> const& value)
+        {
+            return *std::get<0>(*value) + std::get<1>(*value) + *offset;
+        })));
+    REQUIRE(mapped == 52);
+}
+
+TEST_CASE_METHOD(CoroutineFixture, "Asio::use_coro supports plain and timer completions", "[Coroutine][Asio]")
+{
+    auto [e, val1, val2] = co_await TestAsioCompletion({}, Trinity::Asio::use_coro);
+    REQUIRE_FALSE(e);
+    REQUIRE(*val1 == 42);
+    REQUIRE(val2 == 7);
+
+    co_await Trinity::Asio::post(timerContext.get_executor(), Trinity::Asio::use_coro);
+
+    Trinity::Asio::DeadlineTimer timer(timerContext, 1ms);
+    auto result = co_await timer.async_wait(Trinity::Asio::as_expected(Trinity::Asio::use_coro));
+    REQUIRE(result.has_value());
+}
+
+TEST_CASE_METHOD(CoroutineFixture, "Asio::use_coro rethrows exceptions", "[Coroutine][Asio]")
+{
+    bool caught = false;
+    try
+    {
+        co_await Trinity::Asio::post(timerContext.get_executor(), Trinity::Asio::use_coro([]
+        {
+            throw std::runtime_error("test failure");
+        }));
+    }
+    catch (std::runtime_error const&)
+    {
+        caught = true;
+    }
+    REQUIRE(caught);
+}
+
+TEST_CASE_METHOD(CoroutineFixture, "Asio::use_coro throws on cancelled asio operations", "[Coroutine][Asio]")
+{
+    REQUIRE_THROWS_WITH(co_await TestAsioAbandonedCompletion(Trinity::Asio::use_coro), Catch::Matchers::ContainsSubstring("asio operation cancelled"));
+}
+
+TEST_CASE_METHOD(CoroutineFixture, "Asio::use_coro supports cancellation after asio operation completes", "[Coroutine][Asio]")
+{
+    bool ran = false;
+    bool cancelled = false;
+    try
+    {
+        co_await Trinity::Asio::post(timerContext.get_executor(), Trinity::Asio::use_coro([&]
+        {
+            ran = true;
+            cancelSource.request_stop();
+        }));
+    }
+    catch (Trinity::Coro::CancelledException const&)
+    {
+        cancelled = true;
+    }
+    REQUIRE(ran);
+    REQUIRE(cancelled);
 }
 
 TEST_CASE_METHOD(CoroutineFixture, "Coro::AwaitableValue resumes coroutine after obtaining value", "[Coroutine][AwaitableValue]")

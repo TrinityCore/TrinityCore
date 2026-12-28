@@ -96,8 +96,8 @@ public:
     AwaitableValue& operator=(AwaitableValue&&) = delete;
     ~AwaitableValue() = default;
 
-    template <std::convertible_to<typename ResultValue<T>::value_holder> V>
-    void set_value(V&& value) requires (!std::same_as<T, void>)
+    template <typename V> requires (!std::same_as<T, void> && std::convertible_to<V, typename ResultValue<T>::value_holder>)
+    void set_value(V&& value)
     {
         _resultValue.set_value(std::forward<V>(value));
 
@@ -107,6 +107,13 @@ public:
     void set_value() requires (std::same_as<T, void>)
     {
         _resultValue.set_value();
+
+        this->notify_waiters();
+    }
+
+    void set_exception(std::exception_ptr const& exception)
+    {
+        _resultValue.set_exception(exception);
 
         this->notify_waiters();
     }
