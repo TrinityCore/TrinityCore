@@ -90,6 +90,7 @@ namespace Misc
 {
     static constexpr uint8 PhaseCombat = 1;
     static constexpr uint8 PointRampage = 0;
+    static constexpr uint32 CaveIn = 86596;
 }
 
 // 76877 - Gruul
@@ -102,9 +103,19 @@ struct boss_gruul_brf : public BossAI
         me->SetPower(me->GetPowerType(), 0);
     }
 
+    void RemoveAreaTriggers()
+    {
+        std::vector<Creature*> caveInCreatures;
+        me->GetCreatureListWithEntryInGrid(caveInCreatures, Misc::CaveIn, 200.0f);
+
+        for (Creature* caveInCreature : caveInCreatures)
+            caveInCreature->RemoveAurasDueToSpell(Spells::CaveInAreaTrigger);
+    }
+
     void JustDied(Unit* /*killer*/) override
     {
         instance->SendEncounterUnit(ENCOUNTER_FRAME_DISENGAGE, me);
+        RemoveAreaTriggers();
         Talk(Texts::Death);
         _JustDied();
     }
@@ -112,6 +123,7 @@ struct boss_gruul_brf : public BossAI
     void EnterEvadeMode(EvadeReason /*why*/) override
     {
         instance->SendEncounterUnit(ENCOUNTER_FRAME_DISENGAGE, me);
+        RemoveAreaTriggers();
         _EnterEvadeMode();
         _DespawnAtEvade();
     }

@@ -1,4 +1,5 @@
 SET @CGUID := 898989898988;
+SET @OGUID := 898989898988;
 
 -- Creature
 DELETE FROM `creature` WHERE `guid` BETWEEN @CGUID+0 AND @CGUID+42;
@@ -75,6 +76,14 @@ UPDATE `creature_template_difficulty` SET `ContentTuningID`=1039, `StaticFlags1`
 UPDATE `creature_template_difficulty` SET `LevelScalingDeltaMin`=3, `LevelScalingDeltaMax`=3, `ContentTuningID`=1039, `StaticFlags1`=0x10000000, `VerifiedBuild`=71586 WHERE (`Entry`=76877 AND `DifficultyID`=14); -- 76877 (Gruul) - CanSwim
 UPDATE `creature_template_difficulty` SET `ContentTuningID`=181, `StaticFlags1`=0x22000100, `StaticFlags2`=0x2000000, `StaticFlags5`=0x5, `VerifiedBuild`=71586 WHERE (`Entry`=59481 AND `DifficultyID`=14); -- 59481 (World Trigger) - Sessile, Floating - NonServerSide - UntargetableByClient, UninteractibleIfHostile
 UPDATE `creature_template_difficulty` SET `ContentTuningID`=1039, `StaticFlags1`=0x02000100, `VerifiedBuild`=71586 WHERE (`Entry`=86596 AND `DifficultyID`=14); -- 86596 (Cave In) - Sessile
+
+DELETE FROM `gameobject` WHERE `guid` = @OGUID+0;
+INSERT INTO `gameobject` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnDifficulties`, `PhaseId`, `PhaseGroup`, `position_x`, `position_y`, `position_z`, `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`, `animprogress`, `state`, `VerifiedBuild`) VALUES
+(@OGUID+0, 230930, 1205, 6967, 6967, '14,15,16,17', '0', 0, 353.28125, 3521.807373046875, 281.02508544921875, 4.97418975830078125, 0, 0, -0.60876083374023437, 0.793353796005249023, 604800, 255, 0, 71586); -- Spike Door (Area: Blackrock Foundry - Difficulty: Normal) CreateObject1
+
+DELETE FROM `gameobject_template_addon` WHERE `entry` IN (230930);
+INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`, `WorldEffectID`, `AIAnimKitID`) VALUES
+(230930, 1375, 0x30, 0, 0); -- Spike Door
 
 -- Areatriggers
 DELETE FROM `areatrigger_create_properties` WHERE `Id` IN (3195, 2687) AND `IsCustom`=0;

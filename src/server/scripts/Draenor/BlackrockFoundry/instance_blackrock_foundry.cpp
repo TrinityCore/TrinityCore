@@ -15,13 +15,24 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "AreaBoundary.h"
 #include "InstanceScript.h"
 #include "ScriptMgr.h"
 #include "blackrock_foundry.h"
 
+BossBoundaryData const boundaries =
+{
+    { DATA_GRUUL_BRF, new CircleBoundary(Position(373.618f, 3583.098f, 279.754f), 65.0f) }
+};
+
 static constexpr ObjectData creatureData[] =
 {
-    { BOSS_GRUUL_BRF,  DATA_GRUUL_BRF }
+    { BOSS_GRUUL_BRF, DATA_GRUUL_BRF }
+};
+
+static constexpr DoorData doorData[] =
+{
+    { GO_SPIKE_DOOR, DATA_GRUUL_BRF,  EncounterDoorBehavior::OpenWhenNotInProgress },
 };
 
 static constexpr DungeonEncounterData encounters[] =
@@ -50,6 +61,8 @@ public:
             SetHeaders(DataHeader);
             SetBossNumber(EncounterCount);
             LoadObjectData(creatureData, { });
+            LoadDoorData(doorData);
+            LoadBossBoundaries(boundaries);
             LoadDungeonEncounterData(encounters);
         }
     };

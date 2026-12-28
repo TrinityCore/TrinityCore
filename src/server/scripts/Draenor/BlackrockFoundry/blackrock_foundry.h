@@ -58,6 +58,11 @@ enum BlackrockFoundryCreatureIds
     BOSS_BLACKHAND                     = 77325
 };
 
+enum BlackrockFoundryGameObjectIds
+{
+    GO_SPIKE_DOOR = 230930
+};
+
 template <class AI, class T>
 inline AI* GetBlackrockFoundryAI(T* obj)
 {
