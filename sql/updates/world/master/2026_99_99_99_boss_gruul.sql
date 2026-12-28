@@ -52,9 +52,6 @@ INSERT INTO `creature_template_addon` (`entry`, `PathId`, `mount`, `StandState`,
 (86596, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, ''), -- 86596 (Cave In) - Demoralized
 (76877, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 3, '155077 173204'); -- 76877 (Gruul) - Demoralized, Overwhelming Blows, Rage Regeneration
 
-UPDATE `creature_template_addon` SET `visibilityDistanceType`=3 WHERE `entry`=59481; -- 59481 (World Trigger) - Demoralized
-
-UPDATE `creature_template` SET `unit_flags`=0x2000340, `unit_flags2`=0x4000802, `unit_flags3`=0x41008001 WHERE `entry`=59481; -- World Trigger
 UPDATE `creature_template` SET `unit_flags3`=0x40000000, `ScriptName`='boss_gruul_brf' WHERE `entry`=76877; -- Gruul
 UPDATE `creature_template` SET `unit_flags3`=0x41000001 WHERE `entry`=86596; -- Cave In
 
@@ -80,12 +77,12 @@ UPDATE `creature_template_difficulty` SET `ContentTuningID`=181, `StaticFlags1`=
 UPDATE `creature_template_difficulty` SET `ContentTuningID`=1039, `StaticFlags1`=0x02000100, `VerifiedBuild`=71586 WHERE (`Entry`=86596 AND `DifficultyID`=14); -- 86596 (Cave In) - Sessile
 
 -- Areatriggers
-DELETE FROM `areatrigger_create_properties` WHERE `Id` IN (3195, 2687);
+DELETE FROM `areatrigger_create_properties` WHERE `Id` IN (3195, 2687) AND `IsCustom`=0;
 INSERT INTO `areatrigger_create_properties` (`Id`, `IsCustom`, `AreaTriggerId`, `IsAreatriggerCustom`, `Flags`, `MoveCurveId`, `ScaleCurveId`, `MorphCurveId`, `FacingCurveId`, `AnimId`, `AnimKitId`, `DecalPropertiesId`, `SpellForVisuals`, `PositionalSoundKitId`, `TimeToTargetScale`, `Speed`, `Shape`, `ShapeData0`, `ShapeData1`, `ShapeData2`, `ShapeData3`, `ShapeData4`, `ShapeData5`, `ShapeData6`, `ShapeData7`, `Roll`, `Pitch`, `Yaw`, `TargetRoll`, `TargetPitch`, `TargetYaw`, `ScriptName`, `VerifiedBuild`) VALUES
 (2687, 0, 7295, 0, 8, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 8000, 11.25000762939453125, 0, 2.5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_gruul_flare', 71586), -- Spell: 165302 (Flare)
 (3195, 0, 7873, 0, 0x10, 0, 0, 0, 0, -1, 0, 0, NULL, 0, 90000, 0, 0, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, 'at_gruul_cave_in', 71586); -- Spell: 173191 (Cave In)
 
-DELETE FROM `areatrigger_template` WHERE `Id` IN (7295, 7873);
+DELETE FROM `areatrigger_template` WHERE `Id` IN (7295, 7873) AND `IsCustom`=0;
 INSERT INTO `areatrigger_template` (`Id`, `IsCustom`, `VerifiedBuild`) VALUES
 (7295, 0, 71586),
 (7873, 0, 71586);
@@ -119,7 +116,7 @@ INSERT INTO `instance_template` (`map`, `parent`, `script`) VALUES
 (1205, 0, 'instance_blackrock_foundry');
 
 -- Spells
-DELETE FROM `spell_script_names` WHERE `ScriptName` IN ('spell_gruul_inferno_slice', 'spell_gruul_overhead_smash_selector', 'spell_gruul_overhead_smash_damage', 'spell_gruul_petrifying_slam', 'spell_gruul_rage_regeneration',
+DELETE FROM `spell_script_names` WHERE `ScriptName` IN ('spell_gruul_inferno_slice', 'spell_gruul_overhead_smash_damage', 'spell_gruul_petrifying_slam', 'spell_gruul_rage_regeneration',
 'spell_gruul_overhead_smash_selector', 'spell_gruul_shattering_roar', 'spell_gruul_flare', 'spell_gruul_cave_in_selector', 'spell_gruul_overhead_smash_ping');
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (155080, 'spell_gruul_inferno_slice'),

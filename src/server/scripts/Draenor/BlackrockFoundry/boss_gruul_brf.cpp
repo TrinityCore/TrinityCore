@@ -43,7 +43,6 @@ namespace Spells
     static constexpr uint32 CaveInAreaTrigger    = 173191;
     static constexpr uint32 CaveInDamage         = 173192;
     static constexpr uint32 GronnsRage           = 155097;  // Looks like a leftover, it does nothing
-    static constexpr uint32 DummyNuke            = 172499;  // Unk purpose, appears during destructive rampage
     static constexpr uint32 Flare                = 165303;
     static constexpr uint32 FlareAreaTrigger     = 165302;
     static constexpr uint32 FlareDamage          = 165298;
@@ -53,7 +52,6 @@ namespace Spells
     static constexpr uint32 OverheadSmashCone    = 155301;
     static constexpr uint32 OverheadSmashDamage  = 173190;
     static constexpr uint32 OverheadSmashPing    = 173361;
-    static constexpr uint32 Shatter              = 155530;
     static constexpr uint32 DestructiveRampage   = 155539;
     static constexpr uint32 PetrifyingSlamArea   = 155326;
     static constexpr uint32 PetrifyingSlamDummy  = 155798;
@@ -61,6 +59,7 @@ namespace Spells
     static constexpr uint32 ShatteringRoar       = 158866;
     static constexpr uint32 Petrified            = 155506;
     static constexpr uint32 Berserk              = 26662;
+    // static constexpr uint32 DummyNuke            = 172499;  // Unk purpose, appears during destructive rampage
 }
 
 namespace Texts
@@ -103,18 +102,11 @@ struct boss_gruul_brf : public BossAI
         me->SetPower(me->GetPowerType(), 0);
     }
 
-    void RemoveAreaTriggers()
-    {
-        for (AreaTrigger* caveIn : me->GetAreaTriggers(Spells::CaveInAreaTrigger))
-            caveIn->Remove();
-    }
-
     void JustDied(Unit* /*killer*/) override
     {
         instance->SendEncounterUnit(ENCOUNTER_FRAME_DISENGAGE, me);
         Talk(Texts::Death);
         _JustDied();
-        RemoveAreaTriggers();
     }
 
     void EnterEvadeMode(EvadeReason /*why*/) override
@@ -122,7 +114,6 @@ struct boss_gruul_brf : public BossAI
         instance->SendEncounterUnit(ENCOUNTER_FRAME_DISENGAGE, me);
         _EnterEvadeMode();
         _DespawnAtEvade();
-        RemoveAreaTriggers();
     }
 
     void KilledUnit(Unit* victim) override
@@ -165,7 +156,7 @@ struct boss_gruul_brf : public BossAI
             return;
 
         Talk(Texts::DestructiveRampageEnds);
-        me->ClearUnitState(UNIT_STATE_ROOT);
+        me->SetControlled(false, UNIT_STATE_ROOT);
         me->SetReactState(REACT_AGGRESSIVE);
 
         events.ScheduleEvent(Events::PetrifyingSlam, 1min, Misc::PhaseCombat);
@@ -174,11 +165,14 @@ struct boss_gruul_brf : public BossAI
         events.ScheduleEvent(Events::DestructiveRampage, 1min + 49s, Misc::PhaseCombat);
     }
 
-    void MovementInform(uint32 /*type*/, uint32 id) override
+    void MovementInform(uint32 type, uint32 id) override
     {
+        if (type != POINT_MOTION_TYPE)
+            return;
+
         if (id == Misc::PointRampage)
         {
-            me->AddUnitState(UNIT_STATE_ROOT);
+            me->SetControlled(true, UNIT_STATE_ROOT);
             events.ScheduleEvent(Events::OverheadSmashRampage, 3s);
         }
     }
@@ -286,26 +280,27 @@ struct boss_gruul_brf : public BossAI
 // 155534 - Rage Regeneration
 class spell_gruul_rage_regeneration : public AuraScript
 {
-    static constexpr std::array<uint8, 29> GruulEnergizeCycle = { 10, 3, 3, 3, 4, 3, 3, 4, 3, 4, 3, 3, 4, 3, 3, 4, 3, 3, 4, 3, 3, 4, 3, 3, 3, 4, 3, 3, 1 };
+    static constexpr std::array<uint8, 29> GruulEnergizeCycle = { 10, 3, 3, 3, 4, 3, 3, 4, 3, 4, 3, 3, 4, 3, 3, 4, 3, 3, 4, 3, 3, 4, 3, 3, 3, 4, 3, 3, 4 };
     static constexpr std::array<uint8, 19> GruulMythicEnergizeCycle = { 10, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 };
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ Spells::InfernoSlice, Spells::DestructiveRampage });
+        return ValidateSpellInfo({ Spells::InfernoSlice });
     }
 
     void PeriodicTick(AuraEffect const* aurEff)
     {
         Unit* target = GetTarget();
 
-        if (target->FindCurrentSpellBySpellId(Spells::InfernoSlice) || target->HasAura(Spells::DestructiveRampage))
+        if (target->FindCurrentSpellBySpellId(Spells::InfernoSlice))
             return;
 
         std::span<uint8 const> cycle = GruulEnergizeCycle;
         if (target->GetMap()->IsMythic())
             cycle = GruulMythicEnergizeCycle;
 
-        std::size_t cycleIdx = (aurEff->GetTickNumber() - 1) % cycle.size();
+        std::size_t tick = aurEff->GetTickNumber() - 1;
+        std::size_t cycleIdx = tick < cycle.size() ? tick : 1 + (tick - cycle.size()) % (cycle.size() - 1);
         target->ModifyPower(target->GetPowerType(), cycle[cycleIdx]);
     }
 
@@ -350,6 +345,11 @@ class spell_gruul_inferno_slice : public SpellScript
 // 158631 - Overhead Smash
 class spell_gruul_overhead_smash_selector : public SpellScript
 {
+    bool Validate(SpellInfo const* spellInfo) override
+    {
+        return ValidateSpellInfo({ static_cast<uint32>(spellInfo->GetEffect(EFFECT_0).CalcValueAsInt()) });
+    }
+
     void HandleScript(SpellEffIndex /*effIndex*/) const
     {
         GetHitUnit()->CastSpell(GetHitUnit(), GetEffectValueAsInt(), CastSpellExtraArgsInit{
@@ -372,9 +372,9 @@ class spell_gruul_overhead_smash_damage : public SpellScript
         return ValidateSpellInfo({ Spells::OverheadSmashDamage });
     }
 
-    void HandleHitTarget(SpellEffIndex /*effIndex*/) const
+    void HandleHit() const
     {
-        GetCaster()->CastSpell(GetHitUnit(), Spells::OverheadSmashDamage, CastSpellExtraArgsInit{
+        GetCaster()->CastSpell(GetCaster(), Spells::OverheadSmashDamage, CastSpellExtraArgsInit{
             .TriggerFlags = TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR,
             .TriggeringSpell = GetSpell()
         });
@@ -382,7 +382,7 @@ class spell_gruul_overhead_smash_damage : public SpellScript
 
     void Register() override
     {
-        OnEffectHitTarget += SpellEffectFn(spell_gruul_overhead_smash_damage::HandleHitTarget, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+        OnHit += SpellHitFn(spell_gruul_overhead_smash_damage::HandleHit);
     }
 };
 
@@ -435,8 +435,10 @@ class spell_gruul_petrifying_slam : public AuraScript
 
     void HandlePeriodicEffect(AuraEffect const* /*aurEff*/) const
     {
-        Unit* caster = GetCaster();
-        caster->CastSpell(caster, Spells::Petrify, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
+        PreventDefaultAction();
+
+        Unit* target = GetTarget();
+        target->CastSpell(target, Spells::Petrify, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
     }
 
     void OnRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/) const
@@ -444,8 +446,8 @@ class spell_gruul_petrifying_slam : public AuraScript
         if (GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_EXPIRE)
             return;
 
-        Unit* caster = GetCaster();
-        caster->CastSpell(caster, Spells::Petrified, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
+        Unit* target = GetTarget();
+        target->CastSpell(target, Spells::Petrified, TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR);
     }
 
     void Register() override
@@ -458,9 +460,14 @@ class spell_gruul_petrifying_slam : public AuraScript
 // 158866 - Shattering Roar
 class spell_gruul_shattering_roar : public SpellScript
 {
+    bool Validate(SpellInfo const* spellInfo) override
+    {
+        return ValidateSpellInfo({ static_cast<uint32>(spellInfo->GetEffect(EFFECT_0).CalcValueAsInt()) });
+    }
+
     void HandleDummy(SpellEffIndex /*effIndex*/) const
     {
-        GetCaster()->CastSpell(GetCaster()->GetPosition(), GetEffectValueAsInt(), CastSpellExtraArgsInit{
+        GetCaster()->CastSpell(GetHitUnit()->GetPosition(), GetEffectValueAsInt(), CastSpellExtraArgsInit{
             .TriggerFlags = TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR,
             .TriggeringSpell = GetSpell(),
         });
@@ -468,7 +475,7 @@ class spell_gruul_shattering_roar : public SpellScript
 
     void Register() override
     {
-        OnEffectHit += SpellEffectFn(spell_gruul_shattering_roar::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+        OnEffectHitTarget += SpellEffectFn(spell_gruul_shattering_roar::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
     }
 };
 
@@ -484,8 +491,8 @@ class spell_gruul_flare : public SpellScript
     {
         Unit* caster = GetCaster();
 
-        float coneAngle = 70.0f * float(M_PI) / 180.0f;
-        float orientation = Position::NormalizeOrientation(caster->GetOrientation() + frand(-coneAngle / 2.0f, coneAngle / 2.0f));
+        float homeOrientation = caster->GetHomePosition().GetOrientation();
+        float orientation = Position::NormalizeOrientation(homeOrientation + frand(-0.7f, 0.7f));
 
         caster->SetFacingTo(orientation);
         caster->SetOrientation(orientation);
@@ -494,6 +501,11 @@ class spell_gruul_flare : public SpellScript
             .TriggerFlags = TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR,
             .TriggeringSpell = GetSpell(),
         });
+
+        caster->m_Events.AddEventAtOffset([caster, homeOrientation]()
+        {
+            caster->SetFacingTo(homeOrientation);
+        }, 1s);
     }
 
     void Register() override
