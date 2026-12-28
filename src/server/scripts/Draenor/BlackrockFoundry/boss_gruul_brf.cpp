@@ -433,7 +433,7 @@ class spell_gruul_petrifying_slam : public AuraScript
         return ValidateSpellInfo({ Spells::Petrify, Spells::Petrified });
     }
 
-    void HandlePeriodicEffect(AuraEffect const* /*aurEff*/) const
+    void HandlePeriodicEffect(AuraEffect const* /*aurEff*/)
     {
         PreventDefaultAction();
 
@@ -489,7 +489,9 @@ class spell_gruul_flare : public SpellScript
 
     void HandleAfterCast()
     {
-        Unit* caster = GetCaster();
+        Creature* caster = GetCaster()->ToCreature();
+        if (!caster)
+            return;
 
         float homeOrientation = caster->GetHomePosition().GetOrientation();
         float orientation = Position::NormalizeOrientation(homeOrientation + frand(-0.7f, 0.7f));
