@@ -2234,7 +2234,7 @@ TC_API_EXPORT EnumText EnumUtils<SpellAttr15>::ToString(SpellAttr15 value)
         case SPELL_ATTR15_UNK19: return { "SPELL_ATTR15_UNK19", "Unknown attribute 19@Attr15", "" };
         case SPELL_ATTR15_UNK20: return { "SPELL_ATTR15_UNK20", "Unknown attribute 20@Attr15", "" };
         case SPELL_ATTR15_UNK21: return { "SPELL_ATTR15_UNK21", "Unknown attribute 21@Attr15", "" };
-        case SPELL_ATTR15_UNK22: return { "SPELL_ATTR15_UNK22", "Unknown attribute 22@Attr15", "" };
+        case SPELL_ATTR15_AVOIDABLE: return { "SPELL_ATTR15_AVOIDABLE", "Avoidable (client only)", "Damage is marked avoidable in client damage events" };
         case SPELL_ATTR15_UNK23: return { "SPELL_ATTR15_UNK23", "Unknown attribute 23@Attr15", "" };
         case SPELL_ATTR15_UNK24: return { "SPELL_ATTR15_UNK24", "Unknown attribute 24@Attr15", "" };
         case SPELL_ATTR15_UNK25: return { "SPELL_ATTR15_UNK25", "Unknown attribute 25@Attr15", "" };
@@ -2278,7 +2278,7 @@ TC_API_EXPORT SpellAttr15 EnumUtils<SpellAttr15>::FromIndex(size_t index)
         case 19: return SPELL_ATTR15_UNK19;
         case 20: return SPELL_ATTR15_UNK20;
         case 21: return SPELL_ATTR15_UNK21;
-        case 22: return SPELL_ATTR15_UNK22;
+        case 22: return SPELL_ATTR15_AVOIDABLE;
         case 23: return SPELL_ATTR15_UNK23;
         case 24: return SPELL_ATTR15_UNK24;
         case 25: return SPELL_ATTR15_UNK25;
@@ -2319,7 +2319,7 @@ TC_API_EXPORT size_t EnumUtils<SpellAttr15>::ToIndex(SpellAttr15 value)
         case SPELL_ATTR15_UNK19: return 19;
         case SPELL_ATTR15_UNK20: return 20;
         case SPELL_ATTR15_UNK21: return 21;
-        case SPELL_ATTR15_UNK22: return 22;
+        case SPELL_ATTR15_AVOIDABLE: return 22;
         case SPELL_ATTR15_UNK23: return 23;
         case SPELL_ATTR15_UNK24: return 24;
         case SPELL_ATTR15_UNK25: return 25;
