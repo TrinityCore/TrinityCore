@@ -92,6 +92,7 @@ class TC_DATABASE_API MySQLConnection
         void Unlock();
 
         uint32 GetServerVersion() const;
+        bool IsMariaDBServer() const;
         MySQLPreparedStatement* GetPreparedStatement(uint32 index);
         void PrepareStatement(uint32 index, std::string const& sql, ConnectionFlags flags);
 

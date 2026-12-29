@@ -419,15 +419,19 @@ uint32 DatabaseWorkerPool<T>::OpenConnections(InternalIndex type, uint8 numConne
             _connections[type].clear();
             return error;
         }
-        else if (uint32 serverVersion = connection->GetServerVersion(); serverVersion < ParseVersionString(TRINITY_REQUIRED_MYSQL_VERSION))
+
+        // The client library can be MariaDB's while the server is MySQL (or the other way around), so ask the server
+        bool isMariaDB = connection->IsMariaDBServer();
+        char const* flavor = isMariaDB ? "MariaDB" : "MySQL";
+        char const* requiredVersionString = isMariaDB ? TRINITY_REQUIRED_MARIADB_VERSION : TRINITY_REQUIRED_MYSQL_VERSION;
+        uint32 requiredVersion = isMariaDB ? ParseVersionString(TRINITY_REQUIRED_MARIADB_VERSION) : ParseVersionString(TRINITY_REQUIRED_MYSQL_VERSION);
+        if (uint32 serverVersion = connection->GetServerVersion(); serverVersion < requiredVersion)
         {
-            TC_LOG_ERROR("sql.driver", "TrinityCore does not support " TRINITY_MYSQL_FLAVOR " versions below " TRINITY_REQUIRED_MYSQL_VERSION " (found id {}, need id >= {}), please update your " TRINITY_MYSQL_FLAVOR " server", serverVersion, ParseVersionString(TRINITY_REQUIRED_MYSQL_VERSION));
+            TC_LOG_ERROR("sql.driver", "TrinityCore does not support {} versions below {} (found id {}, need id >= {}), please update your {} server", flavor, requiredVersionString, serverVersion, requiredVersion, flavor);
             return 1;
         }
-        else
-        {
-            _connections[type].push_back(std::move(connection));
-        }
+
+        _connections[type].push_back(std::move(connection));
     }
 
     // Everything is fine

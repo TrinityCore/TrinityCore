@@ -467,6 +467,11 @@ uint32 MySQLConnection::GetServerVersion() const
     return mysql_get_server_version(m_Mysql);
 }
 
+bool MySQLConnection::IsMariaDBServer() const
+{
+    return std::string_view(mysql_get_server_info(m_Mysql)).find("MariaDB") != std::string_view::npos;
+}
+
 MySQLPreparedStatement* MySQLConnection::GetPreparedStatement(uint32 index)
 {
     ASSERT(index < m_stmts.size(), "Tried to access invalid prepared statement index %u (max index " SZFMTD ") on database `%s`, connection type: %s",
