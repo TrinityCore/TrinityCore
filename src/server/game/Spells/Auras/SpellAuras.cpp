@@ -874,7 +874,8 @@ void Aura::Update(uint32 diff, Unit* caster)
             auto itr = m_stackDropTimes.begin();
             while (itr != m_stackDropTimes.end() && itr->DropTime <= now)
             {
-                ModStackAmount(-itr->StackAmount, AURA_REMOVE_BY_EXPIRE); // erases from m_stackDropTimes
+                if (ModStackAmount(-itr->StackAmount, AURA_REMOVE_BY_EXPIRE)) // erases from m_stackDropTimes unless the whole aura was removed
+                    return;
                 itr = m_stackDropTimes.begin();
             }
         }
@@ -1022,6 +1023,9 @@ void Aura::AddStackDropTime(TimePoint dropTime, int32 stacks)
 
 void Aura::RemoveStackDropTime(int32 stacksToRemove)
 {
+    if (m_stackDropTimes.empty())
+        return;
+
     do
     {
         auto oldestStacksItr = m_stackDropTimes.begin();
@@ -1035,7 +1039,7 @@ void Aura::RemoveStackDropTime(int32 stacksToRemove)
             stacksToRemove -= oldestStacksItr->StackAmount;
             m_stackDropTimes.erase(oldestStacksItr);
         }
-    } while (stacksToRemove > 0);
+    } while (stacksToRemove > 0 && !m_stackDropTimes.empty());
 }
 
 void Aura::SetLastStackDuration(int32 duration)
