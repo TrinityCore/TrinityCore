@@ -6555,10 +6555,6 @@ void ActivePlayerData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Pl
                 }
             }
         }
-    }
-    data.FlushBits();
-    if (changesMask[32])
-    {
         if (changesMask[48])
         {
             if (!ignoreNestedChangesMask)
@@ -6573,6 +6569,10 @@ void ActivePlayerData::WriteUpdate(Mask const& changesMask, ByteBuffer& data, Pl
             else
                 WriteCompleteDynamicFieldUpdateMask(AccountBankTabSettings.size(), data, 4);
         }
+    }
+    data.FlushBits();
+    if (changesMask[32])
+    {
         if (changesMask[48])
         {
             for (uint32 i = 0; i < CharacterBankTabSettings.size(); ++i)
