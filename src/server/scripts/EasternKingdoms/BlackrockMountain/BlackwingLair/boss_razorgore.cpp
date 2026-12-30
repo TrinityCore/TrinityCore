@@ -29,6 +29,7 @@
 #include "InstanceScript.h"
 #include "GameObject.h"
 #include "ScriptedCreature.h"
+#include "SpellInfo.h"
 #include "SpellScript.h"
 
 enum RazorgoreTexts
