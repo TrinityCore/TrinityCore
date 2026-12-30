@@ -1393,9 +1393,7 @@ class TC_GAME_API Player : public Unit, public GridObject<Player>
         void SetSelection(ObjectGuid const& guid) { SetGuidValue(UNIT_FIELD_TARGET, guid); }
 
         void SendMailResult(uint32 mailId, MailResponseType mailAction, MailResponseResult mailError, uint32 equipError = 0, ObjectGuid::LowType item_guid = 0, uint32 item_count = 0) const;
-        void SendNewMail() const;
-        void UpdateNextMailTimeAndUnreads();
-        void AddNewMailDeliverTime(time_t deliver_time);
+        void SendNewMail(float delay) const;
 
         void RemoveMail(uint32 id);
 
@@ -1410,9 +1408,6 @@ class TC_GAME_API Player : public Unit, public GridObject<Player>
         /*********************************************************/
         /*** MAILED ITEMS SYSTEM ***/
         /*********************************************************/
-
-        uint8 unReadMails;
-        time_t m_nextMailDelivereTime;
 
         typedef std::unordered_map<ObjectGuid::LowType, Item*> ItemMap;
 

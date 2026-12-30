@@ -264,7 +264,7 @@ WorldPackets::Mail::MailQueryNextTimeResult::MailNextTimeEntry::MailNextTimeEntr
             break;
     }
 
-    TimeLeft = mail->deliver_time - time(nullptr);
+    TimeLeft = std::max(mail->deliver_time - GameTime::GetGameTime(), time_t(0));
     AltSenderType = mail->messageType;
     StationeryID = mail->stationery;
 }

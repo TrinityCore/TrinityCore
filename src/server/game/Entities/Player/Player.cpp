@@ -252,8 +252,6 @@ Player::Player(WorldSession* session): Unit(true)
     ////////////////////Rest System/////////////////////
 
     m_mailsUpdated = false;
-    unReadMails = 0;
-    m_nextMailDelivereTime = 0;
 
     m_itemUpdateQueueBlocked = false;
 
@@ -924,16 +922,6 @@ void Player::Update(uint32 p_time)
 {
     if (!IsInWorld())
         return;
-
-    // undelivered mail
-    if (m_nextMailDelivereTime && m_nextMailDelivereTime <= GameTime::GetGameTime())
-    {
-        SendNewMail();
-        ++unReadMails;
-
-        // It will be recalculate at mailbox open (for unReadMails important non-0 until mailbox open, it also will be recalculated)
-        m_nextMailDelivereTime = 0;
-    }
 
     // Update cinematic location, if 500ms have passed and we're doing a cinematic now.
     _cinematicMgr->m_cinematicDiff += p_time;
@@ -2647,45 +2635,12 @@ void Player::SendMailResult(uint32 mailId, MailResponseType mailAction, MailResp
     SendDirectMessage(result.Write());
 }
 
-void Player::SendNewMail() const
+void Player::SendNewMail(float delay) const
 {
     // deliver undelivered mail
     WorldPackets::Mail::NotifyReceivedMail notify;
-    notify.Delay = 0.0f;
+    notify.Delay = delay;
     SendDirectMessage(notify.Write());
-}
-
-void Player::UpdateNextMailTimeAndUnreads()
-{
-    // calculate next delivery time (min. from non-delivered mails
-    // and recalculate unReadMail
-    time_t cTime = GameTime::GetGameTime();
-    m_nextMailDelivereTime = 0;
-    unReadMails = 0;
-    for (PlayerMails::iterator itr = m_mail.begin(); itr != m_mail.end(); ++itr)
-    {
-        if ((*itr)->deliver_time > cTime)
-        {
-            if (!m_nextMailDelivereTime || m_nextMailDelivereTime > (*itr)->deliver_time)
-                m_nextMailDelivereTime = (*itr)->deliver_time;
-        }
-        else if (((*itr)->checked & MAIL_CHECK_MASK_READ) == 0)
-            ++unReadMails;
-    }
-}
-
-void Player::AddNewMailDeliverTime(time_t deliver_time)
-{
-    if (deliver_time <= GameTime::GetGameTime())                          // ready now
-    {
-        ++unReadMails;
-        SendNewMail();
-    }
-    else                                                    // not ready and no have ready mails
-    {
-        if (!m_nextMailDelivereTime || m_nextMailDelivereTime > deliver_time)
-            m_nextMailDelivereTime = deliver_time;
-    }
 }
 
 void DeleteSpellFromAllPlayers(uint32 spellId)
@@ -17966,8 +17921,6 @@ void Player::_LoadMail(PreparedQueryResult mailsResult, PreparedQueryResult mail
             _LoadMailedItem(GetGUID(), this, mailId, mailById[mailId], fields);
         } while (mailItemsResult->NextRow());
     }
-
-    UpdateNextMailTimeAndUnreads();
 }
 
 void Player::LoadPet()
