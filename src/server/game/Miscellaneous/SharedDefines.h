@@ -5555,7 +5555,7 @@ enum QuestType
     QUEST_TYPE_TASK_IN_PROGRESS     = 5
 };
 
-// QuestInfo.db2 (12.0.7.68367)
+// QuestInfo.db2 (12.1.7.71586)
 enum QuestInfo
 {
     QUEST_INFO_GROUP                                = 1,
@@ -5640,7 +5640,8 @@ enum QuestInfo
     QUEST_INFO_IMPORTANT_QUEST_NO_ABANDON           = 292,
     QUEST_INFO_PREY_WORLD_QUEST                     = 295,
     QUEST_INFO_WORLD_QUEST_SHORT_DURATION           = 296,
-    QUEST_INFO_IMPORTANT_QUEST_RAID                 = 297
+    QUEST_INFO_IMPORTANT_QUEST_RAID                 = 297,
+    QUEST_INFO_LAIR_WORLD_QUEST                     = 298
 };
 
 // QuestSort.db2 (12.0.7.68367)
