@@ -16,61 +16,69 @@
  */
 
 #include "ScriptMgr.h"
+#include "Containers.h"
 #include "blackwing_lair.h"
+#include "FlatSet.h"
 #include "GameObject.h"
 #include "InstanceScript.h"
 #include "Map.h"
 #include "MotionMaster.h"
-#include "Player.h"
 #include "ScriptedCreature.h"
-#include "TemporarySummon.h"
 
-DoorData const doorData[] =
+static constexpr DoorData doorData[] =
 {
-    { GO_PORTCULLIS_RAZORGORE,    DATA_RAZORGORE_THE_UNTAMED,  DOOR_TYPE_PASSAGE },
+    { GO_PORTCULLIS_RAZORGORE_1,  DATA_RAZORGORE,              DOOR_TYPE_ROOM    },
+    { GO_PORTCULLIS_RAZORGORE_2,  DATA_RAZORGORE,              DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_VAELASTRASZ,  DATA_VAELASTRAZ_THE_CORRUPT, DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_BROODLORD,    DATA_BROODLORD_LASHLAYER,    DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_THREEDRAGONS, DATA_FIREMAW,                DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_THREEDRAGONS, DATA_EBONROC,                DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_THREEDRAGONS, DATA_FLAMEGOR,               DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_CHROMAGGUS,   DATA_CHROMAGGUS,             DOOR_TYPE_PASSAGE },
-    { GO_PORTCULLIS_NEFARIAN,     DATA_NEFARIAN,               DOOR_TYPE_ROOM },
-    { 0,                         0,                            DOOR_TYPE_ROOM } // END
+    { GO_PORTCULLIS_NEFARIAN,     DATA_NEFARIAN,               DOOR_TYPE_ROOM    },
+    { 0,                          0,                           DOOR_TYPE_ROOM    } // END
 };
 
-ObjectData const creatureData[] =
+static constexpr ObjectData creatureData[] =
 {
-    { NPC_RAZORGORE,       DATA_RAZORGORE_THE_UNTAMED  },
-    { NPC_VAELASTRAZ,      DATA_VAELASTRAZ_THE_CORRUPT },
-    { NPC_BROODLORD,       DATA_BROODLORD_LASHLAYER    },
-    { NPC_FIREMAW,         DATA_FIREMAW                },
-    { NPC_EBONROC,         DATA_EBONROC                },
-    { NPC_FLAMEGOR,        DATA_FLAMEGOR               },
-    { NPC_CHROMAGGUS,      DATA_CHROMAGGUS             },
-    { NPC_NEFARIAN,        DATA_NEFARIAN               },
-    { NPC_VICTOR_NEFARIUS, DATA_LORD_VICTOR_NEFARIUS   },
-    { 0,                   0                           } // END
+    { NPC_RAZORGORE,             DATA_RAZORGORE              },
+    { NPC_VAELASTRAZ,            DATA_VAELASTRAZ_THE_CORRUPT },
+    { NPC_BROODLORD,             DATA_BROODLORD_LASHLAYER    },
+    { NPC_FIREMAW,               DATA_FIREMAW                },
+    { NPC_EBONROC,               DATA_EBONROC                },
+    { NPC_FLAMEGOR,              DATA_FLAMEGOR               },
+    { NPC_CHROMAGGUS,            DATA_CHROMAGGUS             },
+    { NPC_NEFARIAN,              DATA_NEFARIAN               },
+    { NPC_VICTOR_NEFARIUS,       DATA_LORD_VICTOR_NEFARIUS   },
+    { NPC_NEFARIANS_TROOPS,      DATA_NEFARIANS_TROOPS       },
+    { NPC_BLACKWING_ORB_TRIGGER, DATA_BLACKWING_ORB_TRIGGER  },
+    { 0,                         0                           } // END
 };
 
-ObjectData const gameObjectData[] =
+static constexpr ObjectData gameObjectData[] =
 {
-    { GO_CHROMAGGUS_DOOR,             DATA_GO_CHROMAGGUS_DOOR },
-    { 0,                              0                       } //END
+    { GO_CHROMAGGUS_DOOR,             DATA_GO_CHROMAGGUS_DOOR   },
+    { GO_ORB_OF_DOMINATION,           DATA_GO_ORB_OF_DOMINATION },
+    { 0,                              0                         } // END
 };
 
-Position const SummonPosition[8] =
+static constexpr std::array<uint32, 3> EggsDefendersSummonSpells =
 {
-    {-7661.207520f, -1043.268188f, 407.199554f, 6.280452f},
-    {-7644.145020f, -1065.628052f, 407.204956f, 0.501492f},
-    {-7624.260742f, -1095.196899f, 407.205017f, 0.544694f},
-    {-7608.501953f, -1116.077271f, 407.199921f, 0.816443f},
-    {-7531.841797f, -1063.765381f, 407.199615f, 2.874187f},
-    {-7547.319336f, -1040.971924f, 407.205078f, 3.789175f},
-    {-7568.547852f, -1013.112488f, 407.204926f, 3.773467f},
-    {-7584.175781f, -989.6691289f, 407.199585f, 4.527447f},
+    SPELL_SUMMON_LEGIONNAIRE,
+    SPELL_SUMMON_MAGE,
+    SPELL_SUMMON_DRAGONSPAWN
 };
 
-uint32 const Entry[5] = {12422, 12458, 12416, 12420, 12459};
+static constexpr std::array<uint32, 7> RazorgoreEncounterSpawnGroupsData =
+{
+    SPAWN_GROUP_RAZORGORE,
+    SPAWN_GROUP_GRETHOK,
+    SPAWN_GROUP_GUARDSMAN_1,
+    SPAWN_GROUP_GUARDSMAN_2,
+    SPAWN_GROUP_ORB_TRIGGER,
+    SPAWN_GROUP_RAZORGORE_EGGS,
+    SPAWN_GROUP_ORB_OF_DOMINATION
+};
 
 class instance_blackwing_lair : public InstanceMapScript
 {
@@ -86,9 +94,17 @@ public:
             LoadDoorData(doorData);
             LoadObjectData(creatureData, gameObjectData);
 
-            // Razorgore
-            _eggCount = 0;
-            _eggEvent = 0;
+            ShouldResetRazorgore = true;
+            DestroyedDragonEggsCount = 0;
+        }
+
+        void OnPlayerEnter(Player* /*player*/) override
+        {
+            if (ShouldResetRazorgore)
+            {
+                Events.ScheduleEvent(EVENT_RESET_RAZORGORE_ENCOUNTER, 0s);
+                ShouldResetRazorgore = false;
+            }
         }
 
         void OnCreatureCreate(Creature* creature) override
@@ -97,13 +113,28 @@ public:
 
             switch (creature->GetEntry())
             {
-                case NPC_BLACKWING_DRAGON:
-                case NPC_BLACKWING_TASKMASTER:
-                case NPC_BLACKWING_LEGIONAIRE:
-                case NPC_BLACKWING_WARLOCK:
-                    if (Creature* razor = GetCreature(DATA_RAZORGORE_THE_UNTAMED))
-                        if (CreatureAI* razorAI = razor->AI())
-                            razorAI->JustSummoned(creature);
+                case NPC_MONSTER_GENERATOR:
+                    MonsterGeneratorGuids.insert(creature->GetGUID());
+                    break;
+                case NPC_SPELL_MARKER:
+                    SpellMarkerGuids.insert(creature->GetGUID());
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        void OnCreatureRemove(Creature* creature) override
+        {
+            InstanceScript::OnCreatureRemove(creature);
+
+            switch (creature->GetEntry())
+            {
+                case NPC_MONSTER_GENERATOR:
+                    MonsterGeneratorGuids.erase(creature->GetGUID());
+                    break;
+                case NPC_SPELL_MARKER:
+                    SpellMarkerGuids.erase(creature->GetGUID());
                     break;
                 default:
                     break;
@@ -114,58 +145,14 @@ public:
         {
             InstanceScript::OnGameObjectCreate(go);
 
-            switch(go->GetEntry())
+            switch (go->GetEntry())
             {
-                case GO_BLACK_DRAGON_EGG:
-                    if (GetBossState(DATA_FIREMAW) == DONE)
-                        go->SetPhaseMask(2, true);
-                    else
-                        _eggList.push_back(go->GetGUID());
-                    break;
                 case GO_DRAKONID_BONES:
                     _drakonicBonesList.push_back(go->GetGUID());
                     break;
                 default:
                     break;
             }
-        }
-
-        void OnGameObjectRemove(GameObject* go) override
-        {
-            InstanceScript::OnGameObjectRemove(go);
-
-            if (go->GetEntry() == GO_BLACK_DRAGON_EGG)
-                _eggList.remove(go->GetGUID());
-        }
-
-        bool CheckRequiredBosses(uint32 bossId, Player const* player /*= nullptr*/) const override
-        {
-            if (_SkipCheckRequiredBosses(player))
-                return true;
-
-            switch (bossId)
-            {
-                case DATA_BROODLORD_LASHLAYER:
-                    if (GetBossState(DATA_VAELASTRAZ_THE_CORRUPT) != DONE)
-                        return false;
-                    break;
-                case DATA_FIREMAW:
-                case DATA_EBONROC:
-                case DATA_FLAMEGOR:
-                    if (GetBossState(DATA_BROODLORD_LASHLAYER) != DONE)
-                        return false;
-                    break;
-                case DATA_CHROMAGGUS:
-                    if (GetBossState(DATA_FIREMAW) != DONE
-                        || GetBossState(DATA_EBONROC) != DONE
-                        || GetBossState(DATA_FLAMEGOR) != DONE)
-                        return false;
-                    break;
-                default:
-                    break;
-            }
-
-            return true;
         }
 
         bool SetBossState(uint32 type, EncounterState state) override
@@ -175,14 +162,20 @@ public:
 
             switch (type)
             {
-                case DATA_RAZORGORE_THE_UNTAMED:
-                    if (state == DONE)
+                case DATA_RAZORGORE:
+                    switch (state)
                     {
-                        for (GuidList::const_iterator itr = _eggList.begin(); itr != _eggList.end(); ++itr)
-                            if (GameObject* egg = instance->GetGameObject(*itr))
-                                egg->SetPhaseMask(2, true);
+                        case IN_PROGRESS:
+                            SetData(DATA_RAZORGORE_EGGS, IN_PROGRESS);
+                            break;
+                        case FAIL:
+                            Events.ScheduleEvent(EVENT_RESET_RAZORGORE_ENCOUNTER, 1min);
+                            Events.CancelEvent(EVENT_SPAWN_EGGS_DEFENDERS);
+                            DestroyedDragonEggsCount = 0;
+                            break;
+                        default:
+                            break;
                     }
-                    SetData(DATA_EGG_EVENT, NOT_STARTED);
                     break;
                 case DATA_NEFARIAN:
                     switch (state)
@@ -192,7 +185,7 @@ public:
                                 nefarian->DespawnOrUnsummon();
                             break;
                         case FAIL:
-                            _events.ScheduleEvent(EVENT_RESPAWN_NEFARIUS, 15min);
+                            Events.ScheduleEvent(EVENT_RESPAWN_NEFARIUS, 15min);
                             SetBossState(DATA_NEFARIAN, NOT_STARTED);
                             break;
                         default:
@@ -205,34 +198,29 @@ public:
 
         void SetData(uint32 type, uint32 data) override
         {
-            if (type == DATA_EGG_EVENT)
+            if (type == DATA_RAZORGORE_EGGS)
             {
                 switch (data)
                 {
                     case IN_PROGRESS:
-                        _events.ScheduleEvent(EVENT_RAZOR_SPAWN, 45s);
-                        _eggEvent = data;
-                        _eggCount = 0;
-                        break;
-                    case NOT_STARTED:
-                        _events.CancelEvent(EVENT_RAZOR_SPAWN);
-                        _eggEvent = data;
-                        _eggCount = 0;
+                        Events.ScheduleEvent(EVENT_SPAWN_EGGS_DEFENDERS, 50s);
                         break;
                     case SPECIAL:
-                        if (++_eggCount == 15)
+                        if (++DestroyedDragonEggsCount >= MAX_BLACK_DRAGON_EGGS)
                         {
-                            if (Creature* razor = GetCreature(DATA_RAZORGORE_THE_UNTAMED))
-                            {
-                                SetData(DATA_EGG_EVENT, DONE);
-                                razor->RemoveAurasDueToSpell(42013); // MindControl
-                                DoRemoveAurasDueToSpellOnPlayers(42013, true, true);
-                            }
-                            _events.ScheduleEvent(EVENT_RAZOR_PHASE_TWO, 1s);
-                            _events.CancelEvent(EVENT_RAZOR_SPAWN);
+                            if (GameObject* go = GetGameObject(DATA_GO_ORB_OF_DOMINATION))
+                                go->ActivateObject(GameObjectActions::MakeInert);
+
+                            if (Creature* trigger = GetCreature(DATA_NEFARIANS_TROOPS))
+                                trigger->AI()->DoAction(ACTION_INFORM_NEFARIANS_TROOPS);
+
+                            for (ObjectGuid const& guid : SpellMarkerGuids)
+                                if (Creature* marker = instance->GetCreature(guid))
+                                    marker->AI()->DoAction(ACTION_INFORM_SPELL_MARKERS);
+
+                            Events.CancelEvent(EVENT_SPAWN_EGGS_DEFENDERS);
+                            SetData(DATA_RAZORGORE_EGGS, DONE);
                         }
-                        if (_eggEvent == NOT_STARTED)
-                            SetData(DATA_EGG_EVENT, IN_PROGRESS);
                         break;
                 }
             }
@@ -245,34 +233,50 @@ public:
             }
         }
 
-        void OnUnitDeath(Unit* unit) override
+        uint32 GetData(uint32 type) const override
         {
-            //! HACK, needed because of buggy CreatureAI after charm
-            if (unit->GetEntry() == NPC_RAZORGORE && GetBossState(DATA_RAZORGORE_THE_UNTAMED) != DONE)
-                SetBossState(DATA_RAZORGORE_THE_UNTAMED, DONE);
+            if (type == DATA_DESTROYED_EGGS)
+                return DestroyedDragonEggsCount;
+
+            return 0;
+        }
+
+        void ProcessEvent(WorldObject* /*gameObject*/, uint32 eventId) override
+        {
+            switch (eventId)
+            {
+                case EVENT_TRIGGER_POSSESS_COSMETIC:
+                    if (Creature* trigger = GetCreature(DATA_BLACKWING_ORB_TRIGGER))
+                        trigger->AI()->DoAction(ACTION_TRIGGER_POSSESS_COSMETIC);
+                    break;
+                default:
+                    break;
+            }
         }
 
         void Update(uint32 diff) override
         {
-            if (_events.Empty())
+            if (Events.Empty())
                 return;
 
-            _events.Update(diff);
+            Events.Update(diff);
 
-            while (uint32 eventId = _events.ExecuteEvent())
+            while (uint32 eventId = Events.ExecuteEvent())
             {
                 switch (eventId)
                 {
-                    case EVENT_RAZOR_SPAWN:
-                        for (uint8 i = urand(2, 5); i > 0; --i)
-                            if (Creature* summon = instance->SummonCreature(Entry[urand(0, 4)], SummonPosition[urand(0, 7)]))
-                                summon->AI()->DoZoneInCombat();
-                        _events.ScheduleEvent(EVENT_RAZOR_SPAWN, 12s, 17s);
+                    case EVENT_SPAWN_EGGS_DEFENDERS:
+                        /// @todo: This requires additional research, current implementation is not entirely correct but the correct approach is unknown
+                        for (ObjectGuid const& generatorGuid : MonsterGeneratorGuids)
+                            if (Creature* generator = instance->GetCreature(generatorGuid))
+                                generator->CastSpell(nullptr, Trinity::Containers::SelectRandomContainerElement(EggsDefendersSummonSpells));
+                        Events.Repeat(15s);
                         break;
-                    case EVENT_RAZOR_PHASE_TWO:
-                        _events.CancelEvent(EVENT_RAZOR_SPAWN);
-                        if (Creature* razor = GetCreature(DATA_RAZORGORE_THE_UNTAMED))
-                            razor->AI()->DoAction(ACTION_PHASE_TWO);
+                    case EVENT_RESET_RAZORGORE_ENCOUNTER:
+                        if (GameObject* go = GetGameObject(DATA_GO_ORB_OF_DOMINATION))
+                            go->ActivateObject(GameObjectActions::MakeActive);
+                        for (uint32 group : RazorgoreEncounterSpawnGroupsData)
+                            instance->SpawnGroupSpawn(group, true);
                         break;
                     case EVENT_RESPAWN_NEFARIUS:
                         if (Creature* nefarius = GetCreature(DATA_LORD_VICTOR_NEFARIUS))
@@ -288,14 +292,17 @@ public:
             }
         }
 
-    protected:
-        // Misc
-        EventMap _events;
+        void ReadSaveDataMore(std::istringstream& /*data*/) override
+        {
+            ShouldResetRazorgore = GetBossState(DATA_RAZORGORE) != DONE;
+        }
 
-        // Razorgore
-        uint8 _eggCount;
-        uint32 _eggEvent;
-        GuidList _eggList;
+    protected:
+        EventMap Events;
+        Trinity::Containers::FlatSet<ObjectGuid> MonsterGeneratorGuids;
+        Trinity::Containers::FlatSet<ObjectGuid> SpellMarkerGuids;
+        uint8 DestroyedDragonEggsCount;
+        bool ShouldResetRazorgore;
 
         // Nefarian
         GuidList _drakonicBonesList;
