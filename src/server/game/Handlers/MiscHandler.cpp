@@ -689,7 +689,7 @@ void WorldSession::HandleUpdateAccountData(WorldPackets::ClientConfig::UserClien
     TC_LOG_DEBUG("network", "WORLD: Received CMSG_UPDATE_ACCOUNT_DATA: type {}, time {}, decompressedSize {}",
         packet.DataType, packet.Time.AsUnderlyingType(), packet.Size);
 
-    if (packet.DataType >= NUM_ACCOUNT_DATA_TYPES)
+    if (packet.DataType < 0 || packet.DataType >= NUM_ACCOUNT_DATA_TYPES)
         return;
 
     if (packet.Size == 0)                               // erase
@@ -734,7 +734,7 @@ void WorldSession::HandleRequestAccountData(WorldPackets::ClientConfig::RequestA
 {
     TC_LOG_DEBUG("network", "WORLD: Received CMSG_REQUEST_ACCOUNT_DATA: type {}", request.DataType);
 
-    if (request.DataType >= NUM_ACCOUNT_DATA_TYPES)
+    if (request.DataType < 0 || request.DataType >= NUM_ACCOUNT_DATA_TYPES)
         return;
 
     AccountData const* adata = GetAccountData(AccountDataType(request.DataType));

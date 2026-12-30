@@ -67,18 +67,20 @@ void WorldSession::HandleAuctionBrowseQuery(WorldPackets::AuctionHouse::AuctionB
     {
         classFilters.emplace();
 
-        for (auto const& classFilter : browseQuery.ItemClassFilters)
+        for (WorldPackets::AuctionHouse::AuctionListFilterClass const& classFilter : browseQuery.ItemClassFilters)
         {
+            if (classFilter.ItemClass < 0 || classFilter.ItemClass >= MAX_ITEM_CLASS)
+                continue;
+
             if (!classFilter.SubClassFilters.empty())
             {
-                for (auto const& subClassFilter : classFilter.SubClassFilters)
+                for (WorldPackets::AuctionHouse::AuctionListFilterSubClass const& subClassFilter : classFilter.SubClassFilters)
                 {
-                    if (classFilter.ItemClass < MAX_ITEM_CLASS)
-                    {
-                        classFilters->Classes[classFilter.ItemClass].SubclassMask |= 1 << subClassFilter.ItemSubclass;
-                        if (subClassFilter.ItemSubclass < MAX_ITEM_SUBCLASS_TOTAL)
-                            classFilters->Classes[classFilter.ItemClass].InvTypes[subClassFilter.ItemSubclass] = subClassFilter.InvTypeMask;
-                    }
+                    if (subClassFilter.ItemSubclass < 0 || subClassFilter.ItemSubclass >= MAX_ITEM_SUBCLASS_TOTAL)
+                        continue;
+
+                    classFilters->Classes[classFilter.ItemClass].SubclassMask |= 1 << subClassFilter.ItemSubclass;
+                    classFilters->Classes[classFilter.ItemClass].InvTypes[subClassFilter.ItemSubclass] = subClassFilter.InvTypeMask;
                 }
             }
             else

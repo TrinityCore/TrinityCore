@@ -423,11 +423,11 @@ void WorldSession::HandleTotemDestroyed(WorldPackets::Totem::TotemDestroyed& tot
     if (_player->IsCharmed())
         return;
 
+    if (totemDestroyed.Slot >= MAX_TOTEM_SLOT - SUMMON_SLOT_TOTEM)
+        return;
+
     uint8 slotId = totemDestroyed.Slot;
     slotId += SUMMON_SLOT_TOTEM;
-
-    if (slotId >= MAX_TOTEM_SLOT)
-        return;
 
     if (!_player->m_SummonSlot[slotId])
         return;

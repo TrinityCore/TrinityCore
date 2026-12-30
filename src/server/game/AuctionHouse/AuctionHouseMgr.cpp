@@ -348,7 +348,7 @@ public:
     AuctionsResultBuilder(uint32 offset, LocaleConstant locale, std::span<WorldPackets::AuctionHouse::AuctionSortDef const> sorts, AuctionHouseResultLimits maxResults)
         : _offset(offset), _sorter(locale, sorts), _maxResults(AsUnderlyingType(maxResults)), _totalCount(0)
     {
-        _items.reserve(_maxResults + offset + 1);
+        _items.reserve(_maxResults + std::min<std::size_t>(offset, _maxResults) + 1);
     }
 
     void AddItem(T const* item)
@@ -363,6 +363,9 @@ public:
 
     std::span<T const* const> GetResultRange() const
     {
+        if (_offset >= _items.size())
+            return { };
+
         return std::span(_items.begin() + _offset, _items.end());
     }
 

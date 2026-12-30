@@ -475,6 +475,10 @@ void WorldSession::HandlePetSetAction(WorldPackets::Pet::PetSetAction& packet)
         return;
     }
 
+    // ignore invalid position
+    if (packet.Index >= MAX_UNIT_ACTION_BAR_INDEX)
+        return;
+
     std::vector<Unit*> pets;
     for (Unit* controlled : _player->m_Controlled)
         if (controlled->GetEntry() == pet->GetEntry() && controlled->IsAlive())

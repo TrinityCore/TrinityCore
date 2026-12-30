@@ -76,7 +76,7 @@ void WorldSession::HandleAttackStopOpcode(WorldPackets::Combat::AttackStop& /*pa
 
 void WorldSession::HandleSetSheathedOpcode(WorldPackets::Combat::SetSheathed& packet)
 {
-    if (packet.CurrentSheathState >= MAX_SHEATH_STATE)
+    if (packet.CurrentSheathState < 0 || packet.CurrentSheathState >= MAX_SHEATH_STATE)
     {
         TC_LOG_ERROR("network", "Unknown sheath state {} ??", packet.CurrentSheathState);
         return;
