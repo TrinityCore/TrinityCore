@@ -1700,10 +1700,10 @@ enum SpellEffects
     SPELL_EFFECT_SET_NEIGHBORHOOD_INITIATIVE        = 354, // MiscValue[0] = NeighborhoodInitiative
     SPELL_EFFECT_LEARN_HOUSE_TYPE                   = 355, // MiscValue[0] = HouseExteriorWmoData
     SPELL_EFFECT_356                                = 356,
-    SPELL_EFFECT_357                                = 357, // MiscValue[0] = ItemBonusList
-    SPELL_EFFECT_358                                = 358, // MiscValue[0] = ItemBonusList
-    SPELL_EFFECT_359                                = 359,
-    SPELL_EFFECT_360                                = 360,
+    SPELL_EFFECT_MATCH_ITEM_CONDITION_1             = 357, // MiscValue[0] = ItemCondition, MiscValue[1] = ItemBonusList | this effect doesnt do anything, its a cast requirement | item must match condition and not have bonus list
+    SPELL_EFFECT_MATCH_ITEM_CONDITION_2             = 358, // MiscValue[0] = ItemCondition, MiscValue[1] = ItemBonusList | this effect doesnt do anything, its a cast requirement | item must match condition and have bonus list
+    SPELL_EFFECT_MATCH_ITEM_CONDITION_3             = 359, // MiscValue[0] = ItemCondition | this effect doesnt do anything, its a cast requirement | item must match condition
+    SPELL_EFFECT_ENCHANT_ITEM_IMBUE                 = 360,
     TOTAL_SPELL_EFFECTS
 };
 

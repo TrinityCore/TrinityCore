@@ -8763,7 +8763,7 @@ void Player::CastItemCombatSpell(DamageInfo const& damageInfo, Item* item, ItemT
             ApplySpellMod(spellInfo, SpellModOp::ProcChance, chance);
 
             // Shiv has 100% chance to apply the poison
-            if (FindCurrentSpellBySpellId(5938) && e_slot == TEMP_ENCHANTMENT_SLOT)
+            if (FindCurrentSpellBySpellId(5938) && (e_slot == TEMP_ENCHANTMENT_SLOT || e_slot == IMBUE_ENCHANTMENT_SLOT))
                 chance = 100.0f;
 
             if (roll_chance(chance))

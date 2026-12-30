@@ -446,10 +446,10 @@ NonDefaultConstructible<SpellEffectHandlerFn> SpellEffectHandlers[TOTAL_SPELL_EF
     &Spell::EffectNULL,                                     //354 SPELL_EFFECT_SET_NEIGHBORHOOD_INITIATIVE
     &Spell::EffectNULL,                                     //355 SPELL_EFFECT_LEARN_HOUSE_TYPE
     &Spell::EffectNULL,                                     //356 SPELL_EFFECT_356
-    &Spell::EffectNULL,                                     //357 SPELL_EFFECT_357
-    &Spell::EffectNULL,                                     //358 SPELL_EFFECT_358
-    &Spell::EffectNULL,                                     //359 SPELL_EFFECT_359
-    &Spell::EffectNULL,                                     //360 SPELL_EFFECT_360
+    &Spell::EffectNULL,                                     //357 SPELL_EFFECT_MATCH_ITEM_CONDITION_1
+    &Spell::EffectNULL,                                     //358 SPELL_EFFECT_MATCH_ITEM_CONDITION_2
+    &Spell::EffectNULL,                                     //359 SPELL_EFFECT_MATCH_ITEM_CONDITION_3
+    &Spell::EffectEnchantItemTmp,                           //360 SPELL_EFFECT_ENCHANT_ITEM_IMBUE
 };
 
 void Spell::EffectNULL()
@@ -1781,9 +1781,9 @@ void Spell::EffectSummonChangeItem()
     if (!pNewItem)
         return;
 
-    for (uint8 j = PERM_ENCHANTMENT_SLOT; j <= TEMP_ENCHANTMENT_SLOT; ++j)
-        if (m_CastItem->GetEnchantmentId(EnchantmentSlot(j)))
-            pNewItem->SetEnchantment(EnchantmentSlot(j), m_CastItem->GetEnchantmentId(EnchantmentSlot(j)), m_CastItem->GetEnchantmentDuration(EnchantmentSlot(j)), m_CastItem->GetEnchantmentCharges(EnchantmentSlot(j)));
+    for (EnchantmentSlot slot : { PERM_ENCHANTMENT_SLOT, TEMP_ENCHANTMENT_SLOT, IMBUE_ENCHANTMENT_SLOT })
+        if (m_CastItem->GetEnchantmentId(slot))
+            pNewItem->SetEnchantment(slot, m_CastItem->GetEnchantmentId(slot), m_CastItem->GetEnchantmentDuration(slot), m_CastItem->GetEnchantmentCharges(slot));
 
     if (*m_CastItem->m_itemData->Durability < *m_CastItem->m_itemData->MaxDurability)
     {
@@ -1791,7 +1791,7 @@ void Spell::EffectSummonChangeItem()
         player->DurabilityLoss(pNewItem, lossPercent);
     }
 
-    if (player->IsInventoryPos(pos))
+    if (Player::IsInventoryPos(pos))
     {
         ItemPosCountVec dest;
         InventoryResult msg = player->CanStoreItem(m_CastItem->GetBagSlot(), m_CastItem->GetSlot(), dest, pNewItem, true);
@@ -2643,13 +2643,15 @@ void Spell::EffectEnchantItemTmp()
             item_owner->GetName(), item_owner->GetSession()->GetAccountId());
     }
 
-    // remove old enchanting before applying new if equipped
-    item_owner->ApplyEnchantment(itemTarget, TEMP_ENCHANTMENT_SLOT, false);
+    EnchantmentSlot slot = effectInfo->Effect == SPELL_EFFECT_ENCHANT_ITEM_IMBUE ? IMBUE_ENCHANTMENT_SLOT : TEMP_ENCHANTMENT_SLOT;
 
-    itemTarget->SetEnchantment(TEMP_ENCHANTMENT_SLOT, enchant_id, duration * 1000, 0, m_caster->GetGUID());
+    // remove old enchanting before applying new if equipped
+    item_owner->ApplyEnchantment(itemTarget, slot, false);
+
+    itemTarget->SetEnchantment(slot, enchant_id, duration * 1000, 0, m_caster->GetGUID());
 
     // add new enchanting if equipped
-    item_owner->ApplyEnchantment(itemTarget, TEMP_ENCHANTMENT_SLOT, true);
+    item_owner->ApplyEnchantment(itemTarget, slot, true);
 }
 
 void Spell::EffectTameCreature()
