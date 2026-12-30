@@ -33,6 +33,7 @@
 #include "World.h"
 #include "WorldPacket.h"
 #include <boost/container/static_vector.hpp>
+#include <algorithm>
 
 bool WorldSession::CanOpenMailBox(ObjectGuid guid)
 {
