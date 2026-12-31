@@ -260,10 +260,7 @@ void WorldSocket::SendAuthSession()
 
 void WorldSocket::OnClose()
 {
-    {
-        std::scoped_lock sessionGuard(_worldSessionLock);
-        _worldSession = nullptr;
-    }
+    SetWorldSession(nullptr);
 }
 
 Trinity::Net::SocketReadCallbackResult WorldSocket::ReadHandler()
@@ -331,8 +328,16 @@ void WorldSocket::QueueQuery(QueryCallback&& queryCallback)
 
 void WorldSocket::SetWorldSession(WorldSession* session)
 {
-    std::scoped_lock sessionGuard(_worldSessionLock);
-    _worldSession = session;
+    WorldSession* oldSession;
+    {
+        std::scoped_lock sessionGuard(_worldSessionLock);
+        oldSession = std::exchange(_worldSession, session);
+    }
+
+    // WorldSession is not added to session list in World before receiving CMSG_ENTER_ENCRYPTED_MODE_ACK
+    // so it would have never been freed
+    if (oldSession && _authState != AuthState::Authed && _type == CONNECTION_TYPE_REALM)
+        delete oldSession;
 }
 
 bool WorldSocket::ReadHeaderHandler()
