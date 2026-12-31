@@ -112,7 +112,10 @@ public:
                     break;
 
             std::shared_ptr<SocketType> newSocket = std::make_shared<SocketType>(std::move(sock));
-            newSocket->Start();
+            Asio::post(*_threads[threadIndex].GetIoContext(), [newSocket]
+            {
+                newSocket->Start();
+            });
 
             _threads[threadIndex].AddSocket(std::move(newSocket));
         }
