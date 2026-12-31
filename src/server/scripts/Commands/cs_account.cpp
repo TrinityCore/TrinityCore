@@ -367,10 +367,8 @@ public:
     {
         size_t sessionsMatchCount = 0;
 
-        SessionMap const& sessionsMap = sWorld->GetAllSessions();
-        for (SessionMap::value_type const& sessionPair : sessionsMap)
+        for (auto const& [_, session] : sWorld->GetAllSessions())
         {
-            WorldSession* session = sessionPair.second;
             Player* player = session->GetPlayer();
 
             // Ignore sessions on character selection screen

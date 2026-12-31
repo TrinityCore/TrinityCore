@@ -351,16 +351,16 @@ public:
         return true;
     }
 
-    static bool IsOnlyUser(WorldSession* mySession)
+    static bool IsOnlyUser(WorldSession const* mySession)
     {
         // check if there is any session connected from a different address
         std::string myAddr = mySession ? mySession->GetRemoteAddress() : "";
-        SessionMap const& sessions = sWorld->GetAllSessions();
-        for (SessionMap::value_type const& session : sessions)
-            if (session.second && myAddr != session.second->GetRemoteAddress())
+        for (auto const& [_, session] : sWorld->GetAllSessions())
+            if (myAddr != session->GetRemoteAddress())
                 return false;
         return true;
     }
+
     static bool HandleServerShutDownCommand(ChatHandler* handler, char const* args)
     {
         return ShutdownServer(handler, args, 0, SHUTDOWN_EXIT_CODE);

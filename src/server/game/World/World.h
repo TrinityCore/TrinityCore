@@ -554,7 +554,7 @@ private:
     CliCommandHolder& operator=(CliCommandHolder const& right) = delete;
 };
 
-typedef std::unordered_map<uint32, WorldSession*> SessionMap;
+typedef std::unordered_map<uint32, std::unique_ptr<WorldSession>> SessionMap;
 
 /// The World
 class TC_GAME_API World
@@ -876,7 +876,7 @@ class TC_GAME_API World
 
         // sessions that are added async
         void AddSession_(WorldSession* s);
-        LockedQueue<WorldSession*> addSessQueue;
+        LockedQueue<std::unique_ptr<WorldSession>> addSessQueue;
 
         LockedQueue<std::pair<std::weak_ptr<WorldSocket>, uint64>> _linkSocketQueue;
 

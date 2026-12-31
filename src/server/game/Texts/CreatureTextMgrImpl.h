@@ -138,9 +138,8 @@ void CreatureTextMgr::SendChatPacket(WorldObject* source, Builder const& builder
         }
         case TEXT_RANGE_WORLD:
         {
-            SessionMap const& smap = sWorld->GetAllSessions();
-            for (SessionMap::const_iterator iter = smap.begin(); iter != smap.end(); ++iter)
-                if (Player* player = iter->second->GetPlayer())
+            for (auto const& [_, session] : sWorld->GetAllSessions())
+                if (Player* player = session->GetPlayer())
                     if ((!team || Team(player->GetTeam()) == team) && (!gmOnly || player->IsGameMaster()))
                         localizer(player);
             return;

@@ -176,21 +176,11 @@ World::World() : _coroutineExecutor(Trinity::make_unique_trackable<Trinity::Coro
 /// World destructor
 World::~World()
 {
-    ///- Empty the kicked session set
-    while (!m_sessions.empty())
-    {
-        // not remove from queue, prevent loading new sessions
-        delete m_sessions.begin()->second;
-        m_sessions.erase(m_sessions.begin());
-    }
-
     CliCommandHolder* command = nullptr;
     while (cliCmdQueue.next(command))
         delete command;
 
     VMAP::VMapFactory::clear();
-
-    /// @todo free addSessQueue
 }
 
 World* World::instance()
@@ -203,13 +193,9 @@ World* World::instance()
 Player* World::FindPlayerInZone(uint32 zone)
 {
     ///- circle through active sessions and return the first player found in the zone
-    SessionMap::const_iterator itr;
-    for (itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
+    for (auto const& [_, session] : m_sessions)
     {
-        if (!itr->second)
-            continue;
-
-        Player* player = itr->second->GetPlayer();
+        Player* player = session->GetPlayer();
         if (!player)
             continue;
 
@@ -323,26 +309,19 @@ void World::SendGuidWarning()
 /// Find a session by its id
 WorldSession* World::FindSession(uint32 id) const
 {
-    SessionMap::const_iterator itr = m_sessions.find(id);
-
-    if (itr != m_sessions.end())
-        return itr->second;                                 // also can return nullptr for kicked session
-    else
-        return nullptr;
+    return Trinity::Containers::MapGetValuePtr(m_sessions, id);
 }
 
 /// Remove a given session
 bool World::RemoveSession(uint32 id)
 {
     ///- Find the session, kick the user, but we can't delete session at this moment to prevent iterator invalidation
-    SessionMap::const_iterator itr = m_sessions.find(id);
-
-    if (itr != m_sessions.end() && itr->second)
+    if (WorldSession* session = FindSession(id))
     {
-        if (itr->second->PlayerLoading())
+        if (session->PlayerLoading())
             return false;
 
-        itr->second->KickPlayer("World::RemoveSession");
+        session->KickPlayer("World::RemoveSession");
     }
 
     return true;
@@ -350,7 +329,7 @@ bool World::RemoveSession(uint32 id)
 
 void World::AddSession(WorldSession* s)
 {
-    addSessQueue.add(s);
+    addSessQueue.add(std::unique_ptr<WorldSession>(s));
 }
 
 void World::AddInstanceSocket(std::weak_ptr<WorldSocket> sock, uint64 connectToKey)
@@ -378,21 +357,18 @@ void World::AddSession_(WorldSession* s)
 
     // if session already exist, prepare to it deleting at next world update
     // NOTE - KickPlayer() should be called on "old" in RemoveSession()
-    {
-        SessionMap::const_iterator old = m_sessions.find(s->GetAccountId());
+    auto [itr, isNew] = m_sessions.try_emplace(s->GetAccountId(), nullptr);
 
-        if (old != m_sessions.end())
-        {
-            // prevent decrease sessions count if session queued
-            if (RemoveQueuedPlayer(old->second))
-                decrease_session = false;
-            // not remove replaced session form queue if listed
-            Trinity::Containers::MultimapErasePair(m_sessionsByBnetGuid, old->second->GetBattlenetAccountGUID(), old->second);
-            delete old->second;
-        }
+    if (!isNew)
+    {
+        // prevent decrease sessions count if session queued
+        if (RemoveQueuedPlayer(itr->second.get()))
+            decrease_session = false;
+        // not remove replaced session form queue if listed
+        Trinity::Containers::MultimapErasePair(m_sessionsByBnetGuid, itr->second->GetBattlenetAccountGUID(), itr->second.get());
     }
 
-    m_sessions[s->GetAccountId()] = s;
+    itr->second.reset(s);
     m_sessionsByBnetGuid.emplace(s->GetBattlenetAccountGUID(), s);
 
     uint32 Sessions = GetActiveAndQueuedSessionCount();
@@ -2457,16 +2433,14 @@ void World::ForceGameEventUpdate()
 /// Send a packet to all players (except self if mentioned)
 void World::SendGlobalMessage(WorldPacket const* packet, WorldSession* self, Optional<Team> team)
 {
-    SessionMap::const_iterator itr;
-    for (itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
+    for (auto const& [_, session] : m_sessions)
     {
-        if (itr->second &&
-            itr->second->GetPlayer() &&
-            itr->second->GetPlayer()->IsInWorld() &&
-            itr->second != self &&
-            (!team || itr->second->GetPlayer()->GetTeam() == team))
+        if (session->GetPlayer() &&
+            session->GetPlayer()->IsInWorld() &&
+            session.get() != self &&
+            (!team || session->GetPlayer()->GetTeam() == team))
         {
-            itr->second->SendPacket(packet);
+            session->SendPacket(packet);
         }
     }
 }
@@ -2474,11 +2448,10 @@ void World::SendGlobalMessage(WorldPacket const* packet, WorldSession* self, Opt
 /// Send a packet to all GMs (except self if mentioned)
 void World::SendGlobalGMMessage(WorldPacket const* packet, WorldSession* self, Optional<Team> team)
 {
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
+    for (auto const& [_, session] : m_sessions)
     {
         // check if session and can receive global GM Messages and its not self
-        WorldSession* session = itr->second;
-        if (!session || session == self || !session->HasPermission(rbac::RBAC_PERM_RECEIVE_GLOBAL_GM_TEXTMESSAGE))
+        if (session.get() == self || !session->HasPermission(rbac::RBAC_PERM_RECEIVE_GLOBAL_GM_TEXTMESSAGE))
             continue;
 
         // Player should be in world
@@ -2562,12 +2535,12 @@ void World::SendWorldText(uint32 string_id, ...)
 
     Trinity::WorldWorldTextBuilder wt_builder(string_id, &ap);
     Trinity::LocalizedDo<Trinity::WorldWorldTextBuilder> wt_do(wt_builder);
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
+    for (auto const& [_, session] : m_sessions)
     {
-        if (!itr->second || !itr->second->GetPlayer() || !itr->second->GetPlayer()->IsInWorld())
+        if (!session->GetPlayer() || !session->GetPlayer()->IsInWorld())
             continue;
 
-        wt_do(itr->second->GetPlayer());
+        wt_do(session->GetPlayer());
     }
 
     va_end(ap);
@@ -2581,11 +2554,10 @@ void World::SendGMText(uint32 string_id, ...)
 
     Trinity::WorldWorldTextBuilder wt_builder(string_id, &ap);
     Trinity::LocalizedDo<Trinity::WorldWorldTextBuilder> wt_do(wt_builder);
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
+    for (auto const& [_, session] : m_sessions)
     {
         // Session should have permissions to receive global gm messages
-        WorldSession* session = itr->second;
-        if (!session || !session->HasPermission(rbac::RBAC_PERM_RECEIVE_GLOBAL_GM_TEXTMESSAGE))
+        if (!session->HasPermission(rbac::RBAC_PERM_RECEIVE_GLOBAL_GM_TEXTMESSAGE))
             continue;
 
         // Player should be in world
@@ -2622,17 +2594,17 @@ void World::KickAll()
     m_QueuedPlayer.clear();                                 // prevent send queue update packet and login queued sessions
 
     // session not removed at kick and will removed in next update tick
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        itr->second->KickPlayer("World::KickAll");
+    for (auto const& [_, session] : m_sessions)
+        session->KickPlayer("World::KickAll");
 }
 
 /// Kick (and save) all players with security level less `sec`
 void World::KickAllLess(AccountTypes sec)
 {
     // session not removed at kick and will removed in next update tick
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (itr->second->GetSecurity() < sec)
-            itr->second->KickPlayer("World::KickAllLess");
+    for (auto const& [_, session] : m_sessions)
+        if (session->GetSecurity() < sec)
+            session->KickPlayer("World::KickAllLess");
 }
 
 /// Ban an account or ban an IP address, duration will be parsed using TimeStringToSecs if it is positive, otherwise permban
@@ -2943,9 +2915,9 @@ void World::UpdateSessions(uint32 diff)
             TC_METRIC_TAG("type", "Add sessions"),
             TC_METRIC_TAG("parent_type", "Update sessions"));
         ///- Add new sessions
-        WorldSession* sess = nullptr;
+        std::unique_ptr<WorldSession> sess;
         while (addSessQueue.next(sess))
-            AddSession_(sess);
+            AddSession_(sess.release());
     }
 
     {
@@ -2964,7 +2936,7 @@ void World::UpdateSessions(uint32 diff)
         ++next;
 
         ///- and remove not active sessions from the list
-        WorldSession* pSession = itr->second;
+        WorldSession* pSession = itr->second.get();
         WorldSessionFilter updater(pSession);
 
         [[maybe_unused]] uint32 currentSessionId = itr->first;
@@ -2972,12 +2944,11 @@ void World::UpdateSessions(uint32 diff)
 
         if (!pSession->Update(diff, updater))    // As interval = 0
         {
-            if (!RemoveQueuedPlayer(itr->second) && itr->second && getIntConfig(CONFIG_INTERVAL_DISCONNECT_TOLERANCE))
+            if (!RemoveQueuedPlayer(itr->second.get()) && itr->second && getIntConfig(CONFIG_INTERVAL_DISCONNECT_TOLERANCE))
                 m_disconnects[itr->second->GetAccountId()] = GameTime::GetGameTime();
             RemoveQueuedPlayer(pSession);
-            m_sessions.erase(itr);
+            auto removedSession = m_sessions.extract(itr);
             Trinity::Containers::MultimapErasePair(m_sessionsByBnetGuid, pSession->GetBattlenetAccountGUID(), pSession);
-            delete pSession;
         }
     }
 }
@@ -3079,8 +3050,8 @@ void World::DailyReset()
     CharacterDatabase.Execute(stmt);
 
     // reset all quest status in memory
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (Player* player = itr->second->GetPlayer())
+    for (auto const& [_, session] : m_sessions)
+        if (Player* player = session->GetPlayer())
             player->DailyReset();
 
     // reselect pools
@@ -3115,8 +3086,8 @@ void World::ResetWeeklyQuests()
     CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_RESET_CHARACTER_QUESTSTATUS_WEEKLY);
     CharacterDatabase.Execute(stmt);
     // reset all quest status in memory
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (Player* player = itr->second->GetPlayer())
+    for (auto const& [_, session] : m_sessions)
+        if (Player* player = session->GetPlayer())
             player->ResetWeeklyQuestStatus();
 
     // reselect pools
@@ -3154,8 +3125,8 @@ void World::ResetMonthlyQuests()
     CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_RESET_CHARACTER_QUESTSTATUS_MONTHLY);
     CharacterDatabase.Execute(stmt);
     // reset all quest status in memory
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (Player* player = itr->second->GetPlayer())
+    for (auto const& [_, session] : m_sessions)
+        if (Player* player = session->GetPlayer())
             player->ResetMonthlyQuestStatus();
 
     // reselect pools
@@ -3290,9 +3261,9 @@ void World::ResetCurrencyWeekCap()
 {
     CharacterDatabase.Execute("UPDATE `character_currency` SET `WeeklyQuantity` = 0");
 
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (itr->second->GetPlayer())
-            itr->second->GetPlayer()->ResetCurrencyWeekCap();
+    for (auto const& [_, session] : m_sessions)
+        if (Player* player = session->GetPlayer())
+            player->ResetCurrencyWeekCap();
 
     m_NextCurrencyReset = time_t(m_NextCurrencyReset + DAY * getIntConfig(CONFIG_CURRENCY_RESET_INTERVAL));
     SetPersistentWorldVariable(NextCurrencyResetTimeVarId, uint32(m_NextCurrencyReset));
@@ -3307,9 +3278,9 @@ void World::ResetEventSeasonalQuests(uint16 event_id, time_t eventStartTime)
     stmt->setInt64(1, eventStartTime);
     CharacterDatabase.Execute(stmt);
 
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (itr->second->GetPlayer())
-            itr->second->GetPlayer()->ResetSeasonalQuestStatus(event_id, eventStartTime);
+    for (auto const& [_, session] : m_sessions)
+        if (Player* player = session->GetPlayer())
+            player->ResetSeasonalQuestStatus(event_id, eventStartTime);
 }
 
 void World::ResetRandomBG()
@@ -3319,9 +3290,9 @@ void World::ResetRandomBG()
     CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_BATTLEGROUND_RANDOM_ALL);
     CharacterDatabase.Execute(stmt);
 
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (itr->second->GetPlayer())
-            itr->second->GetPlayer()->SetRandomWinner(false);
+    for (auto const& [_, session] : m_sessions)
+        if (Player* player = session->GetPlayer())
+            player->SetRandomWinner(false);
 
     m_NextRandomBGReset = time_t(m_NextRandomBGReset + DAY);
     SetPersistentWorldVariable(NextBGRandomDailyResetTimeVarId, uint32(m_NextRandomBGReset));
@@ -3371,19 +3342,21 @@ void World::LoadDBVersion()
 
 void World::UpdateAreaDependentAuras()
 {
-    SessionMap::const_iterator itr;
-    for (itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (itr->second && itr->second->GetPlayer() && itr->second->GetPlayer()->IsInWorld())
-        {
-            itr->second->GetPlayer()->UpdateAreaDependentAuras(itr->second->GetPlayer()->GetAreaId());
-            itr->second->GetPlayer()->UpdateZoneDependentAuras(itr->second->GetPlayer()->GetZoneId());
-        }
+    for (auto const& [_, session] : m_sessions)
+    {
+        Player* player = session->GetPlayer();
+        if (!player || !player->IsInWorld())
+            continue;
+
+        player->UpdateAreaDependentAuras(player->GetAreaId());
+        player->UpdateZoneDependentAuras(player->GetZoneId());
+    }
 }
 
 bool World::IsBattlePetJournalLockAcquired(ObjectGuid battlenetAccountGuid)
 {
-    for (auto&& sessionForBnet : Trinity::Containers::MapEqualRange(m_sessionsByBnetGuid, battlenetAccountGuid))
-        if (sessionForBnet.second->GetBattlePetMgr()->HasJournalLock())
+    for (auto const& [_, session] : Trinity::Containers::MapEqualRange(m_sessionsByBnetGuid, battlenetAccountGuid))
+        if (session->GetBattlePetMgr()->HasJournalLock())
             return true;
 
     return false;
@@ -3443,9 +3416,8 @@ void World::ReloadRBAC()
 {
     // Passive reload, we mark the data as invalidated and next time a permission is checked it will be reloaded
     TC_LOG_INFO("rbac", "World::ReloadRBAC()");
-    for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
-        if (WorldSession* session = itr->second)
-            session->InvalidateRBACData();
+    for (auto const& [_, session] : m_sessions)
+        session->InvalidateRBACData();
 }
 
 void World::RemoveOldCorpses()
