@@ -26,3 +26,4 @@ G3D-v9.0 hotfix13.diff - 2020-08-04 - MSVC build fix with /permissive-
 G3D-v9.0 hotfix14.diff - 2022-01-16 - warning fixes
 G3D-v9.0 hotfix15.diff - 2022-02-11 - purge Windows.h includes from public headers
 G3D-v9.0 hotfix16.diff - 2022-02-11 - Fix *BSD compile errors
+G3D-v9.0 hotfix25.diff - 2027-01-01 - Remove deprecated std::is_trivial
