@@ -5499,6 +5499,26 @@ enum ReSizingData
     SPELL_RE_SIZER_OVERCHARGED_Q56034                = 325347
 };
 
+// Spell 305721 - Resizer Hit
+static void HandleResizerExplosion(Creature* creature)
+{
+    // Effect 1 of the removed resizing aura can still clear its root state.
+    // Wait for the complete aura removal before starting the explosion hold.
+    creature->m_Events.AddEventAtOffset([creature]
+    {
+        creature->UpdateEntry(NPC_INVIS_BUNNY_GEOLORD);
+        creature->SetDisableGravity(true, false, false);
+        creature->StopMoving(true);
+        creature->SetControlled(true, UNIT_STATE_ROOT);
+        creature->m_Events.AddEventAtOffset([creature]
+        {
+            creature->SetDisableGravity(false, false, false);
+            creature->SetControlled(false, UNIT_STATE_ROOT);
+            creature->DespawnOrUnsummon(400ms);
+        }, 6s);
+    }, 0ms);
+}
+
 // 305716 - Re-Sizing
 class spell_re_sizing_q56034 : public SpellScript
 {
@@ -5551,7 +5571,7 @@ class spell_re_sizing_aura_q56034 : public AuraScript
                 break;
             case 1:
                 player->CastSpell(creature, SPELL_RESIZER_HIT_TWO_Q56034_Q59941, true);
-                creature->DespawnOrUnsummon();
+                HandleResizerExplosion(creature);
                 break;
             case 2:
                 player->CastSpell(creature, SPELL_RESIZER_HIT_THREE_Q56034, true);
@@ -5729,7 +5749,7 @@ class spell_re_sizing_aura_q59941 : public AuraScript
                 break;
             case 1:
                 player->CastSpell(creature, SPELL_RESIZER_HIT_TWO_Q56034_Q59941, true);
-                creature->DespawnOrUnsummon();
+                HandleResizerExplosion(creature);
                 break;
             default:
                 break;
