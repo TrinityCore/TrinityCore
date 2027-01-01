@@ -39,6 +39,7 @@
 #include <memory>
 #include <mutex>
 
+class AIGroup;
 class Battleground;
 class BattlegroundMap;
 class CreatureGroup;
@@ -479,6 +480,7 @@ class TC_GAME_API Map : public GridRefManager<NGridType>
 
         template<class T> void SwitchGridContainers(T* obj, bool on);
         std::unordered_map<ObjectGuid::LowType /*leaderSpawnId*/, CreatureGroup*> CreatureGroupHolder;
+        std::unordered_multimap<ObjectGuid::LowType, std::unique_ptr<AIGroup>> AIGroupHolder;
 
         void UpdateIteratorBack(Player* player);
 
