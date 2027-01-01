@@ -110,7 +110,7 @@ struct boss_keristrasza : public BossAI
 
     bool CheckContainmentSpheres(bool removePrison = false)
     {
-        for (uint32 i = ANOMALUS_CONTAINMENT_SPHERE; i < TELESTRAS_CONTAINMENT_SPHERE; ++i)
+        for (uint32 i = ANOMALUS_CONTAINMENT_SPHERE; i <= TELESTRAS_CONTAINMENT_SPHERE; ++i)
         {
             GameObject* containmentSpheres = ObjectAccessor::GetGameObject(*me, instance->GetGuidData(i));
             if (!containmentSpheres || containmentSpheres->GetGoState() != GO_STATE_ACTIVE)
