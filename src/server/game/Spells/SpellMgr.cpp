@@ -3391,6 +3391,17 @@ void SpellMgr::LoadSpellInfoCorrections()
 {
     uint32 oldMSTime = getMSTime();
 
+    // Exile's Reach: Jaina's camp aura fires at a fixed point over Darkmaul Citadel.
+    // Retail 71240/71263 sniffs have a destination and no unit target; the
+    // serverside target of TARGET_DEST_NEARBY_ENTRY is not part of the spawn data.
+    ApplySpellFix({ 1239043 }, [](SpellInfo* spellInfo)
+    {
+        ApplySpellEffectFix(spellInfo, EFFECT_0, [](SpellEffectInfo* spellEffectInfo)
+        {
+            spellEffectInfo->TargetA = SpellImplicitTargetInfo(TARGET_DEST_DB);
+        });
+    });
+
     // Some spells have no amplitude set
     {
         ApplySpellFix({
