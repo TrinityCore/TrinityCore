@@ -1600,8 +1600,16 @@ class spell_hun_tame_beast : public SpellScript
                 return SPELL_FAILED_HIGHLEVEL;
 
             // use SMSG_PET_TAME_FAILURE?
-            if (!target->GetCreatureTemplate()->IsTameable(caster->CanTameExoticPets(), target->GetCreatureDifficulty()))
+            if (!target->GetCreatureTemplate()->IsTameable(caster->CanTameExoticPets(), caster->CanTameMechanicalPets(), target->GetCreatureDifficulty()))
+            {
+                if (!caster->CanTameMechanicalPets()
+                    && target->GetCreatureTemplate()->IsTameable(caster->CanTameExoticPets(), true, target->GetCreatureDifficulty()))
+                {
+                    SetCustomCastResultMessage(SPELL_CUSTOM_ERROR_YOU_DONT_KNOW_HOW_TO_TAME_MECHS);
+                    return SPELL_FAILED_CUSTOM_ERROR;
+                }
                 return SPELL_FAILED_BAD_TARGETS;
+            }
 
             if (PetStable const* petStable = caster->GetPetStable())
             {

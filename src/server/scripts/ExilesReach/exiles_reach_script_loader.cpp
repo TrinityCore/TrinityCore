@@ -17,6 +17,7 @@
 
 // This is where scripts' loading functions should be declared:
 void AddSC_zone_exiles_reach();
+void AddSC_exiles_reach_art_of_taming();
 
 // Darkmaul Citacel
 void AddSC_instance_darkmaul_citadel();
@@ -27,6 +28,7 @@ void AddSC_boss_tunk();
 void AddExilesReachScripts()
 {
     AddSC_zone_exiles_reach();
+    AddSC_exiles_reach_art_of_taming();
 
     // Darkmaul Citacel
     AddSC_instance_darkmaul_citadel();
