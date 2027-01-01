@@ -41,6 +41,7 @@
 #    METRIC SETTINGS
 #    PVP SETTINGS
 #    LOAD SETTINGS
+#    MYTHIC PLUS SETTINGS
 #
 ###################################################################################################
 
@@ -3046,21 +3047,6 @@ Arena.AutoDistributeInterval = 7
 Arena.QueueAnnouncer.Enable = 0
 
 #
-#    Arena.ArenaSeason.ID
-#        Description: Current arena season id shown in clients.
-#        Default:     32
-
-Arena.ArenaSeason.ID = 32
-
-#
-#    Arena.ArenaSeason.InProgress
-#        Description: State of current arena season.
-#        Default:     1 - (Active)
-#                     0 - (Finished)
-
-Arena.ArenaSeason.InProgress = 1
-
-#
 #    Arena.ArenaStartRating
 #        Description: Start rating for new arena teams.
 #        Default:     0
@@ -4400,6 +4386,21 @@ Pvp.FactionBalance.Pct20 = 0.8
 #                     1 - (Enabled)
 
 Load.Locales = 1
+
+#
+###################################################################################################
+
+###################################################################################################
+# MYTHIC PLUS SETTINGS
+#
+# These settings control mythic plus system
+#
+#    MythicPlus.Enabled
+#        Description: Toggles the availability of Mythic Plus.
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled)
+
+MythicPlus.Enabled = 1
 
 #
 ###################################################################################################
