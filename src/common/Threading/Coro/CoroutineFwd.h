@@ -26,6 +26,7 @@ class Awaitable;
 struct CoroutineExecutionContext;
 
 class Executor;
+class AsioExecutorAdapter;
 class MultiThreadedExecutor;
 class SingleThreadedExecutor;
 

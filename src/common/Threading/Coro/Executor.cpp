@@ -17,8 +17,10 @@
 
 #include "./Executor.h"
 #include "./Allocator.h"
+#include "./AsioExecutorAdapter.h"
 #include "./MultiThreadedExecutor.h"
 #include "./SingleThreadedExecutor.h"
+#include "IoContext.h"
 #include "Memory.h"
 
 namespace Trinity::Coro
@@ -44,6 +46,16 @@ void CoroutineExecutionContext::QueueCompletion() noexcept
 void Executor::QueueCompletion(CoroutineExecutionContext* context)
 {
     context->CurrentExecutor = weak_from_this();
+}
+
+void AsioExecutorAdapter::QueueCompletion(CoroutineExecutionContext* context)
+{
+    Executor::QueueCompletion(context);
+
+    Trinity::Asio::post(_ioContext, [context]
+    {
+        context->Resume();
+    });
 }
 
 void MultiThreadedExecutor::QueueCompletion(CoroutineExecutionContext* context)
