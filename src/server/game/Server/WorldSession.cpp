@@ -610,6 +610,8 @@ void WorldSession::LogoutPlayer(bool save)
 
         SetPlayer(nullptr); //! Pointer already deleted during RemovePlayerFromMap
 
+        GetGameClient()->Reset();
+
         //! Send the 'logout complete' packet to the client
         //! Client will respond by sending 3x CMSG_CANCEL_TRADE, which we currently dont handle
         SendPacket(WorldPackets::Character::LogoutComplete().Write());

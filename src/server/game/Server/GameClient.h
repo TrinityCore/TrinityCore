@@ -28,6 +28,8 @@ class TC_GAME_API GameClient
     public:
         GameClient(WorldSession* sessionToServer);
 
+        void Reset();
+
         void AddAllowedMover(Unit* unit);
         void RemoveAllowedMover(Unit* unit);
         bool IsAllowedToMove(Unit* unit) const;

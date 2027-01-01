@@ -26,6 +26,12 @@ GameClient::GameClient(WorldSession* sessionToServer)
     _activelyMovedUnit = nullptr;
 }
 
+void GameClient::Reset()
+{
+    _allowedMovers.clear();
+    _activelyMovedUnit = nullptr;
+}
+
 void GameClient::AddAllowedMover(Unit* unit)
 {
     ASSERT(!unit->GetGameClientMovingMe() || unit->GetGameClientMovingMe() == this);
