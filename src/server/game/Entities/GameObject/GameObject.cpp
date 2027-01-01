@@ -2902,10 +2902,10 @@ void GameObject::Use(Unit* user, bool ignoreCastInProgress /*= false*/)
                 if (Group* group = player->GetGroup())
                 {
                     for (GroupReference const& itr : group->GetMembers())
-                        if (itr.GetSource()->IsAtGroupRewardDistance(this))
+                        if (itr.GetSource()->IsAtGroupRewardDistance(this) && AI()->OnQuestObjectiveCredit(itr.GetSource()))
                             itr.GetSource()->KillCreditGO(info->entry, GetGUID());
                 }
-                else
+                else if (AI()->OnQuestObjectiveCredit(player))
                     player->KillCreditGO(info->entry, GetGUID());
             }
 
@@ -3565,6 +3565,8 @@ void GameObject::Use(Unit* user, bool ignoreCastInProgress /*= false*/)
 
     if (Player* player = user->ToPlayer())
         sOutdoorPvPMgr->HandleCustomSpell(player, spellId, this);
+
+    AI()->ModifyUseSpellCast(user, spellId, spellArgs);
 
     SpellCastResult castResult;
     if (spellCaster)
