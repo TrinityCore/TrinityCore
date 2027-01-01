@@ -19,16 +19,22 @@
 #include "dragon_soul.h"
 #include "InstanceScript.h"
 
+static constexpr ObjectData creatureData[] =
+{
+    { BOSS_MORCHOK, DATA_MORCHOK },
+    { BOSS_KOHCROM, DATA_KOHCROM }
+};
+
 DungeonEncounterData const encounters[] =
 {
-    { BOSS_MORCHOK,                 {{ 1292 }}  },
-    { BOSS_WARLORD_ZONOZZ,          {{ 1294 }}  },
-    { BOSS_YORSAHJ_THE_UNSLEEPING,  {{ 1295 }}  },
-    { BOSS_HAGARA_THE_STORMBINDER,  {{ 1296 }}  },
-    { BOSS_ULTRAXION,               {{ 1297 }}  },
-    { BOSS_WARMASTER_BLACKHORN,     {{ 1298 }}  },
-    { BOSS_SPINE_OF_DEATHWING,      {{ 1291 }}  },
-    { BOSS_MADNESS_OF_DEATHWING,    {{ 1299 }}  }
+    { DATA_MORCHOK,                 {{ 1292 }}  },
+    { DATA_WARLORD_ZONOZZ,          {{ 1294 }}  },
+    { DATA_YORSAHJ_THE_UNSLEEPING,  {{ 1295 }}  },
+    { DATA_HAGARA_THE_STORMBINDER,  {{ 1296 }}  },
+    { DATA_ULTRAXION,               {{ 1297 }}  },
+    { DATA_WARMASTER_BLACKHORN,     {{ 1298 }}  },
+    { DATA_SPINE_OF_DEATHWING,      {{ 1291 }}  },
+    { DATA_MADNESS_OF_DEATHWING,    {{ 1299 }}  }
 };
 
 class instance_dragon_soul : public InstanceMapScript
@@ -42,6 +48,7 @@ public:
         {
             SetHeaders(DataHeader);
             SetBossNumber(EncounterCount);
+            LoadObjectData(creatureData, {});
             LoadDungeonEncounterData(encounters);
         }
     };
