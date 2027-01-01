@@ -29,6 +29,7 @@
 #include <errmsg.h>
 #include "MySQLWorkaround.h"
 #include <mysqld_error.h>
+#include <cstdio>
 
 MySQLConnectionInfo::MySQLConnectionInfo(std::string const& infoString)
 {
@@ -464,7 +465,17 @@ void MySQLConnection::Unlock()
 
 uint32 MySQLConnection::GetServerVersion() const
 {
+    // MariaDB before 11.0 sends its version as "5.5.5-10.11.18-MariaDB". libmariadb removes the prefix, libmysqlclient doesn't and returns 50505
+    uint32 major, minor, patch;
+    if (std::sscanf(mysql_get_server_info(m_Mysql), "5.5.5-%u.%u.%u", &major, &minor, &patch) == 3)
+        return major * 10000 + minor * 100 + patch;
+
     return mysql_get_server_version(m_Mysql);
+}
+
+bool MySQLConnection::IsMariaDBServer() const
+{
+    return std::string_view(mysql_get_server_info(m_Mysql)).find("MariaDB") != std::string_view::npos;
 }
 
 MySQLPreparedStatement* MySQLConnection::GetPreparedStatement(uint32 index)
