@@ -39,7 +39,12 @@ void CoroutineExecutionContext::QueueCompletion() noexcept
     {
         auto originalAllocator = Trinity::make_unique_ptr_with_deleter<Impl::CurrentAllocator::Set>(Impl::CurrentAllocator::Get());
         Impl::CurrentAllocator::Set(CurrentAllocator);
-        Handle.destroy();
+
+        CoroutineExecutionContext* root = this;
+        while (root->Next)
+            root = root->Next;
+
+        root->Handle.destroy();
     }
 }
 

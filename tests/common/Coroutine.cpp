@@ -342,6 +342,32 @@ TEST_CASE("Coro::Start allows cancelling coroutines in progress", "[Coroutine][S
     REQUIRE(executor->WaitForReadyCoroutinesAndResume(3s) == false);
 }
 
+TEST_CASE("Coro::CoroutineExecutionContext cancellation caused by destroyed executor frees all coroutine frames", "[Coroutine][CoroutineExecutionContext]")
+{
+    Trinity::unique_trackable_ptr<Trinity::Coro::MultiThreadedExecutor> executor = Trinity::make_unique_trackable<Trinity::Coro::MultiThreadedExecutor>();
+
+    std::shared_ptr<bool> counter = std::make_shared<bool>();
+    std::array<std::size_t, 2> useCounts = { };
+
+    Trinity::Coro::Start(*executor, [&executor, counter, &useCounts]() -> Trinity::Coro::Awaitable<void>
+    {
+        useCounts[0] = counter.use_count();
+        co_await [](auto& executorPtr, std::array<std::size_t, 2>& useCounts, std::shared_ptr<bool> counter) -> Trinity::Coro::Awaitable<void>
+        {
+            useCounts[1] = counter.use_count();
+            executorPtr->StopWaiting();
+            executorPtr.reset();
+            co_return;
+        }(executor, useCounts, counter);
+        co_return;
+    });
+
+    REQUIRE(executor->WaitForReadyCoroutinesAndResume(3s) == true);
+    REQUIRE(useCounts[0] == 2);         // inside coroutine
+    REQUIRE(useCounts[1] == 3);         // inside nested coroutine
+    REQUIRE(counter.use_count() == 1);  // after coroutine destroyed
+}
+
 TEST_CASE_METHOD(CoroutineFixture, "Coro::SwitchToExecutor changes executor associated with coroutine", "[Coroutine][SwitchToExecutor]")
 {
     Trinity::unique_trackable_ptr<Trinity::Coro::MultiThreadedExecutor> otherExecutor = Trinity::make_unique_trackable<Trinity::Coro::MultiThreadedExecutor>();

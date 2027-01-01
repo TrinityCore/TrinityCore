@@ -34,8 +34,16 @@ struct CoroutineExecutionContext
     TC_COMMON_API void Resume() noexcept;
     TC_COMMON_API void QueueCompletion() noexcept;
 
+    void SetNext(CoroutineExecutionContext* next)
+    {
+        Next = next;
+        CurrentExecutor = next->CurrentExecutor;
+        CancelToken = next->CancelToken;
+    }
+
     std::atomic<CoroutineExecutionContext*> QueueLink;
     std::coroutine_handle<> Handle;
+    CoroutineExecutionContext* Next = nullptr;
     unique_weak_ptr<Executor> CurrentExecutor;
     Impl::Allocator* CurrentAllocator = Impl::CurrentAllocator::Get();
     advstd::stop_token CancelToken;

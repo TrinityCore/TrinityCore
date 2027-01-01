@@ -50,16 +50,6 @@ public:
 
         void await_resume() noexcept { }
     };
-
-    void SetNext(CoroutineExecutionContext* next)
-    {
-        Next = next;
-        CurrentExecutor = next->CurrentExecutor;
-        CancelToken = next->CancelToken;
-    }
-
-protected:
-    CoroutineExecutionContext* Next = nullptr;
 };
 
 template <typename T>
