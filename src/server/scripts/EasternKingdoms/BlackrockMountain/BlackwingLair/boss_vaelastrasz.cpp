@@ -15,116 +15,129 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+/*
+ * Timers requires to be revisited
+ * SPELL_INJURED is guessed but its effect was sniffed (was used by another creature)
+ * Blackwing Technicians should spawn when Razorgore encounter is successfully finished
+ * Lord Victor Nefarius should spawn when player enters area trigger (Area Trigger Id: 3626)
+ * When quest 'Nefarius's Corruption' is taken, an event should occur
+ */
+
 #include "ScriptMgr.h"
 #include "blackwing_lair.h"
-#include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
-#include "SpellAuraEffects.h"
 #include "SpellScript.h"
 
-enum Says
+enum VaelastraszTexts
 {
-   SAY_LINE1                         = 0,
-   SAY_LINE2                         = 1,
-   SAY_LINE3                         = 2,
-   SAY_HALFLIFE                      = 3,
-   SAY_KILLTARGET                    = 4
+    // Vaelastrasz
+    SAY_LINE_1                             = 0,
+    SAY_LINE_2                             = 1,
+    SAY_LINE_3                             = 2,
+    SAY_50_HEALTH                          = 3,
+    SAY_SLAY                               = 4,
+
+    // Nefarius
+    SAY_INTRO_1                            = 14,
+    SAY_INTRO_2                            = 15
 };
 
-enum Gossip
+enum VaelastraszSpells
 {
-   GOSSIP_ID                         = 6101,
+    // Initial
+    SPELL_INJURED                         = 22269,
+
+    // Combat - Initial
+    SPELL_ESSENCE_OF_THE_RED_1            = 23513,
+    SPELL_ESSENCE_OF_THE_RED_2            = 55740,
+
+    // Combat
+    SPELL_TAIL_SWEEP                      = 15847,
+    SPELL_CLEAVE                          = 19983,
+    SPELL_FLAME_BREATH                    = 23461,
+    SPELL_FIRE_NOVA                       = 23462,
+    SPELL_BURNING_ADRENALINE_VICTIM       = 18173,
+    SPELL_BURNING_ADRENALINE_RANDOM       = 23620,
+
+    // Nefarius
+    SPELL_CORRUPTION                      = 23642,
+    SPELL_TELEPORT_VISUAL                 = 19484,
+
+    // Scripts
+    SPELL_BURNING_ADRENALINE_DMG          = 23478,
+    SPELL_BURNING_ADRENALINE_KILL         = 23644
 };
 
-enum Spells
+enum VaelastraszEvents
 {
-   SPELL_ESSENCEOFTHERED             = 23513,
-   SPELL_FLAMEBREATH                 = 23461,
-   SPELL_FIRENOVA                    = 23462,
-   SPELL_TAILSWIPE                   = 15847,
-   SPELL_BURNINGADRENALINE           = 18173,  //Cast this one. It's what 3.3.5 DBM expects.
-   SPELL_BURNINGADRENALINE_EXPLOSION = 23478,
-   SPELL_CLEAVE                      = 19983   //Chain cleave is most likely named something different and contains a dummy effect
+    // Intro
+    EVENT_SPEECH_1                        = 1,
+    EVENT_SPEECH_2,
+    EVENT_SPEECH_3,
+    EVENT_SPEECH_4,
+    EVENT_SPEECH_5,
+
+    // Combat
+    EVENT_TAIL_SWEEP,
+    EVENT_CLEAVE,
+    EVENT_FLAME_BREATH,
+    EVENT_FIRE_NOVA,
+    EVENT_BURNING_ADRENALINE_VICTIM,
+    EVENT_BURNING_ADRENALINE_RANDOM,
+    EVENT_50_HEALTH
 };
 
-enum Events
+enum VaelastraszMisc
 {
-    EVENT_SPEECH_1                  = 1,
-    EVENT_SPEECH_2                  = 2,
-    EVENT_SPEECH_3                  = 3,
-    EVENT_SPEECH_4                  = 4,
-    EVENT_ESSENCEOFTHERED           = 5,
-    EVENT_FLAMEBREATH               = 6,
-    EVENT_FIRENOVA                  = 7,
-    EVENT_TAILSWIPE                 = 8,
-    EVENT_CLEAVE                    = 9,
-    EVENT_BURNINGADRENALINE_CASTER  = 10,
-    EVENT_BURNINGADRENALINE_TANK    = 11
+    GOSSIP_MENU_BEGIN_FIGHT               = 6101,
+    DATA_VAELASTRASZ_INTRO                = 0,
+    DATA_VAELASTRASZ_INTRO_VALUE          = 1
 };
 
+// 13020 - Vaelastrasz the Corrupt
 struct boss_vaelastrasz : public BossAI
 {
-    boss_vaelastrasz(Creature* creature) : BossAI(creature, DATA_VAELASTRAZ_THE_CORRUPT)
-    {
-        Initialize();
-        creature->SetNpcFlag(UNIT_NPC_FLAG_GOSSIP);
-        creature->SetFaction(FACTION_FRIENDLY);
-        creature->RemoveUnitFlag(UNIT_FLAG_UNINTERACTIBLE);
-    }
+    boss_vaelastrasz(Creature* creature) : BossAI(creature, DATA_VAELASTRASZ) { }
 
-    void Initialize()
+    void JustAppeared() override
     {
-        PlayerGUID.Clear();
-        HasYelled = false;
-    }
-
-    void Reset() override
-    {
-        _Reset();
-
+        DoCastSelf(SPELL_INJURED);
         me->SetStandState(UNIT_STAND_STATE_DEAD);
-        Initialize();
     }
 
     void JustEngagedWith(Unit* who) override
     {
         BossAI::JustEngagedWith(who);
 
-        DoCast(me, SPELL_ESSENCEOFTHERED);
-        me->SetHealth(me->CountPctFromMaxHealth(30));
-        // now drop damage requirement to be able to take loot
-        me->ResetPlayerDamageReq();
+        DoCastSelf(SPELL_ESSENCE_OF_THE_RED_1);
+        DoCastSelf(SPELL_ESSENCE_OF_THE_RED_2);
 
-        events.ScheduleEvent(EVENT_CLEAVE, 10s);
-        events.ScheduleEvent(EVENT_FLAMEBREATH, 15s);
-        events.ScheduleEvent(EVENT_FIRENOVA, 20s);
-        events.ScheduleEvent(EVENT_TAILSWIPE, 11s);
-        events.ScheduleEvent(EVENT_BURNINGADRENALINE_CASTER, 15s);
-        events.ScheduleEvent(EVENT_BURNINGADRENALINE_TANK, 45s);
-    }
-
-    void BeginSpeech(Unit* target)
-    {
-        PlayerGUID = target->GetGUID();
-        me->RemoveNpcFlag(UNIT_NPC_FLAG_GOSSIP);
-        events.ScheduleEvent(EVENT_SPEECH_1, 1s);
+        events.ScheduleEvent(EVENT_TAIL_SWEEP, 4s);
+        events.ScheduleEvent(EVENT_CLEAVE, 0s, 5s);
+        events.ScheduleEvent(EVENT_FLAME_BREATH, 5s);
+        events.ScheduleEvent(EVENT_FIRE_NOVA, 2s, 5s);
+        events.ScheduleEvent(EVENT_BURNING_ADRENALINE_VICTIM, 45s);
+        events.ScheduleEvent(EVENT_BURNING_ADRENALINE_RANDOM, 15s);
+        events.ScheduleEvent(EVENT_50_HEALTH, 400ms);
     }
 
     void KilledUnit(Unit* victim) override
     {
-        if (rand32() % 5)
-            return;
+        Talk(SAY_SLAY, victim);
+    }
 
-        Talk(SAY_KILLTARGET, victim);
+    void JustReachedHome() override
+    {
+        BossAI::JustReachedHome();
+        DoCastSelf(SPELL_INJURED);
     }
 
     void UpdateAI(uint32 diff) override
     {
         events.Update(diff);
 
-        // Speech
         if (!UpdateVictim())
         {
             while (uint32 eventId = events.ExecuteEvent())
@@ -132,28 +145,34 @@ struct boss_vaelastrasz : public BossAI
                 switch (eventId)
                 {
                     case EVENT_SPEECH_1:
-                        Talk(SAY_LINE1);
                         me->SetStandState(UNIT_STAND_STATE_STAND);
-                        me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                        events.ScheduleEvent(EVENT_SPEECH_2, 12s);
+                        me->RemoveNpcFlag(UNIT_NPC_FLAG_GOSSIP);
+                        events.ScheduleEvent(EVENT_SPEECH_2, 3s);
                         break;
                     case EVENT_SPEECH_2:
-                        Talk(SAY_LINE2);
                         me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                        events.ScheduleEvent(EVENT_SPEECH_3, 12s);
+                        Talk(SAY_LINE_1);
+                        events.ScheduleEvent(EVENT_SPEECH_3, 13s);
                         break;
                     case EVENT_SPEECH_3:
-                        Talk(SAY_LINE3);
                         me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                        events.ScheduleEvent(EVENT_SPEECH_4, 16s);
+                        Talk(SAY_LINE_2);
+                        events.ScheduleEvent(EVENT_SPEECH_4, 19s);
                         break;
                     case EVENT_SPEECH_4:
-                        me->SetFaction(FACTION_DRAGONFLIGHT_BLACK);
-                        if (Player* player = ObjectAccessor::GetPlayer(*me, PlayerGUID))
-                            AttackStart(player);
+                        me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
+                        Talk(SAY_LINE_3);
+                        events.ScheduleEvent(EVENT_SPEECH_5, 10s);
+                        break;
+                    case EVENT_SPEECH_5:
+                        me->SetFaction(FACTION_MONSTER);
+                        DoZoneInCombat();
+                        break;
+                    default:
                         break;
                 }
             }
+
             return;
         }
 
@@ -164,42 +183,40 @@ struct boss_vaelastrasz : public BossAI
         {
             switch (eventId)
             {
+                case EVENT_TAIL_SWEEP:
+                    DoCastSelf(SPELL_TAIL_SWEEP);
+                    events.Repeat(4s);
+                    break;
                 case EVENT_CLEAVE:
-                    events.ScheduleEvent(EVENT_CLEAVE, 15s);
                     DoCastVictim(SPELL_CLEAVE);
+                    events.Repeat(7s);
                     break;
-                case EVENT_FLAMEBREATH:
-                    DoCastVictim(SPELL_FLAMEBREATH);
-                    events.ScheduleEvent(EVENT_FLAMEBREATH, 8s, 14s);
+                case EVENT_FLAME_BREATH:
+                    DoCastSelf(SPELL_FLAME_BREATH);
+                    events.Repeat(6s, 8s);
                     break;
-                case EVENT_FIRENOVA:
-                    DoCastVictim(SPELL_FIRENOVA);
-                    events.ScheduleEvent(EVENT_FIRENOVA, 15s);
+                case EVENT_FIRE_NOVA:
+                    DoCastSelf(SPELL_FIRE_NOVA);
+                    events.Repeat(2400ms);
                     break;
-                case EVENT_TAILSWIPE:
-                    //Only cast if we are behind
-                    /*if (!me->HasInArc(M_PI, me->GetVictim()))
-                    {
-                    DoCast(me->GetVictim(), SPELL_TAILSWIPE);
-                    }*/
-                    events.ScheduleEvent(EVENT_TAILSWIPE, 15s);
+                case EVENT_BURNING_ADRENALINE_VICTIM:
+                    DoCastVictim(SPELL_BURNING_ADRENALINE_VICTIM);
+                    events.Repeat(45s);
                     break;
-                case EVENT_BURNINGADRENALINE_CASTER:
-                    {
-                        //selects a random target that isn't the current victim and is a mana user (selects mana users) but not pets
-                        //it also ignores targets who have the aura. We don't want to place the debuff on the same target twice.
-                        if (Unit *target = SelectTarget(SelectTargetMethod::Random, 1, [&](Unit* u) { return u && !u->IsPet() && u->GetPowerType() == POWER_MANA && !u->HasAura(SPELL_BURNINGADRENALINE); }))
-                        {
-                            me->CastSpell(target, SPELL_BURNINGADRENALINE, true);
-                        }
-                    }
-                    //reschedule the event
-                    events.ScheduleEvent(EVENT_BURNINGADRENALINE_CASTER, 15s);
+                case EVENT_BURNING_ADRENALINE_RANDOM:
+                    if (Unit* target = SelectTarget(SelectTargetMethod::Random, 1, [](Unit const* unit) { return unit && !unit->IsPet() && unit->GetPowerType() == POWER_MANA && !unit->HasAura(SPELL_BURNING_ADRENALINE_RANDOM); }))
+                        DoCast(target, SPELL_BURNING_ADRENALINE_RANDOM);
+                    events.Repeat(15s);
                     break;
-                case EVENT_BURNINGADRENALINE_TANK:
-                    //Vael has to cast it himself; contrary to the previous commit's comment. Nothing happens otherwise.
-                    me->CastSpell(me->GetVictim(), SPELL_BURNINGADRENALINE, true);
-                    events.ScheduleEvent(EVENT_BURNINGADRENALINE_TANK, 45s);
+                case EVENT_50_HEALTH:
+                {
+                    if (HealthBelowPct(15))
+                        Talk(SAY_50_HEALTH);
+                    else
+                        events.Repeat(400ms);
+                    break;
+                }
+                default:
                     break;
             }
 
@@ -207,53 +224,97 @@ struct boss_vaelastrasz : public BossAI
                 return;
         }
 
-        // Yell if hp lower than 15%
-        if (HealthBelowPct(15) && !HasYelled)
-        {
-            Talk(SAY_HALFLIFE);
-            HasYelled = true;
-        }
-
         DoMeleeAttackIfReady();
     }
 
-    bool OnGossipSelect(Player* player, uint32 menuId, uint32 gossipListId) override
+    bool OnGossipSelect(Player* player, uint32 menuId, uint32 /*gossipListId*/) override
     {
-        if (menuId == GOSSIP_ID && gossipListId == 0)
+        if (menuId == GOSSIP_MENU_BEGIN_FIGHT)
         {
             CloseGossipMenuFor(player);
-            BeginSpeech(player);
+            me->SetFacingToObject(player);
+            events.ScheduleEvent(EVENT_SPEECH_1, 0s);
         }
+
         return false;
     }
-
-    private:
-        ObjectGuid PlayerGUID;
-        bool HasYelled;
 };
 
-//Need to define an aurascript for EVENT_BURNINGADRENALINE's death effect.
-// 18173 - Burning Adrenaline
-class spell_vael_burning_adrenaline : public AuraScript
+// 10162 - Lord Victor Nefarius
+struct npc_victor_nefarius_vaelastrasz : public ScriptedAI
 {
-    PrepareAuraScript(spell_vael_burning_adrenaline);
+    using ScriptedAI::ScriptedAI;
 
-    void OnAuraRemoveHandler(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    void SetData(uint32 type, uint32 data) override
     {
-        //The tooltip says the on death the AoE occurs. According to information: http://qaliaresponse.stage.lithium.com/t5/WoW-Mayhem/Surviving-Burning-Adrenaline-For-tanks/td-p/48609
-        //Burning Adrenaline can be survived therefore Blizzard's implementation was an AoE bomb that went off if you were still alive and dealt
-        //damage to the target. You don't have to die for it to go off. It can go off whether you live or die.
-        GetTarget()->CastSpell(GetTarget(), SPELL_BURNINGADRENALINE_EXPLOSION, true);
+        if (type == DATA_VAELASTRASZ_INTRO && data == DATA_VAELASTRASZ_INTRO_VALUE && !_isIntroInProgress)
+        {
+            _isIntroInProgress = true;
+
+            _scheduler.Schedule(2s, [this](TaskContext task)
+            {
+                switch (task.GetRepeatCounter())
+                {
+                    case 0:
+                        Talk(SAY_INTRO_1);
+                        DoCastSelf(SPELL_CORRUPTION);
+                        task.Repeat(13s);
+                        break;
+                    case 1:
+                        Talk(SAY_INTRO_2);
+                        task.Repeat(2s);
+                        break;
+                    case 2:
+                        me->InterruptNonMeleeSpells(true, SPELL_CORRUPTION);
+                        DoCastSelf(SPELL_TELEPORT_VISUAL);
+                        task.Repeat(2s);
+                        break;
+                    case 3:
+                        me->DespawnOrUnsummon();
+                        break;
+                    default:
+                        break;
+                }
+            });
+        }
+    }
+
+    void UpdateAI(uint32 diff) override
+    {
+        _scheduler.Update(diff);
+    }
+
+private:
+    TaskScheduler _scheduler;
+    bool _isIntroInProgress = false;
+};
+
+// 18173 - Burning Adrenaline
+// 23620 - Burning Adrenaline
+class spell_vaelastrasz_burning_adrenaline : public AuraScript
+{
+    PrepareAuraScript(spell_vaelastrasz_burning_adrenaline);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_BURNING_ADRENALINE_DMG, SPELL_BURNING_ADRENALINE_KILL });
+    }
+
+    void AfterRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        GetTarget()->CastSpell(nullptr, SPELL_BURNING_ADRENALINE_DMG, true);
+        GetTarget()->CastSpell(nullptr, SPELL_BURNING_ADRENALINE_KILL, true);
     }
 
     void Register() override
     {
-        AfterEffectRemove += AuraEffectRemoveFn(spell_vael_burning_adrenaline::OnAuraRemoveHandler, EFFECT_2, SPELL_AURA_PERIODIC_TRIGGER_SPELL, AURA_EFFECT_HANDLE_REAL);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_vaelastrasz_burning_adrenaline::AfterRemove, EFFECT_0, SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, AURA_EFFECT_HANDLE_REAL);
     }
 };
 
 void AddSC_boss_vaelastrasz()
 {
     RegisterBlackwingLairCreatureAI(boss_vaelastrasz);
-    RegisterSpellScript(spell_vael_burning_adrenaline);
+    RegisterBlackwingLairCreatureAI(npc_victor_nefarius_vaelastrasz);
+    RegisterSpellScript(spell_vaelastrasz_burning_adrenaline);
 }
