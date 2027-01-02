@@ -175,3 +175,92 @@ INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`link`,`event_type
 (1241600,9,2,0,0,0,100,0,10000,10000,0,0,0,41,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Legionnaire - On Script - Despawn");
 
 UPDATE `creature_template` SET `mingold` = 0, `maxgold` = 0 WHERE `entry` IN (12557,14456,12416,12420);
+
+--
+-- Vaelastrasz
+--
+
+UPDATE `creature_template` SET `flags_extra` = `flags_extra` |0x00200000 WHERE `entry` = 13020;
+
+UPDATE `gossip_menu` SET `VerifiedBuild` = 18414 WHERE `MenuID` IN (6021,6101);
+
+DELETE FROM `spell_script_names` WHERE `spell_id` = 23620 AND `ScriptName` = 'spell_vaelastrasz_burning_adrenaline';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(23620, 'spell_vaelastrasz_burning_adrenaline');
+
+UPDATE `spell_script_names` SET `ScriptName` = 'spell_vaelastrasz_burning_adrenaline' WHERE `ScriptName` = 'spell_vael_burning_adrenaline';
+
+DELETE FROM `smart_scripts` WHERE `entryorguid` = -128903 AND `source_type` = 0;
+DELETE FROM `smart_scripts` WHERE `entryorguid` = 12890300 AND `source_type` = 9;
+
+DELETE FROM `smart_scripts` WHERE `entryorguid` = 3626 AND `source_type` = 2;
+INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`link`,`event_type`,`event_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`event_param5`,`action_type`,`action_param1`,`action_param2`,`action_param3`,`action_param4`,`action_param5`,`action_param6`,`target_type`,`target_param1`,`target_param2`,`target_param3`,`target_param4`,`target_x`,`target_y`,`target_z`,`target_o`,`comment`) VALUES
+(3626,2,0,0,46,0,100,0,3626,0,0,0,0,45,0,1,0,0,0,0,10,84605,13996,0,0,0,0,0,0,"Areatrigger (Shadow Wing Lair) - On Trigger - Set Data 0 1 (Blackwing Technician)"),
+(3626,2,1,0,46,0,100,0,3626,0,0,0,0,45,0,1,0,0,0,0,10,84616,13996,0,0,0,0,0,0,"Areatrigger (Shadow Wing Lair) - On Trigger - Set Data 0 1 (Blackwing Technician)"),
+(3626,2,2,0,46,0,100,0,3626,0,0,0,0,45,0,1,0,0,0,0,10,84606,13996,0,0,0,0,0,0,"Areatrigger (Shadow Wing Lair) - On Trigger - Set Data 0 1 (Blackwing Technician)"),
+(3626,2,3,0,46,0,100,0,3626,0,0,0,0,45,0,1,0,0,0,0,10,84603,13996,0,0,0,0,0,0,"Areatrigger (Shadow Wing Lair) - On Trigger - Set Data 0 1 (Blackwing Technician)"),
+(3626,2,4,0,46,0,100,0,3626,0,0,0,0,45,0,1,0,0,0,0,10,84615,13996,0,0,0,0,0,0,"Areatrigger (Shadow Wing Lair) - On Trigger - Set Data 0 1 (Blackwing Technician)"),
+(3626,2,5,0,46,0,100,0,3626,0,0,0,0,45,0,1,0,0,0,0,10,84614,13996,0,0,0,0,0,0,"Areatrigger (Shadow Wing Lair) - On Trigger - Set Data 0 1 (Blackwing Technician)"),
+(3626,2,6,0,46,0,100,0,3626,0,0,0,0,45,0,1,0,0,0,0,10,85786,10162,0,0,0,0,0,0,"Areatrigger (Shadow Wing Lair) - On Trigger - Set Data 0 1 (Lord Victor Nefarius)");
+
+DELETE FROM `smart_scripts` WHERE `entryorguid` IN (-84614,-84615,-84603,-84616,-84605,-84606) AND `source_type` = 0;
+INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`link`,`event_type`,`event_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`event_param5`,`action_type`,`action_param1`,`action_param2`,`action_param3`,`action_param4`,`action_param5`,`action_param6`,`target_type`,`target_param1`,`target_param2`,`target_param3`,`target_param4`,`target_x`,`target_y`,`target_z`,`target_o`,`comment`) VALUES
+-- Note: This is wrong, only 84614 and 84616 should have waypoint, other follow in formation
+(-84614,0,0,0,38,0,100,1,0,1,0,0,0,53,1,8461400,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Data Set 0 1 - Start Waypoint (No Repeat)"),
+(-84614,0,1,0,58,0,100,0,0,0,0,0,0,41,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Waypoint Ended - Despawn"),
+
+(-84615,0,0,0,38,0,100,1,0,1,0,0,0,53,1,8461400,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Data Set 0 1 - Start Waypoint (No Repeat)"),
+(-84615,0,1,0,58,0,100,0,0,0,0,0,0,41,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Waypoint Ended - Despawn"),
+
+(-84603,0,0,0,38,0,100,1,0,1,0,0,0,53,1,8461400,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Data Set 0 1 - Start Waypoint (No Repeat)"),
+(-84603,0,1,0,58,0,100,0,0,0,0,0,0,41,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Waypoint Ended - Despawn"),
+
+(-84616,0,0,0,38,0,100,1,0,1,0,0,0,53,1,8461600,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Data Set 0 1 - Start Waypoint (No Repeat)"),
+(-84616,0,1,0,58,0,100,0,0,0,0,0,0,41,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Waypoint Ended - Despawn"),
+
+(-84605,0,0,0,38,0,100,1,0,1,0,0,0,53,1,8461600,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Data Set 0 1 - Start Waypoint (No Repeat)"),
+(-84605,0,1,0,38,0,100,1,0,1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Data Set 0 1 - Say Line 0 (No Repeat)"),
+(-84605,0,2,0,58,0,100,0,0,0,0,0,0,41,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Waypoint Ended - Despawn"),
+
+(-84606,0,0,0,38,0,100,1,0,1,0,0,0,53,1,8461600,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Data Set 0 1 - Start Waypoint (No Repeat)"),
+(-84606,0,1,0,58,0,100,0,0,0,0,0,0,41,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,"Blackwing Technician - On Waypoint Ended - Despawn");
+
+UPDATE `creature` SET `unit_flags` = 0 WHERE `id` = 13996;
+
+DELETE FROM `waypoint_data` WHERE `id` IN (11196809,11196801,8461400,8461600);
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_type`,`action`,`action_chance`,`wpguid`) VALUES
+-- 0xF13036AC00017D79
+(8461400,1,-7489.6,-1050.3943,408.5753,NULL,0,1,0,100,0),
+(8461400,2,-7480.2085,-1065.4847,408.63016,NULL,0,1,0,100,0),
+(8461400,3,-7483.418,-1066.2002,409.80554,NULL,0,1,0,100,0),
+(8461400,4,-7493.3223,-1053.6504,424.59128,NULL,0,1,0,100,0),
+(8461400,5,-7502.94,-1038.2609,424.59128,NULL,0,1,0,100,0),
+(8461400,6,-7513.518,-1023.2044,424.59128,NULL,0,1,0,100,0),
+(8461400,7,-7524.369,-1008.793,424.59128,NULL,0,1,0,100,0),
+(8461400,8,-7534.9307,-996.38574,423.73547,NULL,0,1,0,100,0),
+(8461400,9,-7517.387,-989.56177,424.73907,NULL,0,1,0,100,0),
+(8461400,10,-7525.1953,-965.5407,425.90848,NULL,0,1,0,100,0),
+
+-- 0xF13036AC00017D7C
+(8461600,1,-7449.5737,-1021.3516,408.57178,NULL,0,1,0,100,0),
+(8461600,2,-7435.605,-1039.9525,408.66736,NULL,0,1,0,100,0),
+(8461600,3,-7434.4106,-1036.3895,408.66663,NULL,0,1,0,100,0),
+(8461600,4,-7439.0903,-1029.983,413.7522,NULL,0,1,0,100,0),
+(8461600,5,-7445.1875,-1019.9556,424.5829,NULL,0,1,0,100,0),
+(8461600,6,-7456.03,-1005.3958,424.59128,NULL,0,1,0,100,0),
+(8461600,7,-7463.316,-994.95294,424.59128,NULL,0,1,0,100,0),
+(8461600,8,-7476.614,-975.05426,424.59128,NULL,0,1,0,100,0),
+(8461600,9,-7483.3735,-964.0213,423.87744,NULL,0,1,0,100,0),
+(8461600,10,-7494.1396,-972.6121,424.8021,NULL,0,1,0,100,0),
+(8461600,11,-7510.646,-985.2485,424.7009,NULL,0,1,0,100,0),
+(8461600,12,-7524.3335,-965.85767,425.57202,NULL,0,1,0,100,0);
+
+UPDATE `creature_template` SET `flags_extra` = `flags_extra` &~ 2 WHERE `entry` = 10162;
+UPDATE `creature` SET `unit_flags` = 0 WHERE `id` = 10162;
+
+UPDATE `creature` SET `position_x` = -7588.27, `position_y` = -1261.9188, `position_z` = 482.03003, `orientation` = 0.610865473747253417, `VerifiedBuild` = 18414 WHERE `guid` = 85785 AND `id` = 10162;
+UPDATE `creature` SET `position_x` = -7466.157, `position_y` = -1040.8019, `position_z` = 412.05325, `orientation` = 2.146754980087280273, `ScriptName` = 'npc_victor_nefarius_vaelastrasz', `VerifiedBuild` = 18414 WHERE `guid` = 85786 AND `id` = 10162;
+
+DELETE FROM `spell_custom_attr` WHERE `entry` = 15847;
+INSERT INTO `spell_custom_attr` (`entry`, `attributes`) VALUES
+(15847, 0x00000002); -- SPELL_ATTR0_CU_CONE_BACK

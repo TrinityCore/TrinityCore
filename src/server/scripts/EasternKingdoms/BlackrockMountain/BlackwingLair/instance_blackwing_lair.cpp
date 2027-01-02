@@ -29,7 +29,7 @@ static constexpr DoorData doorData[] =
 {
     { GO_PORTCULLIS_RAZORGORE_1,  DATA_RAZORGORE,              DOOR_TYPE_ROOM    },
     { GO_PORTCULLIS_RAZORGORE_2,  DATA_RAZORGORE,              DOOR_TYPE_PASSAGE },
-    { GO_PORTCULLIS_VAELASTRASZ,  DATA_VAELASTRAZ_THE_CORRUPT, DOOR_TYPE_PASSAGE },
+    { GO_PORTCULLIS_VAELASTRASZ,  DATA_VAELASTRASZ,            DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_BROODLORD,    DATA_BROODLORD_LASHLAYER,    DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_THREEDRAGONS, DATA_FIREMAW,                DOOR_TYPE_PASSAGE },
     { GO_PORTCULLIS_THREEDRAGONS, DATA_EBONROC,                DOOR_TYPE_PASSAGE },
@@ -42,7 +42,7 @@ static constexpr DoorData doorData[] =
 static constexpr ObjectData creatureData[] =
 {
     { NPC_RAZORGORE,             DATA_RAZORGORE              },
-    { NPC_VAELASTRAZ,            DATA_VAELASTRAZ_THE_CORRUPT },
+    { NPC_VAELASTRAZ,            DATA_VAELASTRASZ },
     { NPC_BROODLORD,             DATA_BROODLORD_LASHLAYER    },
     { NPC_FIREMAW,               DATA_FIREMAW                },
     { NPC_EBONROC,               DATA_EBONROC                },

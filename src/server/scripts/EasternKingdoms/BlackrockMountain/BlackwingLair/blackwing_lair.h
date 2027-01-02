@@ -29,7 +29,7 @@ enum BWLDataTypes
 {
     // Encounter States/Boss GUIDs
     DATA_RAZORGORE                      = 0,
-    DATA_VAELASTRAZ_THE_CORRUPT         = 1,
+    DATA_VAELASTRASZ                    = 1,
     DATA_BROODLORD_LASHLAYER            = 2,
     DATA_FIREMAW                        = 3,
     DATA_EBONROC                        = 4,
